@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Joyeuses fêtes – Papajoue</title>
+  <link rel="stylesheet" href="css/jeux.css">
+  <style>
+    /* ✨ LES POLICES (Google Fonts) */
+    @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Quicksand:wght@400;600&display=swap');
+
+    /* 🎨 CHANGE TES COULEURS ICI */
+    :root {
+      --fond-page: #0B1E3A;   /* bleu nuit */
+      --fond-page-2: #1B3B6B; /* bleu nuit plus clair (centre du dégradé) */
+      --fond-carte: #E8F4FD;  /* bleu très clair */
+      --bleu-clair: #A9D6F5;
+      --bleu-vif: #3A8DDE;
+      --blanc: #FFFFFF;
+      --texte: #1C3A5E;
+    }
+
+    /* 1. LA PAGE */
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 0 60px;
+      box-sizing: border-box;
+      background: radial-gradient(circle at 50% 30%, var(--fond-page-2), var(--fond-page) 70%) fixed;
+      /* 🖼️ COLLE L'ADRESSE DE TON IMAGE ICI (enlève les /* */ pour l'activer) */
+      /* background-image: url(""); background-size: cover; */
+      font-family: 'Quicksand', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* 2. LA CARTE */
+    .carte {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      width: 300px;
+      padding: 26px 24px;
+      box-sizing: border-box;
+      text-align: center;
+      background: var(--fond-carte);
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      z-index: 2;
+      /* Fermée : petite et invisible, rangée dans l'enveloppe */
+      opacity: 0;
+      transform-origin: top center;
+      transform: scale(0.5);
+      transition: transform 1s ease 0.4s, opacity 0.4s ease 0.4s, z-index 0s;
+    }
+    /* Un petit cadre fin à l'intérieur, comme une vraie carte */
+    .carte::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px solid var(--bleu-clair);
+      border-radius: 10px;
+      pointer-events: none;
+    }
+    .photo {
+      width: 104px;
+      height: 104px;
+      object-fit: contain;
+      margin-top: -4px;
+    }
+    /* Pas de photo ? Elle se cache toute seule */
+    .photo[src=""] { display: none; }
+
+    /* 3. LE TEXTE */
+    .titre {
+      font-family: 'Great Vibes', cursive;
+      font-weight: normal;
+      font-size: 2.8em;
+      line-height: 1.1;
+      margin: 8px 0;
+      color: var(--bleu-vif);
+      animation: battre 1.8s ease-in-out infinite;
+    }
+    .coeur { font-family: 'Quicksand', sans-serif; font-size: 0.5em; vertical-align: middle; }
+    .destinataire { margin: 4px 0 14px; color: var(--bleu-vif); font-weight: 600; }
+    .ligne { margin: 6px 0; font-size: 0.92em; line-height: 1.4; color: var(--texte); opacity: 0; }
+    .signature {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2em;
+      margin: 16px 12px 0 0;
+      text-align: right;
+      color: var(--bleu-vif);
+      animation: briller 2.5s ease-in-out infinite;
+    }
+    .date { font-size: 0.75em; color: #5A7A99; margin: 0 14px 0 0; text-align: right; letter-spacing: 2px; }
+
+    /* 4. L'ANIMATION */
+    .neige, .etoiles, .ballons { pointer-events: none; }
+
+    /* Neige qui tombe (petits points blancs) */
+    .flocon {
+      position: fixed;
+      top: -10px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--blanc);
+      opacity: 0.8;
+      animation: tomber 9s linear infinite;
+    }
+    .flocon:nth-child(1)  { left: 5%;  animation-duration: 8s; }
+    .flocon:nth-child(2)  { left: 14%; animation-duration: 11s; animation-delay: 2s; width: 4px; height: 4px; }
+    .flocon:nth-child(3)  { left: 23%; animation-duration: 9s;  animation-delay: 5s; }
+    .flocon:nth-child(4)  { left: 32%; animation-duration: 12s; animation-delay: 1s; width: 3px; height: 3px; }
+    .flocon:nth-child(5)  { left: 41%; animation-duration: 10s; animation-delay: 4s; }
+    .flocon:nth-child(6)  { left: 50%; animation-duration: 13s; animation-delay: 6s; width: 4px; height: 4px; }
+    .flocon:nth-child(7)  { left: 59%; animation-duration: 9s;  animation-delay: 3s; }
+    .flocon:nth-child(8)  { left: 68%; animation-duration: 11s; width: 3px; height: 3px; }
+    .flocon:nth-child(9)  { left: 77%; animation-duration: 8s;  animation-delay: 7s; }
+    .flocon:nth-child(10) { left: 86%; animation-duration: 12s; animation-delay: 2s; width: 4px; height: 4px; }
+    .flocon:nth-child(11) { left: 93%; animation-duration: 10s; animation-delay: 5s; }
+    .flocon:nth-child(12) { left: 98%; animation-duration: 14s; animation-delay: 1s; width: 3px; height: 3px; }
+
+    /* Étoiles qui scintillent */
+    .etoile {
+      position: fixed;
+      color: var(--bleu-clair);
+      font-size: 14px;
+      animation: scintiller 2.4s ease-in-out infinite;
+    }
+    .etoile:nth-child(1) { top: 8%;  left: 12%; }
+    .etoile:nth-child(2) { top: 18%; left: 82%; animation-delay: 0.6s; font-size: 10px; }
+    .etoile:nth-child(3) { top: 62%; left: 6%;  animation-delay: 1.2s; }
+    .etoile:nth-child(4) { top: 78%; left: 90%; animation-delay: 1.8s; font-size: 18px; }
+    .etoile:nth-child(5) { top: 40%; left: 94%; animation-delay: 0.9s; font-size: 10px; }
+    .etoile:nth-child(6) { top: 30%; left: 4%;  animation-delay: 1.5s; font-size: 18px; }
+    .etoile:nth-child(7) { top: 90%; left: 30%; animation-delay: 0.3s; font-size: 10px; }
+    .etoile:nth-child(8)  { top: 12%; left: 55%; animation-delay: 2.1s; }
+    .etoile:nth-child(9)  { top: 52%; left: 18%; animation-delay: 0.4s; font-size: 12px; }
+    .etoile:nth-child(10) { top: 68%; left: 76%; animation-delay: 1.1s; }
+    .etoile:nth-child(11) { top: 5%;  left: 35%; animation-delay: 1.7s; font-size: 10px; }
+    .etoile:nth-child(12) { top: 25%; left: 66%; animation-delay: 2.3s; font-size: 16px; }
+    /* Étoiles dorées (choisies au hasard par le JavaScript) */
+    .etoile.doree { color: #FFD966; text-shadow: 0 0 8px rgba(255, 217, 102, 0.8); }
+
+    /* Ballons qui montent UNE fois, à chaque ouverture */
+    .ballon {
+      position: fixed;
+      bottom: -120px;
+      width: 38px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--bleu-clair);
+      box-shadow: inset -6px -8px 0 rgba(0, 0, 0, 0.08);
+    }
+    .ballon::after { /* la ficelle */
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      width: 1px;
+      height: 55px;
+      background: rgba(255, 255, 255, 0.5);
+    }
+    .ballon:nth-child(1) { left: 10%; }
+    .ballon:nth-child(2) { left: 30%; background: var(--blanc); }
+    .ballon:nth-child(3) { left: 68%; background: var(--bleu-vif); }
+    .ballon:nth-child(4) { left: 87%; }
+    body.ouverte .ballon { animation: monter 6s ease-in forwards; }
+    body.ouverte .ballon:nth-child(2) { animation-delay: 0.5s; }
+    body.ouverte .ballon:nth-child(3) { animation-delay: 0.2s; }
+    body.ouverte .ballon:nth-child(4) { animation-delay: 0.8s; }
+
+    /* Texte qui apparaît ligne par ligne (après l'ouverture) */
+    body.ouverte .ligne { animation: apparaitre 0.8s ease forwards; }
+    body.ouverte .ligne:nth-child(1) { animation-delay: 1.4s; }
+    body.ouverte .ligne:nth-child(2) { animation-delay: 2.0s; }
+    body.ouverte .ligne:nth-child(3) { animation-delay: 2.6s; }
+    body.ouverte .ligne:nth-child(4) { animation-delay: 3.2s; }
+
+    /* 5. L'ENVELOPPE */
+    .enveloppe {
+      position: relative;
+      width: 340px;
+      height: 220px;
+      margin-top: 0;
+      cursor: pointer;
+      perspective: 800px;
+      animation: flotter 4s ease-in-out infinite;
+      transition: margin-top 1s ease;
+    }
+    .dos, .poche, .rabat { position: absolute; inset: 0; border-radius: 12px; }
+    .dos   { background: #8FC4EA; z-index: 1; }
+    .poche {
+      background: var(--bleu-clair);
+      clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%);
+      z-index: 3;
+    }
+    .rabat {
+      height: 60%;
+      background: #C2E2F8;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top;
+      z-index: 4;
+      transition: transform 0.6s ease, z-index 0s 0.6s;
+    }
+    .cachet {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      width: 54px;
+      height: 54px;
+      margin-left: -27px;
+      border-radius: 50%;
+      background: var(--bleu-vif);
+      color: var(--blanc);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Great Vibes', cursive;
+      font-size: 1.6em;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+      z-index: 5;
+      transition: opacity 0.3s;
+    }
+    .indice {
+      position: absolute;
+      bottom: -38px;
+      width: 100%;
+      text-align: center;
+      color: var(--bleu-clair);
+      font-size: 0.9em;
+      letter-spacing: 1px;
+      transition: opacity 0.3s;
+    }
+
+    /* Enveloppe ouverte */
+    body.ouverte .enveloppe { margin-top: 380px; }
+    body.ouverte .rabat     { transform: rotateX(180deg); z-index: 0; transition: transform 0.6s ease, z-index 0s 0.3s; }
+    body.ouverte .cachet,
+    body.ouverte .indice    { opacity: 0; }
+    body.ouverte .carte {
+      opacity: 1;
+      transform: translateY(-390px) rotate(-2deg);
+      z-index: 6;
+      transition: transform 1s ease 0.4s, opacity 0.4s ease 0.4s, z-index 0s 1.2s;
+    }
+
+    /* 6. LA BOÎTE DES JEUX */
+    .boite-jeux {
+      margin-top: 50px;
+      width: 300px;
+      padding: 20px;
+      box-sizing: border-box;
+      text-align: center;
+      background: var(--fond-carte);
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease 1.6s, transform 0.6s ease 1.6s, visibility 0s 1.6s;
+    }
+    body.ouverte .boite-jeux { opacity: 1; visibility: visible; transform: translateY(0); }
+    .boite-jeux p { margin: 0 0 14px; color: var(--texte); font-size: 0.9em; }
+    .bouton-jouer {
+      display: inline-block;
+      padding: 12px 26px;
+      border-radius: 30px;
+      background: var(--bleu-vif);
+      color: var(--blanc);
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .bouton-jouer:hover { transform: scale(1.05); box-shadow: 0 0 16px var(--bleu-clair); }
+
+    /* Les mouvements */
+    @keyframes tomber     { to { transform: translateY(110vh); } }
+    @keyframes scintiller { 50% { opacity: 0.2; transform: scale(0.6); } }
+    @keyframes monter     { to { transform: translateY(-130vh); } }
+    @keyframes flotter    { 50% { transform: translateY(-8px); } }
+    @keyframes battre     { 50% { transform: scale(1.06); } }
+    @keyframes briller    { 50% { text-shadow: 0 0 14px var(--bleu-clair); } }
+    @keyframes apparaitre { to { opacity: 1; } }
+  </style>
+</head>
+<body>
+
+  <!-- ⛔ NE PAS TOUCHER : SERT À L'ANIMATION (NEIGE) -->
+  <div class="neige">
+    <span class="flocon"></span><span class="flocon"></span><span class="flocon"></span>
+    <span class="flocon"></span><span class="flocon"></span><span class="flocon"></span>
+    <span class="flocon"></span><span class="flocon"></span><span class="flocon"></span>
+    <span class="flocon"></span><span class="flocon"></span><span class="flocon"></span>
+  </div>
+
+  <!-- ⛔ NE PAS TOUCHER : SERT À L'ANIMATION (ÉTOILES) -->
+  <div class="etoiles">
+    <span class="etoile">✦</span><span class="etoile">✦</span><span class="etoile">✦</span>
+    <span class="etoile">✦</span><span class="etoile">✦</span><span class="etoile">✦</span>
+    <span class="etoile">✦</span><span class="etoile">✦</span>
+    <span class="etoile">✦</span><span class="etoile">✦</span><span class="etoile">✦</span><span class="etoile">✦</span>
+  </div>
+
+  <!-- ⛔ NE PAS TOUCHER : SERT À L'ANIMATION (BALLONS) -->
+  <div class="ballons">
+    <span class="ballon"></span><span class="ballon"></span>
+    <span class="ballon"></span><span class="ballon"></span>
+  </div>
+
+  <!-- ✉️ DÉBUT DE L'ENVELOPPE -->
+  <div class="enveloppe" id="enveloppe" role="button" tabindex="0" aria-label="Ouvrir la carte">
+    <div class="dos"></div>
+
+    <div class="carte">
+      <!-- 🖼️ COLLE L'ADRESSE DE TA PHOTO ENTRE LES GUILLEMETS DE src="" -->
+      <img class="photo" src="img/noel-pere.png" alt="Papajoue en Père Noël">
+
+      <!-- ✏️ ÉCRIS TON TITRE ICI -->
+      <h1 class="titre">Bonnes fêtes <span class="coeur">♥</span></h1>
+
+      <!-- ✏️ LE PSEUDO S'AFFICHE TOUT SEUL ICI : "Pseudo," (Twitch, sinon ?pour=..., sinon ligne vide) -->
+      <p class="destinataire"><span id="pseudo"></span></p>
+
+      <!-- ✏️ ÉCRIS TON MESSAGE ICI (UNE PHRASE PAR LIGNE, 4 MAXIMUM) -->
+      <div class="message">
+        <p class="ligne">Cette année encore, on a joué, ri et j'ai (un peu) ragé.</p>
+        <p class="ligne">Merci d'avoir fait partie de l'aventure Papacorp' !</p>
+        <p class="ligne">Profite bien des fêtes, on se retrouve très vite !</p>
+        <p class="ligne">…et en attendant, amuse-toi bien !</p>
+      </div>
+
+      <!-- ✏️ ÉCRIS TA SIGNATURE ICI -->
+      <p class="signature">Papajoue</p>
+
+      <!-- ✏️ ÉCRIS LA DATE ICI -->
+      <p class="date">2026</p>
+    </div>
+
+    <div class="poche"></div>
+    <div class="rabat"></div>
+    <!-- ✏️ TES INITIALES SUR LE CACHET -->
+    <div class="cachet">PJ</div>
+    <p class="indice">Clique pour ouvrir</p>
+  </div>
+  <!-- ✉️ FIN DE L'ENVELOPPE -->
+
+  <!-- 🟣 CONNEXION TWITCH (le bouton apparaît tout seul) -->
+  <div class="connexion statut" data-statut="carte"></div>
+
+  <!-- 🎮 LA BOÎTE DES JEUX -->
+  <div class="boite-jeux">
+    <img class="emote-coin" src="img/noel-cadeau.png" alt="">
+    <p>Des jeux pour tenir le coup en attendant !</p>
+    <button class="bouton-jouer" type="button">🎮 Jouer maintenant</button>
+  </div>
+
+  <!-- 🕹️ LA SALLE DE JEUX (s'ouvre avec "Jouer maintenant") -->
+  <div class="salle-fond" id="salle-fond">
+    <div class="salle" role="dialog" aria-label="Salle de jeux">
+      <img class="salle-lurk" src="img/emotes/lurk.gif" alt="">
+      <div class="salle-entete">
+        <img class="salle-emote" src="img/noel-guirlande.png" alt="">
+        <h2 class="salle-titre">Salle de jeux</h2>
+        <div class="statut" data-statut="jeux"></div>
+        <button class="bouton-fermer" id="fermer-salle" type="button" aria-label="Fermer">✕</button>
+      </div>
+
+      <div id="vue-liste">
+        <div class="grille-jeux" id="grille-jeux"></div>
+        <p class="lien-classement"><a href="classement.html" target="_blank">🏆 Voir tous les classements</a></p>
+        <p class="salle-mention">En te connectant avec Twitch, ton pseudo et tes meilleurs scores apparaissent dans les classements publics. <a href="confidentialite.html" target="_blank">Confidentialité</a></p>
+      </div>
+
+      <div id="vue-jeu" class="vue-jeu" hidden>
+        <button class="lien-discret" id="retour-liste" type="button">← Tous les jeux</button>
+        <h3 id="jeu-titre"></h3>
+        <p id="jeu-desc"></p>
+        <p class="jeu-commandes" id="jeu-commandes"></p>
+        <!-- 🕹️ LA BORNE D'ARCADE AUTOUR DE L'ÉCRAN DU JEU -->
+        <div class="borne">
+          <div class="borne-fronton"><span class="pixel-etoile"></span>PAPAJOUE ARCADE<span class="pixel-etoile"></span></div>
+          <div class="borne-ecran">
+            <div class="jeu-zone" id="jeu-zone"></div>
+          </div>
+          <div class="borne-panneau">
+            <div class="manette" aria-hidden="true"><span class="manette-tige"><span class="manette-boule"></span></span></div>
+            <div class="monnayeur"><span class="fente"></span><span class="pixel-piece"></span><span class="insert-coin">INSERT COIN</span></div>
+            <button class="bouton-pause" id="bouton-pause" type="button" title="Pause chocolat (touche P)">⏸</button>
+            <div class="boutons-arcade" aria-hidden="true"><span></span><span></span><span></span></div>
+          </div>
+        </div>
+        <div class="mini-classement">
+          <h4 id="jeu-top-titre">🏆 Top 5</h4>
+          <ol id="jeu-top"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🔗 PIED DE PAGE -->
+  <footer class="pied">
+    <a href="https://lapapacorp.github.io/">Le site de Papajoue</a> ·
+    <a href="https://www.twitch.tv/papajoue" target="_blank" rel="noopener">Twitch</a> ·
+    <a href="classement.html">Classements</a> ·
+    <a href="confidentialite.html">Confidentialité &amp; mentions légales</a>
+  </footer>
+
+  <!-- ⚡ LES SCRIPTS, JUSTE AVANT </body> -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/moteur.js"></script>
+  <script src="js/jeux/runner.js"></script>
+  <script src="js/jeux/esquive.js"></script>
+  <script src="js/jeux/traineau.js"></script>
+  <script src="js/jeux/reflexe.js"></script>
+  <script src="js/jeux/cadeaux.js"></script>
+  <script src="js/jeux/lutins.js"></script>
+  <script src="js/jeux/guirlande.js"></script>
+  <script src="js/jeux/casse.js"></script>
+  <script src="js/jeux/simon.js"></script>
+  <script src="js/jeux/memory.js"></script>
+  <script src="js/jeux/darwin.js"></script>
+  <script src="js/jeux/invaders.js"></script>
+  <script>
+    // Environ 1 étoile sur 3 devient dorée, au hasard (ça change à chaque visite)
+    document.querySelectorAll(".etoile").forEach(function (etoile) {
+      if (Math.random() < 0.35) etoile.classList.add("doree");
+    });
+
+    // Quand on clique sur l'enveloppe…
+    document.getElementById("enveloppe").addEventListener("click", function () {
+      // …on ajoute ou on enlève la classe "ouverte" sur la page
+      document.body.classList.toggle("ouverte");
+    });
+  </script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classements – Carte Papajoue</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Quicksand:wght@400;600&display=swap');
+    :root {
+      --fond-page: #0B1E3A; --fond-page-2: #1B3B6B; --fond-carte: #E8F4FD;
+      --bleu-clair: #A9D6F5; --bleu-vif: #3A8DDE; --texte: #1C3A5E; --or: #FFD966;
+    }
+    body {
+      margin: 0; min-height: 100vh; padding: 30px 14px; box-sizing: border-box;
+      background: radial-gradient(circle at 50% 20%, var(--fond-page-2), var(--fond-page) 70%) fixed;
+      font-family: 'Quicksand', sans-serif; color: var(--texte);
+    }
+    h1 { font-family: 'Great Vibes', cursive; font-weight: normal; color: var(--fond-carte); text-align: center; font-size: 3.2em; margin: 0 0 4px; }
+    .sous-titre { text-align: center; color: var(--bleu-clair); margin: 0 0 26px; }
+    .sous-titre a { color: var(--bleu-clair); }
+    .entete-emote { display: block; width: 90px; margin: 0 auto -6px; }
+    body.obs .entete-emote { display: none; }
+    .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; max-width: 1100px; margin: 0 auto; }
+    .bloc { background: var(--fond-carte); border-radius: 18px; padding: 16px 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.35); }
+    .bloc h2 { margin: 0 0 10px; font-size: 1.15em; color: var(--bleu-vif); }
+    ol { margin: 0; padding: 0; list-style: none; counter-reset: rang; }
+    li { counter-increment: rang; display: flex; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid rgba(169,214,245,0.6); }
+    li:last-child { border-bottom: none; }
+    li::before { content: counter(rang); width: 1.6em; font-weight: 600; color: #5A7A99; }
+    li:nth-child(1)::before { content: "🥇"; }
+    li:nth-child(2)::before { content: "🥈"; }
+    li:nth-child(3)::before { content: "🥉"; }
+    .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .score { font-weight: 600; color: var(--bleu-vif); }
+    .vide { color: #5A7A99; font-style: italic; }
+    .vide::before { content: ""; width: 0; }
+
+    /* 🎥 MODE OBS : classement.html?obs=1 → fond transparent, un jeu à la fois */
+    body.obs { background: transparent; padding: 20px; }
+    body.obs h1, body.obs .sous-titre { display: none; }
+    body.obs .grille { display: block; max-width: 520px; }
+    body.obs .bloc { display: none; font-size: 1.35em; background: rgba(232,244,253,0.95); }
+    body.obs .bloc.actif { display: block; animation: entree 0.6s ease; }
+    @keyframes entree { from { opacity: 0; transform: translateY(14px); } }
+  </style>
+</head>
+<body>
+  <img class="entete-emote" src="img/emotes/crown.png" alt="">
+  <h1>Les champions de la carte</h1>
+  <p class="sous-titre">Saison <span id="edition"></span> · <a href="./">retour à la carte</a> · <a href="confidentialite.html">confidentialité</a></p>
+  <div class="grille" id="grille"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/moteur.js"></script>
+  <script src="js/jeux/runner.js"></script>
+  <script src="js/jeux/esquive.js"></script>
+  <script src="js/jeux/traineau.js"></script>
+  <script src="js/jeux/reflexe.js"></script>
+  <script src="js/jeux/cadeaux.js"></script>
+  <script src="js/jeux/lutins.js"></script>
+  <script src="js/jeux/guirlande.js"></script>
+  <script src="js/jeux/casse.js"></script>
+  <script src="js/jeux/simon.js"></script>
+  <script src="js/jeux/memory.js"></script>
+  <script src="js/jeux/darwin.js"></script>
+  <script src="js/jeux/invaders.js"></script>
+  <script>
+    const C = window.CONFIG;
+    const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseCle);
+    const parametres = new URLSearchParams(location.search);
+    const modeObs = parametres.has("obs");
+    const TAILLE = modeObs ? 5 : 10;
+    if (modeObs) document.body.classList.add("obs");
+    document.getElementById("edition").textContent = C.edition;
+
+    // Un bloc par jeu
+    const blocs = [];
+    JEUX.forEach((jeu) => (jeu.variantes || [null]).forEach((v) => {
+      const bloc = Moteur.el("div", "bloc");
+      bloc.append(Moteur.el("h2", null, jeu.emoji + " " + jeu.nom + (v ? " – " + v.nom : "")), Moteur.el("ol"));
+      document.getElementById("grille").append(bloc);
+      blocs.push({ jeu, id: v ? v.id : jeu.id, bloc, liste: bloc.querySelector("ol") });
+    }));
+
+    async function charger() {
+      for (const b of blocs) {
+        const { data } = await sb.from("carte_records").select("pseudo, score")
+          .eq("edition", C.edition).eq("jeu", b.id)
+          .order("score", { ascending: b.jeu.sens === "asc" }).limit(TAILLE);
+        b.liste.innerHTML = "";
+        if (!data || !data.length) {
+          b.liste.append(Moteur.el("li", "vide", "Personne pour l'instant…"));
+          continue;
+        }
+        data.forEach((r) => {
+          const li = Moteur.el("li");
+          li.append(Moteur.el("span", "nom", r.pseudo), Moteur.el("span", "score", b.jeu.format(Number(r.score))));
+          b.liste.append(li);
+        });
+      }
+    }
+    charger();
+    setInterval(charger, 30000); // mise à jour toute seule toutes les 30 s
+
+    // En mode OBS, on fait défiler les jeux un par un
+    if (modeObs) {
+      let i = 0;
+      const duree = (Number(parametres.get("obs")) || 10) * 1000; // ?obs=15 → 15 s par jeu
+      const montrer = () => { blocs.forEach((b, k) => b.bloc.classList.toggle("actif", k === i)); i = (i + 1) % blocs.length; };
+      montrer();
+      setInterval(montrer, duree);
+    }
+  </script>
+</body>
+</html>

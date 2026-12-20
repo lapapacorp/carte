@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confidentialité et mentions légales – Carte Papajoue</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Quicksand:wght@400;600&display=swap');
+    :root { --fond-page: #0B1E3A; --fond-page-2: #1B3B6B; --fond-carte: #E8F4FD; --bleu-clair: #A9D6F5; --bleu-vif: #3A8DDE; --texte: #1C3A5E; }
+    body {
+      margin: 0; padding: 30px 14px 50px; box-sizing: border-box; min-height: 100vh;
+      background: radial-gradient(circle at 50% 20%, var(--fond-page-2), var(--fond-page) 70%) fixed;
+      font-family: 'Quicksand', sans-serif; color: var(--texte); line-height: 1.55;
+    }
+    .page { max-width: 760px; margin: 0 auto; background: var(--fond-carte); border-radius: 22px; padding: 26px 30px 30px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45); position: relative; }
+    .page > img { position: absolute; right: 20px; top: -34px; width: 90px; transform: rotate(8deg); }
+    h1 { font-family: 'Great Vibes', cursive; font-weight: normal; color: var(--bleu-vif); font-size: 2.6em; margin: 0 0 4px; }
+    .maj { color: #5A7A99; margin: 0 0 18px; font-size: 0.9em; }
+    h2 { font-size: 1.1em; color: var(--bleu-vif); margin: 22px 0 6px; }
+    .encadre { background: #fff; border: 2px solid var(--bleu-clair); border-radius: 14px; padding: 12px 16px; }
+    ul { padding-left: 20px; margin: 6px 0; }
+    li { margin: 4px 0; }
+    a { color: var(--bleu-vif); }
+    .retour { text-align: center; margin-top: 22px; }
+    .retour a { color: var(--bleu-clair); }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <img src="img/emotes/prof.png" alt="">
+    <h1>Confidentialité &amp; mentions légales</h1>
+    <p class="maj">Carte de vœux et salle de jeux Papajoue · Dernière mise à jour : décembre 2026</p>
+
+    <div class="encadre">
+      En bref : tu peux lire la carte et jouer <strong>sans aucun compte</strong>. La connexion Twitch est facultative :
+      elle sert uniquement à afficher ton pseudo sur la carte et à inscrire tes meilleurs scores dans les classements publics.
+    </div>
+
+    <h2>Si tu ne te connectes pas</h2>
+    <p>Aucune donnée personnelle n'est envoyée. Tes meilleurs scores sont simplement gardés <strong>dans ton navigateur</strong>
+      (stockage local), pour t'afficher « Ton record ». Ils ne quittent pas ton appareil, et tu peux les effacer en vidant les données du site.</p>
+
+    <h2>Si tu te connectes avec Twitch</h2>
+    <p>La connexion passe par Twitch puis par <strong>Supabase</strong> (le service qui héberge la base des scores). Sont alors enregistrés :</p>
+    <ul>
+      <li>ton <strong>identifiant Twitch</strong> et ton <strong>pseudo</strong> (et l'adresse de ton avatar), transmis par Twitch ;</li>
+      <li>l'<strong>adresse e-mail</strong> de ton compte Twitch, si Twitch la transmet : elle est conservée par le système de connexion de Supabase, mais elle n'est ni affichée, ni utilisée, ni partagée ;</li>
+      <li>pour chaque jeu : ton <strong>meilleur score</strong>, ton nombre de parties et la date de ton dernier record.</li>
+    </ul>
+    <p>Ton <strong>pseudo et tes meilleurs scores sont publics</strong> : ils apparaissent dans les classements de la salle de jeux,
+      sur la page des classements, et peuvent être montrés en live sur la chaîne Twitch de Papajoue.
+      Ton mot de passe Twitch n'est jamais visible : il est saisi uniquement sur le site de Twitch.</p>
+    <p>Un jeton de connexion est gardé dans ton navigateur pour que tu restes connecté. Le bouton « se déconnecter » le supprime.</p>
+
+    <h2>Pourquoi et combien de temps ?</h2>
+    <p>Ces données servent uniquement à faire fonctionner les classements de la carte, et seulement parce que tu as choisi de te connecter.
+      Elles sont gardées pour l'édition de l'année et pour l'historique des éditions suivantes, sauf si tu demandes leur suppression.
+      Les scores manifestement truqués peuvent être retirés.</p>
+
+    <h2>Services utilisés</h2>
+    <ul>
+      <li><strong>GitHub Pages</strong> (GitHub, Inc.) héberge les pages : il peut enregistrer des données techniques (adresse IP, journaux).</li>
+      <li><strong>Supabase</strong> (Supabase, Inc.) héberge la connexion et les scores.</li>
+      <!-- ✏️ Tu peux préciser ici la région de ton projet Supabase (Settings → General), par ex. « sur des serveurs situés dans l'Union européenne ». -->
+      <li><strong>Twitch</strong> (Twitch Interactive, Inc.) gère la connexion à ton compte.</li>
+      <li><strong>Google Fonts</strong> (polices d'écriture) et <strong>jsDelivr</strong> (bibliothèque de connexion) : ton navigateur leur fait une requête pour charger ces fichiers.</li>
+    </ul>
+    <p>Pas de publicité, pas de mesure d'audience, pas de traceur.</p>
+
+    <h2>Tes droits</h2>
+    <p>Tu peux demander à voir, corriger ou supprimer tes données (pseudo, scores, compte) en écrivant à
+      <a href="mailto:papajoue.contact@gmail.com">papajoue.contact@gmail.com</a>.
+      Tu peux aussi déconnecter l'application depuis les paramètres de ton compte Twitch (Connexions).
+      Si tu estimes que tes droits ne sont pas respectés, tu peux contacter la CNIL (cnil.fr).</p>
+
+    <h2>Mentions légales</h2>
+    <p>Site édité à titre non commercial par <strong>Papajoue</strong> (streamer Twitch), directeur de publication.
+      Contact : <a href="mailto:papajoue.contact@gmail.com">papajoue.contact@gmail.com</a>.<br>
+      Hébergement : GitHub, Inc., 88 Colin P Kelly Jr St, San Francisco, CA 94107, États-Unis.<br>
+      Les textes, emotes, illustrations et photos sont la propriété de Papajoue, sauf mention contraire.
+      Twitch est une marque de Twitch Interactive, Inc.</p>
+    <p>Voir aussi la <a href="https://lapapacorp.github.io/politique-confidentialite.html">politique de confidentialité</a>
+      et les <a href="https://lapapacorp.github.io/mentions-legales.html">mentions légales</a> du site principal de Papajoue.</p>
+  </div>
+  <p class="retour"><a href="./">← Retour à la carte</a> · <a href="https://lapapacorp.github.io/">Le site de Papajoue</a></p>
+</body>
+</html>

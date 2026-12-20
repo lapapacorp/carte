@@ -1,0 +1,348 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+/* 🎮 LA SALLE DE JEUX
+   (les couleurs viennent du haut de index.html : --bleu-vif, --fond-carte, etc.) */
+
+/* Connexion Twitch sous l'enveloppe */
+.connexion { margin-top: 56px; min-height: 36px; color: var(--bleu-clair); font-size: 0.85em; position: relative; z-index: 3; }
+body.ouverte .connexion { margin-top: 40px; }
+.statut { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.bouton-twitch {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: #9146FF; color: #fff; border: none; border-radius: 30px;
+  padding: 8px 16px; font: 600 0.9em 'Quicksand', sans-serif; cursor: pointer;
+  transition: filter 0.2s, transform 0.2s;
+}
+.bouton-twitch:hover { filter: brightness(1.12); transform: scale(1.03); }
+.lien-discret { background: none; border: none; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+button.bouton-jouer { border: none; cursor: pointer; font: inherit; font-weight: 600; }
+
+/* Le fond sombre derrière la salle */
+.salle-fond {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(5, 15, 32, 0.78);
+  backdrop-filter: blur(4px);
+  overflow-y: auto; padding: 28px 12px; box-sizing: border-box;
+  opacity: 0; visibility: hidden;
+  transition: opacity 0.3s, visibility 0s 0.3s;
+}
+.salle-fond.visible { opacity: 1; visibility: visible; transition: opacity 0.3s; }
+
+/* La boîte aux bords arrondis */
+.salle {
+  max-width: 760px; margin: 0 auto;
+  background: var(--fond-carte); color: var(--texte);
+  border-radius: 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  padding: 20px 22px 24px; box-sizing: border-box;
+  font-family: 'Quicksand', sans-serif;
+  transform: translateY(16px); transition: transform 0.3s;
+}
+.salle-fond.visible .salle { transform: translateY(0); }
+.salle-entete { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.salle-titre { font-family: 'Great Vibes', cursive; font-weight: normal; font-size: 2.4em; color: var(--bleu-vif); margin: 0; flex: 1; }
+.salle .statut { color: var(--texte); font-size: 0.85em; }
+.bouton-fermer {
+  border: none; background: var(--bleu-clair); color: var(--texte);
+  width: 36px; height: 36px; border-radius: 50%; font-size: 1em; cursor: pointer;
+}
+.bouton-fermer:hover { background: var(--bleu-vif); color: #fff; }
+
+/* La liste des jeux */
+.grille-jeux { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.tuile {
+  background: #fff; border: 2px solid var(--bleu-clair); border-radius: 16px;
+  padding: 14px 8px; text-align: center; cursor: pointer; font: inherit; color: inherit;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+.tuile:hover, .tuile:focus-visible { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(58, 141, 222, 0.25); border-color: var(--bleu-vif); outline: none; }
+.tuile-emoji { display: block; font-size: 2.2em; }
+.tuile-nom { display: block; font-weight: 600; margin: 6px 0 4px; }
+.tuile-record { font-size: 0.76em; color: #5A7A99; }
+.lien-classement { text-align: center; margin: 18px 0 0; }
+.lien-classement a { color: var(--bleu-vif); font-weight: 600; }
+
+/* La vue d'un jeu */
+.vue-jeu h3 { margin: 10px 0 4px; font-size: 1.4em; color: var(--bleu-vif); }
+.vue-jeu p { margin: 4px 0; font-size: 0.92em; }
+.jeu-commandes { color: #5A7A99; }
+.jeu-zone {
+  position: relative; margin: 14px 0; min-height: 260px;
+  background: var(--fond-page); border-radius: 16px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.jeu-canvas { width: 100%; height: auto; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mini-classement h4 { margin: 6px 0; }
+.mini-classement ol { margin: 0; padding-left: 22px; }
+.mini-classement li { padding: 3px 0; }
+.mini-classement li span.top-score { float: right; font-weight: 600; color: var(--bleu-vif); }
+.mini-classement li.moi { font-weight: 600; }
+.mini-classement li.vide { list-style: none; margin-left: -22px; color: #5A7A99; font-style: italic; }
+
+/* Écrans de départ et de fin (par-dessus le jeu) */
+.ecran {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  color: #fff; text-align: center; padding: 16px;
+  background: rgba(11, 30, 58, 0.82);
+  animation: apparaitre-ecran 0.3s ease;
+}
+.ecran-emoji { font-size: 3.2em; }
+.ecran-record { color: var(--bleu-clair); font-size: 0.9em; }
+.ecran-score { font-size: 2em; font-weight: 600; }
+.ecran-message { font-size: 0.9em; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.ecran-message .statut { color: #fff; }
+.nouveau-record { color: #FFD966; font-size: 1.15em; }
+.ecran-boutons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.bouton-principal, .bouton-secondaire {
+  border: none; border-radius: 30px; padding: 11px 24px; cursor: pointer;
+  font: 600 1em 'Quicksand', sans-serif; transition: transform 0.15s, box-shadow 0.15s;
+}
+.bouton-principal { background: var(--bleu-vif); color: #fff; }
+.bouton-secondaire { background: var(--bleu-clair); color: var(--texte); }
+.bouton-principal:hover, .bouton-secondaire:hover { transform: scale(1.05); box-shadow: 0 0 16px var(--bleu-clair); }
+@keyframes apparaitre-ecran { from { opacity: 0; } }
+
+/* Jeux en HTML (lutins, Simon, memory, réflexe) */
+.jeu-dom { width: 100%; padding: 16px; box-sizing: border-box; color: #fff; text-align: center; user-select: none; -webkit-user-select: none; }
+.jeu-info { font-weight: 600; margin-bottom: 12px; min-height: 1.3em; }
+
+.lutins-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 340px; margin: 0 auto; }
+.trou {
+  aspect-ratio: 1; border: none; border-radius: 50%; cursor: pointer; position: relative; overflow: hidden;
+  background: radial-gradient(circle at 50% 70%, #0a1428 45%, #1B3B6B 70%);
+  touch-action: manipulation;
+}
+.trou .perso { font-size: 2.4em; display: inline-block; transform: translateY(110%); transition: transform 0.12s; }
+.trou.sorti .perso { transform: translateY(0); }
+.trou.touche { background: radial-gradient(circle, #3A8DDE 40%, #1B3B6B 75%); }
+.trou.rate { background: radial-gradient(circle, #c0392b 40%, #1B3B6B 75%); }
+
+.simon-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 280px; margin: 0 auto; }
+.pad { aspect-ratio: 1; border: none; border-radius: 50%; cursor: pointer; opacity: 0.35; transition: opacity 0.1s, box-shadow 0.1s, transform 0.1s; touch-action: manipulation; }
+.pad:disabled { cursor: default; }
+.pad.allume { opacity: 1; transform: scale(1.05); }
+.pad-bleu  { background: var(--bleu-vif); }
+.pad-or    { background: #FFD966; }
+.pad-clair { background: var(--bleu-clair); }
+.pad-blanc { background: #fff; }
+.pad-bleu.allume  { box-shadow: 0 0 30px var(--bleu-vif); }
+.pad-or.allume    { box-shadow: 0 0 30px #FFD966; }
+.pad-clair.allume { box-shadow: 0 0 30px var(--bleu-clair); }
+.pad-blanc.allume { box-shadow: 0 0 30px #fff; }
+
+.memory-grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 360px; margin: 0 auto; }
+.mcarte { aspect-ratio: 1; border: none; padding: 0; background: none; cursor: pointer; perspective: 600px; position: relative; touch-action: manipulation; }
+.mcarte .face {
+  position: absolute; inset: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  backface-visibility: hidden; transition: transform 0.35s;
+}
+.mcarte .dos-carte { background: var(--bleu-vif); color: var(--bleu-clair); font-size: 1.4em; }
+.mcarte .recto { background: var(--fond-carte); font-size: 2em; transform: rotateY(180deg); }
+.mcarte.retournee .dos-carte { transform: rotateY(180deg); }
+.mcarte.retournee .recto { transform: rotateY(0); }
+.mcarte.trouvee .recto { box-shadow: 0 0 0 3px #FFD966 inset; }
+
+.etoile-reflexe {
+  width: 150px; height: 150px; border-radius: 50%; border: none; cursor: pointer;
+  background: #13284a; color: #2b4a75; font-size: 5em; line-height: 1;
+  transition: background 0.08s, color 0.08s, box-shadow 0.08s; touch-action: manipulation;
+}
+.etoile-reflexe.allumee { background: #1B3B6B; color: #FFD966; box-shadow: 0 0 60px #FFD966; }
+.etoile-reflexe.trop-tot { color: #e05a4a; }
+.reflexe-consigne { margin-top: 14px; font-weight: 600; font-size: 1.1em; }
+.reflexe-essais { margin-top: 8px; font-size: 0.85em; color: var(--bleu-clair); min-height: 1.2em; }
+
+@media (max-width: 520px) {
+  .salle { padding: 16px 12px 20px; }
+  .salle-titre { font-size: 2em; }
+  .grille-jeux { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* 🕹️ LA BORNE D'ARCADE */
+.borne {
+  position: relative; margin: 14px auto; max-width: 620px;
+  padding: 0 30px 16px;
+  background: linear-gradient(180deg, #1B3B6B, #0B1E3A);
+  border-radius: 24px 24px 14px 14px;
+  box-shadow: 0 14px 30px rgba(11, 30, 58, 0.45), inset 0 0 0 3px #2b4a75;
+}
+/* les côtés décorés de pièces et d'étoiles en pixel art */
+.borne::before, .borne::after {
+  content: ""; position: absolute; top: 64px; bottom: 90px; width: 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='56' viewBox='0 0 18 56' shape-rendering='crispEdges'%3E%3Cg fill='%23FFD966' opacity='.75' transform='translate(3 6) scale(1.5)'%3E%3Crect x='2' y='0' width='4' height='1'/%3E%3Crect x='1' y='1' width='6' height='1'/%3E%3Crect x='0' y='2' width='8' height='4'/%3E%3Crect x='1' y='6' width='6' height='1'/%3E%3Crect x='2' y='7' width='4' height='1'/%3E%3C/g%3E%3Cg fill='%23A9D6F5' opacity='.6' transform='translate(2.5 34) scale(1.45)'%3E%3Crect x='4' y='0' width='1' height='2'/%3E%3Crect x='3' y='2' width='3' height='1'/%3E%3Crect x='0' y='3' width='9' height='1'/%3E%3Crect x='1' y='4' width='7' height='1'/%3E%3Crect x='2' y='5' width='5' height='1'/%3E%3Crect x='2' y='6' width='2' height='1'/%3E%3Crect x='5' y='6' width='2' height='1'/%3E%3Crect x='1' y='7' width='2' height='1'/%3E%3Crect x='6' y='7' width='2' height='1'/%3E%3C/g%3E%3C/svg%3E") repeat-y center top;
+  image-rendering: pixelated;
+}
+.borne::before { left: 6px; }
+.borne::after  { right: 6px; }
+.borne-fronton {
+  margin: 0 -30px 14px; padding: 14px 10px;
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(90deg, #3A8DDE, #A9D6F5 50%, #3A8DDE);
+  color: #0B1E3A; text-align: center;
+  font: 0.95em 'Press Start 2P', monospace; letter-spacing: 2px;
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6);
+  box-shadow: 0 4px 0 #0B1E3A, 0 0 24px rgba(169, 214, 245, 0.6);
+}
+.pixel-etoile, .pixel-piece { display: inline-block; image-rendering: pixelated; background-size: contain; background-repeat: no-repeat; }
+.pixel-etoile { width: 22px; height: 20px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 8' shape-rendering='crispEdges'%3E%3Cg fill='%23FFD966'%3E%3Crect x='4' y='0' width='1' height='2'/%3E%3Crect x='3' y='2' width='3' height='1'/%3E%3Crect x='0' y='3' width='9' height='1'/%3E%3Crect x='1' y='4' width='7' height='1'/%3E%3Crect x='2' y='5' width='5' height='1'/%3E%3Crect x='2' y='6' width='2' height='1'/%3E%3Crect x='5' y='6' width='2' height='1'/%3E%3Crect x='1' y='7' width='2' height='1'/%3E%3Crect x='6' y='7' width='2' height='1'/%3E%3C/g%3E%3C/svg%3E"); animation: clignote-etoile 1.6s steps(2) infinite; }
+.pixel-piece  { width: 22px; height: 22px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cg fill='%23FFD966'%3E%3Crect x='2' y='0' width='4' height='1'/%3E%3Crect x='1' y='1' width='6' height='1'/%3E%3Crect x='0' y='2' width='8' height='4'/%3E%3Crect x='1' y='6' width='6' height='1'/%3E%3Crect x='2' y='7' width='4' height='1'/%3E%3C/g%3E%3Crect x='3' y='2' width='2' height='4' fill='%23D9A520'/%3E%3C/svg%3E"); animation: tourne-piece 1.2s steps(4) infinite; }
+.borne-ecran {
+  position: relative; padding: 12px; border-radius: 20px;
+  background: #05080f;
+  box-shadow: inset 0 0 0 4px #0a1428, 0 0 0 3px #2b4a75, 0 0 30px rgba(58, 141, 222, 0.35);
+}
+.borne-ecran .jeu-zone { margin: 0; border-radius: 12px; }
+/* effet vieil écran : lignes + coins sombres */
+.borne-ecran::after {
+  content: ""; position: absolute; inset: 12px; border-radius: 12px; pointer-events: none; z-index: 5;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px);
+  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.55);
+}
+.borne-panneau {
+  position: relative;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 16px -16px 0; padding: 30px 26px 16px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(169, 214, 245, 0.18), transparent 70%),
+    linear-gradient(180deg, #2f5688 0%, #1d3c66 55%, #142c50 100%);
+  border-radius: 16px 16px 10px 10px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), inset 0 -6px 0 rgba(0, 0, 0, 0.25);
+}
+/* Le joystick : socle métallique, tige chromée, boule brillante */
+.manette {
+  position: relative; width: 58px; height: 58px; flex: none; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #050b16 0 30%, #12223b 31% 52%, #0a1528 53%);
+  box-shadow: 0 0 0 3px #5c7aa3, 0 0 0 5px #24426b, 0 4px 0 5px #0b1e3a, inset 0 3px 6px rgba(0, 0, 0, 0.7);
+}
+.manette-tige {
+  position: absolute; left: 50%; bottom: 50%; width: 8px; height: 34px; margin-left: -4px;
+  border-radius: 4px; transform-origin: 50% 100%;
+  background: linear-gradient(90deg, #6f7d92, #f4f7fb 45%, #8e9bb0 70%, #5d6a7e);
+  box-shadow: 2px 0 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s ease;
+}
+.manette-boule {
+  position: absolute; left: 50%; top: -24px; width: 32px; height: 32px; margin-left: -16px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffffff 0 7%, #fff1bd 13%, #FFD966 38%, #d9a520 72%, #8f6a10 100%);
+  box-shadow: 0 6px 8px rgba(0, 0, 0, 0.45), inset 0 -3px 4px rgba(0, 0, 0, 0.2);
+}
+.manette[data-dir="g"] .manette-tige { transform: rotate(-20deg); }
+.manette[data-dir="d"] .manette-tige { transform: rotate(20deg); }
+.manette[data-dir="h"] .manette-tige { transform: scaleY(1.1); }
+.manette[data-dir="b"] .manette-tige { transform: scaleY(0.82); }
+.manette:not([data-dir]) .manette-tige, .manette[data-dir=""] .manette-tige { animation: balance 4s ease-in-out infinite; }
+@keyframes balance { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-6deg); } 70% { transform: rotate(6deg); } }
+
+/* Le monnayeur */
+.monnayeur {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px;
+  background: linear-gradient(180deg, #0b1a30, #10233f);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.fente {
+  width: 6px; height: 24px; border-radius: 3px; background: #02060d;
+  box-shadow: 0 0 0 2px #5c7aa3, 0 0 8px rgba(255, 217, 102, 0.55);
+}
+
+/* Les boutons : bague, dôme brillant, ils s'enfoncent quand on joue */
+.boutons-arcade { display: flex; gap: 14px; align-items: flex-end; }
+.boutons-arcade span {
+  --c1: #7cc0ff; --c2: #3A8DDE; --c3: #1d5ea3;
+  position: relative; width: 32px; height: 32px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 32%, #ffffff 0 6%, var(--c1) 14%, var(--c2) 55%, var(--c3) 100%);
+  box-shadow:
+    0 0 0 3px #0b1e3a, 0 0 0 5px #6c88ad, 0 0 0 7px #213d63,
+    0 6px 0 5px #091731, inset 0 -4px 5px rgba(0, 0, 0, 0.25);
+  transition: transform 0.07s, box-shadow 0.07s, filter 0.07s;
+}
+.boutons-arcade span:nth-child(2) { --c1: #fff3c4; --c2: #FFD966; --c3: #c79a1e; transform: translateY(-8px); }
+.boutons-arcade span:nth-child(3) { --c1: #ffffff; --c2: #A9D6F5; --c3: #5f9cc8; }
+.boutons-arcade span.presse {
+  transform: translateY(3px);
+  filter: brightness(1.25);
+  box-shadow: 0 0 0 3px #0b1e3a, 0 0 0 5px #6c88ad, 0 0 0 7px #213d63, 0 2px 0 5px #091731, 0 0 18px var(--c2), inset 0 3px 5px rgba(0, 0, 0, 0.3);
+}
+.boutons-arcade span:nth-child(2).presse { transform: translateY(-5px); }
+@keyframes clignote { 50% { opacity: 0; } }
+@keyframes clignote-etoile { 50% { opacity: 0.35; } }
+@keyframes tourne-piece { 0% { transform: scaleX(1); } 25% { transform: scaleX(0.6); } 50% { transform: scaleX(0.15); } 75% { transform: scaleX(0.6); } }
+/* l'écran de départ, en style arcade */
+.ecran-titre, .ecran-score { font-family: 'Press Start 2P', monospace; }
+.ecran-titre { font-size: 1em; color: #FFD966; letter-spacing: 1px; }
+.ecran-score { font-size: 1.3em; }
+@media (max-width: 520px) {
+  .borne { padding: 0 18px 12px; }
+  .borne::before, .borne::after { display: none; }
+  .borne-fronton { margin: 0 -18px 12px; font-size: 0.7em; letter-spacing: 1px; gap: 8px; }
+  .borne-ecran { padding: 8px; }
+  .borne-ecran::after { inset: 8px; }
+  .borne-panneau { margin: 12px -6px 0; padding: 10px 12px; }
+  .insert-coin { font-size: 0.5em; }
+  .manette { transform: scale(0.75); }
+  .boutons-arcade { gap: 10px; }
+  .boutons-arcade span { width: 22px; height: 22px; }
+  .monnayeur { padding: 6px 8px; gap: 6px; }
+}
+/* quand le jeu est un dessin (canvas), l'écran prend juste sa taille */
+.jeu-zone:has(> canvas) { min-height: 0; }
+
+/* Tape-lutins : jauge de temps, persos plus gros et vraiment cachés */
+.lutins-barre { height: 8px; max-width: 340px; margin: -4px auto 12px; background: rgba(169, 214, 245, 0.2); border-radius: 4px; overflow: hidden; }
+.lutins-jauge { height: 100%; width: 66%; background: linear-gradient(90deg, #3A8DDE, #A9D6F5); border-radius: 4px; transition: width 0.1s linear; }
+.lutins-jauge.urgent { background: linear-gradient(90deg, #e05a4a, #FFD966); }
+.lutins .trou .perso { font-size: 3.3em; opacity: 0; transform: translateY(60%) scale(0.6); transition: transform 0.12s, opacity 0.12s; }
+.lutins .trou.sorti .perso { opacity: 1; transform: translateY(0) scale(1); }
+.lutins .trou.boum { animation: secousse 0.25s; }
+.lutins { position: relative; }
+.lutins-bulle { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%) scale(0.8); font-weight: 600; font-size: 1.3em; opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7); }
+.lutins-bulle.visible { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.lutins-bulle.rouge { color: #ff8a7a; }
+.lutins-bulle.or { color: #FFD966; }
+@keyframes secousse { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+/* Simon : les 2 ampoules du mode expert */
+.simon-grille.six { grid-template-columns: repeat(3, 1fr); max-width: 330px; }
+.pad-turquoise { background: #4FD1C5; }
+.pad-violet { background: #9B7BFF; }
+.pad-turquoise.allume { box-shadow: 0 0 30px #4FD1C5; }
+.pad-violet.allume { box-shadow: 0 0 30px #9B7BFF; }
+
+/* Memory : boutons de difficulté */
+.bouton-principal small, .bouton-secondaire small, .bouton-detail { display: block; font-size: 0.72em; font-weight: 400; opacity: 0.85; }
+.memory-grille .mcarte .recto { font-size: clamp(1.2em, 4vw, 2em); }
+
+/* Pas de sélection de texte dans la salle (évite le voile gris) */
+.salle { user-select: none; -webkit-user-select: none; }
+
+/* 😄 LES EMOTES DE PAPAJOUE */
+.salle { position: relative; }
+.salle-emote { width: 58px; height: 58px; margin: -8px -4px -8px -6px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.2)); }
+.salle-lurk { position: absolute; right: 18px; bottom: 14px; width: 56px; height: 56px; border-radius: 10px; opacity: 0.95; pointer-events: none; }
+.salle-mention { text-align: center; font-size: 0.75em; color: #5A7A99; margin: 10px 70px 0; }
+.salle-mention a { color: var(--bleu-vif); }
+.tuile-emoji.avec-image img { width: 46px; height: 46px; object-fit: contain; display: block; margin: -4px auto -2px; }
+.ecran-emoji.avec-image img { width: 92px; height: 92px; object-fit: contain; display: block; }
+.ecran-reaction { width: 76px; height: 76px; object-fit: contain; margin-bottom: -4px; animation: hop 0.5s ease; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5)); }
+@keyframes hop { 0% { transform: scale(0.4) rotate(-12deg); opacity: 0; } 60% { transform: scale(1.12) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
+.top-couronne { width: 20px; height: 20px; vertical-align: -5px; margin: 0 4px 0 -2px; }
+.boite-jeux { position: relative; }
+.emote-coin { position: absolute; left: -38px; top: -36px; width: 76px; height: 76px; transform: rotate(-10deg); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+.pied { margin-top: 26px; font-size: 0.78em; color: var(--bleu-clair); text-align: center; position: relative; z-index: 3; }
+.pied a { color: var(--bleu-clair); }
+@media (max-width: 520px) {
+  .salle-lurk { display: none; }
+  .salle-mention { margin: 10px 0 0; }
+  .emote-coin { left: -14px; top: -40px; width: 62px; height: 62px; }
+}
+
+/* ☕ Bouton pause de la borne */
+.bouton-pause {
+  width: 38px; height: 38px; border-radius: 10px; border: none; cursor: pointer;
+  background: linear-gradient(180deg, #10233f, #0b1a30); color: var(--bleu-clair); font-size: 1.3em; font-weight: 700;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), 0 0 0 2px #5c7aa3;
+  transition: color 0.15s, box-shadow 0.15s;
+}
+.bouton-pause:hover { color: #FFD966; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), 0 0 0 2px #FFD966, 0 0 12px rgba(255, 217, 102, 0.5); }
+.ecran-pause .ecran-reaction { width: 96px; height: 96px; }
+@media (max-width: 520px) { .bouton-pause { width: 32px; height: 32px; } }

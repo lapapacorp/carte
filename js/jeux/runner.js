@@ -1,0 +1,120 @@
+// ⛄ RUNNER DES NEIGES (façon dino de Google)
+// Un niveau tous les 400 m : ça accélère, les piles de cadeaux grandissent, la tempête se lève.
+JEUX.push({
+  id: "runner",
+  nom: "Runner des neiges",
+  emoji: "⛄",
+  desc: "Saute par-dessus les sapins et les piles de cadeaux. Tous les 400 m, niveau suivant : ça accélère et la tempête se lève !",
+  commandes: "Espace, flèche ↑ ou toucher l'écran pour sauter",
+  sens: "desc",
+  format: (s) => s + " m",
+  lancer(zone, fin) {
+    const M = Moteur, C = M.C, W = 480, H = 240;
+    const cv = M.canvas(zone, W, H), ctx = cv.ctx, p = M.partie(fin);
+    const SOL = 218, G = 26; // G = taille d'un cadeau
+    const joueur = { x: 70, y: SOL, vy: 0 };
+    let vitesse = 330, distance = 0, obstacles = [], prochain = 1.0, niveau = 1, annonce = 2;
+    const flocons = Array.from({ length: 170 }, () => ({ x: M.hasard(0, W), y: M.hasard(0, H), r: M.hasard(0.8, 2.6), v: M.hasard(0.6, 1.4) }));
+    const collines = Array.from({ length: 6 }, (_, i) => ({ x: i * 110, r: M.hasard(50, 90) }));
+
+    // Les obstacles : une liste d'objets (emoji + position dans la pile)
+    function cadeaux(cases) { return cases.map(([cx, cy]) => ({ e: "🎁", t: G, dx: cx * G, dy: cy * G })); }
+    function nouvelObstacle() {
+      const choix = [["sapin", 4], ["cadeau", 3]];
+      if (niveau >= 2) choix.push(["double", 3]);
+      if (niveau >= 3) choix.push(["pyramide", 3]);
+      if (niveau >= 4) choix.push(["carre", 3]);
+      if (niveau >= 5) choix.push(["sapin+cadeau", 2]);
+      let total = choix.reduce((s, c) => s + c[1], 0), r = Math.random() * total, type = "sapin";
+      for (const [nom, poids] of choix) { if ((r -= poids) < 0) { type = nom; break; } }
+      let items;
+      if (type === "sapin") { const t = Math.round(M.hasard(30, 44)); items = [{ e: "🎄", t, dx: 0, dy: 0 }]; }
+      if (type === "cadeau") items = cadeaux([[0, 0]]);
+      if (type === "double") items = cadeaux([[0, 0], [0, 1]]);
+      if (type === "pyramide") items = cadeaux([[0, 0], [1, 0], [0.5, 1]]);
+      if (type === "carre") items = cadeaux([[0, 0], [1, 0], [0, 1], [1, 1]]);
+      if (type === "sapin+cadeau") items = [{ e: "🎄", t: 40, dx: 0, dy: 0 }, ...cadeaux([[1.4, 0]])];
+      return { x: W + 20, items };
+    }
+
+    function sauter() { if (joueur.y >= SOL) joueur.vy = -610; }
+    p.on(window, "keydown", (e) => { if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); sauter(); } });
+    p.on(cv.c, "pointerdown", (e) => { e.preventDefault(); sauter(); });
+
+    p.boucle((dt) => {
+      const metres = Math.floor(distance / 10);
+      const nouveau = 1 + Math.floor(metres / 400);
+      if (nouveau > niveau) { niveau = nouveau; annonce = 2; }
+      vitesse = Math.min(900, 330 + metres * 0.11);
+      distance += vitesse * dt;
+      joueur.vy += 1720 * dt;
+      joueur.y = Math.min(SOL, joueur.y + joueur.vy * dt);
+      if (joueur.y >= SOL) joueur.vy = 0;
+
+      prochain -= dt;
+      if (prochain <= 0) {
+        obstacles.push(nouvelObstacle());
+        prochain = M.hasard(0.85, Math.max(1.05, 1.65 - niveau * 0.06));
+      }
+      obstacles.forEach((o) => (o.x -= vitesse * dt));
+      obstacles = obstacles.filter((o) => o.x > -100);
+
+      // ---- Dessin ----
+      M.fond(ctx, W, H);
+      collines.forEach((c) => {
+        c.x -= vitesse * 0.15 * dt;
+        if (c.x < -100) c.x += 660;
+        M.rond(ctx, c.x, SOL + 40, c.r, "rgba(169,214,245,0.12)");
+      });
+      // La tempête : plus de flocons, plus de vent, plus de brouillard
+      const nbFlocons = Math.min(flocons.length, 25 + niveau * 18);
+      const vent = 40 + niveau * 45;
+      for (let i = 0; i < nbFlocons; i++) {
+        const f = flocons[i];
+        f.x -= (vitesse * 0.2 + vent) * f.v * dt;
+        f.y += (25 + niveau * 14) * f.v * dt;
+        if (f.x < -5) f.x += W + 10;
+        if (f.y > H) { f.y = -3; f.x = M.hasard(0, W + 60); }
+        if (niveau >= 5) {
+          ctx.strokeStyle = "rgba(255,255,255,0.35)";
+          ctx.lineWidth = f.r * 0.7;
+          ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x + vent * 0.04, f.y - 3); ctx.stroke();
+        } else {
+          M.rond(ctx, f.x, f.y, f.r, "rgba(255,255,255,0.75)");
+        }
+      }
+      if (niveau >= 3) {
+        const brume = Math.min(0.28, (niveau - 2) * 0.05);
+        const g = ctx.createLinearGradient(0, 0, W, 0);
+        g.addColorStop(0, "rgba(232,244,253,0)");
+        g.addColorStop(1, "rgba(232,244,253," + brume + ")");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.fillStyle = C.carte;
+      ctx.fillRect(0, SOL + 2, W, 30);
+      obstacles.forEach((o) => o.items.forEach((it) => M.emoji(ctx, it.e, o.x + it.dx + it.t / 2, SOL + 4 - it.dy - it.t / 2, it.t)));
+      M.emoji(ctx, "⛄", joueur.x, joueur.y - 16, 38);
+      M.texte(ctx, metres + " m", W - 12, 22, 18, C.blanc, "right");
+      M.badge(ctx, "NIV. " + niveau, 10, 22);
+      if (annonce > 0) {
+        annonce -= dt;
+        const sous = niveau === 1 ? "C'est parti !" : niveau >= 6 ? "Tempête de neige !" : niveau >= 4 ? "Ça souffle de plus en plus…" : "Ça accélère !";
+        M.annonce(ctx, "Niveau " + niveau, annonce, W, H, sous);
+      }
+
+      // ---- Collision ----
+      const j = { x: joueur.x - 11, y: joueur.y - 30, w: 22, h: 28 };
+      for (const o of obstacles) {
+        for (const it of o.items) {
+          const cx = o.x + it.dx + it.t / 2, bas = SOL + 4 - it.dy;
+          const b = it.e === "🎄"
+            ? { x: cx - it.t * 0.26, y: bas - it.t * 0.85, w: it.t * 0.52, h: it.t * 0.8 }
+            : { x: cx - it.t * 0.38, y: bas - it.t * 0.85, w: it.t * 0.76, h: it.t * 0.8 };
+          if (M.touche(j, b)) { p.terminer(metres); return; }
+        }
+      }
+    });
+    return p.arreter;
+  }
+});
