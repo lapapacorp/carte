@@ -32,8 +32,8 @@
     li:nth-child(3)::before { content: "🥉"; }
     .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .score { font-weight: 600; color: var(--bleu-vif); }
-    .vide { color: #5A7A99; font-style: italic; }
-    .vide::before { content: ""; width: 0; }
+    li.vide { color: #5A7A99; font-style: italic; }
+    li.vide::before, li.vide:nth-child(1)::before { content: none; display: none; }
 
     /* 🎥 MODE OBS : classement.html?obs=1 → fond transparent, un jeu à la fois */
     body.obs { background: transparent; padding: 20px; }
