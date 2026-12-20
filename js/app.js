@@ -69,6 +69,65 @@
       (data || []).forEach((r) => (mesRecords[r.jeu] = Number(r.score)));
     }
     dessinerGrille();
+    proposerRattrapage();
+  }
+
+  // ---------- Records joués en invité → proposés au classement après connexion ----------
+  function recordsEnAttente() {
+    const liste = [];
+    JEUX.forEach((jeu) => (jeu.variantes || [null]).forEach((v) => {
+      const id = idDe(jeu, v);
+      const local = parseFloat(stockage("local", "carte-record-" + id));
+      if (isNaN(local)) return;
+      if (jeu.sens === "desc" && local <= 0) return;
+      const enLigne = mesRecords[id];
+      if (enLigne === undefined || meilleur(jeu, local, enLigne)) liste.push({ jeu, v, id, score: local });
+    }));
+    return liste;
+  }
+  function proposerRattrapage() {
+    const zone = $("#rattrapage");
+    if (!zone) return;
+    zone.hidden = true;
+    zone.innerHTML = "";
+    if (!sb || !utilisateur) return;
+    if (stockage("local", "carte-rattrapage-non-" + utilisateur.id)) return;
+    const liste = recordsEnAttente();
+    if (!liste.length) return;
+    const details = liste.map((r) => r.jeu.nom + (r.v ? " (" + r.v.nom.toLowerCase() + ")" : "") + " : " + r.jeu.format(r.score)).join(" · ");
+    zone.append(
+      M.el("strong", null, "🎁 " + (liste.length > 1 ? liste.length + " records joués" : "1 record joué") + " avant ta connexion"),
+      M.el("div", "rattrapage-details", details),
+      M.el("div", null, "On les ajoute au classement sous le nom " + pseudoTwitch(utilisateur) + " ?")
+    );
+    const boutons = M.el("div", "ecran-boutons");
+    const oui = M.el("button", "bouton-principal", "Oui, envoie !");
+    oui.type = "button";
+    const non = M.el("button", "bouton-secondaire", "Non merci");
+    non.type = "button";
+    oui.onclick = async () => {
+      oui.disabled = non.disabled = true;
+      oui.textContent = "Envoi…";
+      let ok = 0;
+      for (const r of liste) {
+        const { error } = await sb.rpc("carte_enregistrer_score", { p_jeu: r.id, p_score: r.score });
+        if (!error) ok++; else console.warn(r.id, error);
+      }
+      zone.innerHTML = "";
+      zone.append(M.el("strong", null, ok === liste.length ? "✔ C'est fait, tes records sont au classement !" : "⚠️ " + ok + " sur " + liste.length + " envoyés (les autres ont été refusés)."));
+      setTimeout(() => { zone.hidden = true; }, 4000);
+      const { data } = await sb.from("carte_records").select("jeu, score").eq("edition", C.edition).eq("user_id", utilisateur.id);
+      mesRecords = {};
+      (data || []).forEach((r) => (mesRecords[r.jeu] = Number(r.score)));
+      dessinerGrille();
+    };
+    non.onclick = () => {
+      stockage("local", "carte-rattrapage-non-" + utilisateur.id, "1");
+      zone.hidden = true;
+    };
+    boutons.append(oui, non);
+    zone.append(boutons);
+    zone.hidden = false;
   }
   function idDe(jeu, v) { return v ? v.id : jeu.id; }
   function monRecord(jeu, v) {
