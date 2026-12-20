@@ -166,7 +166,7 @@ JEUX.push({
         ctx.save();
         ctx.translate(c.x - cam, c.y - 13);
         if (c.vx > 0) ctx.scale(-1, 1);
-        M.emoji(ctx, "🐈‍⬛", 0, 0, 30);
+        M.emoji(ctx, "🐈", 0, 0, 30);
         ctx.restore();
       });
 

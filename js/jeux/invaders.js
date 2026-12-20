@@ -24,7 +24,53 @@ JEUX.push({
     const RANGS = [["devil", 30], ["angry", 20], ["angry", 20], ["sadclown", 10], ["facepalm", 10]];
     let score = 0, vies = 3, vague = 0, annonce = 0;
     let ennemis = [], dir = 1, pasT = 0, frame = 0, tirs = [], bombes = [], forts = [], ovni = null, prochainOvni = 15;
-    let tir = false, recharge = 0, touche = 0, explosions = [];
+    let tir = false, recharge = 0, touche = 0, explosions = [], horloge = 0;
+
+    // Dessin du vaisseau : ailes en flèche, cockpit doré, réacteurs qui crachent du feu
+    function vaisseau(x, y, t) {
+      ctx.save();
+      ctx.translate(x, y);
+      const f = 7 + Math.sin(t * 38) * 3;
+      [-6, 6].forEach((dx) => {
+        const g = ctx.createLinearGradient(0, 9, 0, 9 + f + 4);
+        g.addColorStop(0, "rgba(255,255,255,0.95)");
+        g.addColorStop(0.35, "rgba(255,217,102,0.95)");
+        g.addColorStop(1, "rgba(255,120,60,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(dx - 3, 9); ctx.lineTo(dx, 9 + f + 4); ctx.lineTo(dx + 3, 9); ctx.closePath(); ctx.fill();
+      });
+      // ailes
+      ctx.fillStyle = C.vif;
+      ctx.beginPath();
+      ctx.moveTo(-5, -4); ctx.lineTo(-22, 8); ctx.lineTo(-22, 12); ctx.lineTo(-6, 9);
+      ctx.lineTo(6, 9); ctx.lineTo(22, 12); ctx.lineTo(22, 8); ctx.lineTo(5, -4);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#1d5ea3";
+      ctx.fillRect(-22, 8, 3, 6); ctx.fillRect(19, 8, 3, 6);
+      // fuselage
+      const corps = ctx.createLinearGradient(-8, 0, 8, 0);
+      corps.addColorStop(0, "#b9d7ef"); corps.addColorStop(0.5, "#ffffff"); corps.addColorStop(1, "#9cc3e6");
+      ctx.fillStyle = corps;
+      ctx.beginPath();
+      ctx.moveTo(0, -20);
+      ctx.bezierCurveTo(6, -14, 8, -2, 7, 10);
+      ctx.lineTo(-7, 10);
+      ctx.bezierCurveTo(-8, -2, -6, -14, 0, -20);
+      ctx.closePath(); ctx.fill();
+      // réacteurs
+      ctx.fillStyle = "#2b4a75";
+      ctx.fillRect(-9, 6, 6, 5); ctx.fillRect(3, 6, 6, 5);
+      // cockpit
+      const vitre = ctx.createLinearGradient(0, -12, 0, 0);
+      vitre.addColorStop(0, "#fff3c4"); vitre.addColorStop(1, C.or);
+      ctx.fillStyle = vitre;
+      ctx.beginPath(); ctx.ellipse(0, -6, 3.2, 6, 0, 0, Math.PI * 2); ctx.fill();
+      // feux de position qui clignotent
+      const on = Math.floor(t * 2) % 2;
+      M.rond(ctx, -21, 7, 1.8, on ? "#ff6b6b" : "rgba(255,107,107,0.4)");
+      M.rond(ctx, 21, 7, 1.8, on ? "rgba(107,255,158,0.4)" : "#6bff9e");
+      ctx.restore();
+    }
 
     function nouvelleVague() {
       vague++;
@@ -58,11 +104,12 @@ JEUX.push({
 
     p.boucle((dt) => {
       if (annonce > 0) annonce -= dt;
-      ctrl.maj(dt, 18, W - 18);
+      horloge += dt;
+      ctrl.maj(dt, 24, W - 24);
 
       // Tir du joueur (2 boules max à l'écran)
       recharge -= dt;
-      if (tir && recharge <= 0 && tirs.length < 2) { tirs.push({ x: ctrl.x, y: Y - 16 }); recharge = 0.32; }
+      if (tir && recharge <= 0 && tirs.length < 2) { tirs.push({ x: ctrl.x, y: Y - 22 }); recharge = 0.32; }
       tirs.forEach((t) => (t.y -= 460 * dt));
 
       // Les ennemis avancent par à-coups, de plus en plus vite quand il en reste peu
@@ -156,14 +203,8 @@ JEUX.push({
           M.rond(ctx, x.x + Math.cos(a) * r, x.y + Math.sin(a) * r, 2.5, x.coul);
         }
       });
-      // Le canon à boules de neige
-      if (!(touche > 0 && Math.floor(touche * 10) % 2)) {
-        ctx.fillStyle = C.clair;
-        ctx.beginPath(); ctx.roundRect(ctrl.x - 18, Y - 4, 36, 14, 5); ctx.fill();
-        ctx.fillStyle = C.carte;
-        ctx.beginPath(); ctx.roundRect(ctrl.x - 5, Y - 16, 10, 14, 3); ctx.fill();
-        M.rond(ctx, ctrl.x, Y - 16, 4, C.blanc);
-      }
+      // Le vaisseau
+      if (!(touche > 0 && Math.floor(touche * 10) % 2)) vaisseau(ctrl.x, Y, horloge);
       ctx.fillStyle = "rgba(232,244,253,0.25)";
       ctx.fillRect(0, H - 12, W, 2);
       M.texte(ctx, score + " pts", W - 12, 16, 15, C.blanc, "right");

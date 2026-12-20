@@ -318,7 +318,7 @@ button.bouton-jouer { border: none; cursor: pointer; font: inherit; font-weight:
 /* 😄 LES EMOTES DE PAPAJOUE */
 .salle { position: relative; }
 .salle-emote { width: 58px; height: 58px; margin: -8px -4px -8px -6px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.2)); }
-.salle-lurk { position: absolute; right: 18px; bottom: 14px; width: 56px; height: 56px; border-radius: 10px; opacity: 0.95; pointer-events: none; }
+.salle-lurk { position: absolute; right: 18px; bottom: 14px; width: 48px; height: 48px; border-radius: 10px; opacity: 0.8; pointer-events: none; }
 .salle-mention { text-align: center; font-size: 0.75em; color: #5A7A99; margin: 10px 70px 0; }
 .salle-mention a { color: var(--bleu-vif); }
 .tuile-emoji.avec-image img { width: 46px; height: 46px; object-fit: contain; display: block; margin: -4px auto -2px; }
@@ -327,13 +327,13 @@ button.bouton-jouer { border: none; cursor: pointer; font: inherit; font-weight:
 @keyframes hop { 0% { transform: scale(0.4) rotate(-12deg); opacity: 0; } 60% { transform: scale(1.12) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
 .top-couronne { width: 20px; height: 20px; vertical-align: -5px; margin: 0 4px 0 -2px; }
 .boite-jeux { position: relative; }
-.emote-coin { position: absolute; left: -38px; top: -36px; width: 76px; height: 76px; transform: rotate(-10deg); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+.emote-coin { position: absolute; left: -58px; top: -40px; width: 76px; height: 76px; transform: rotate(-10deg); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
 .pied { margin-top: 26px; font-size: 0.78em; color: var(--bleu-clair); text-align: center; position: relative; z-index: 3; }
 .pied a { color: var(--bleu-clair); }
 @media (max-width: 520px) {
   .salle-lurk { display: none; }
   .salle-mention { margin: 10px 0 0; }
-  .emote-coin { left: -14px; top: -40px; width: 62px; height: 62px; }
+  .emote-coin { left: -22px; top: -46px; width: 58px; height: 58px; }
 }
 
 /* ☕ Bouton pause de la borne */
