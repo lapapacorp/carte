@@ -260,6 +260,10 @@
         choix.append(b);
       });
       ecran.append(choix);
+      const autres = M.el("button", "lien-discret ecran-lien", "← Autres jeux");
+      autres.type = "button";
+      autres.onclick = afficherListe;
+      ecran.append(autres);
       zone.append(ecran);
       choix.firstChild.focus();
       return;
@@ -296,10 +300,17 @@
     const rejouer = M.el("button", "bouton-principal", "↻ Rejouer");
     rejouer.type = "button";
     rejouer.onclick = () => lancer(jeu, v);
-    const retour = M.el("button", "bouton-secondaire", jeu.variantes ? "Difficulté" : "Autres jeux");
+    const retour = M.el("button", "bouton-secondaire", "Autres jeux");
     retour.type = "button";
-    retour.onclick = jeu.variantes ? () => ecranDepart(jeu) : afficherListe;
-    boutons.append(rejouer, retour);
+    retour.onclick = afficherListe;
+    if (jeu.variantes) {
+      const difficulte = M.el("button", "bouton-secondaire", "Difficulté");
+      difficulte.type = "button";
+      difficulte.onclick = () => ecranDepart(jeu);
+      boutons.append(rejouer, difficulte, retour);
+    } else {
+      boutons.append(rejouer, retour);
+    }
     ecran.append(boutons);
     zone.append(ecran);
     rejouer.focus();

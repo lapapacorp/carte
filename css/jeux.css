@@ -318,7 +318,8 @@ button.bouton-jouer { border: none; cursor: pointer; font: inherit; font-weight:
 /* 😄 LES EMOTES DE PAPAJOUE */
 .salle { position: relative; }
 .salle-emote { width: 58px; height: 58px; margin: -8px -4px -8px -6px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.2)); }
-.salle-lurk { position: absolute; right: 18px; bottom: 14px; width: 48px; height: 48px; border-radius: 10px; opacity: 0.8; pointer-events: none; }
+#vue-liste { position: relative; }
+.salle-lurk { position: absolute; right: -4px; bottom: -10px; width: 48px; height: 48px; border-radius: 10px; opacity: 0.8; pointer-events: none; }
 .salle-mention { text-align: center; font-size: 0.75em; color: #5A7A99; margin: 10px 70px 0; }
 .salle-mention a { color: var(--bleu-vif); }
 .tuile-emoji.avec-image img { width: 46px; height: 46px; object-fit: contain; display: block; margin: -4px auto -2px; }
@@ -357,3 +358,5 @@ button.bouton-jouer { border: none; cursor: pointer; font: inherit; font-weight:
 .rattrapage[hidden] { display: none; }
 .rattrapage-details { color: #5A7A99; font-size: 0.9em; }
 .rattrapage .ecran-boutons { margin-top: 4px; }
+
+.ecran-lien { color: var(--bleu-clair); margin-top: 6px; font-size: 0.9em; }

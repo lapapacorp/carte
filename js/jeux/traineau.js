@@ -55,6 +55,7 @@ JEUX.push({
       ctx.save();
       ctx.translate(traineau.x, traineau.y);
       ctx.rotate(Math.max(-0.5, Math.min(0.8, traineau.vy / 600)));
+      ctx.scale(-1, 1); // le traîneau regarde vers la droite, dans le sens du vol
       M.emoji(ctx, "🛷", 0, 0, 36);
       ctx.restore();
       M.texte(ctx, String(score), W / 2, 30, 26, C.blanc);
