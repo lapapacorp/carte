@@ -563,6 +563,9 @@ JEUX.push({
         prises.push({ f: c.f, poids: c.poids, valeur });
         const n = save.carnet[c.f.id] || { n: 0, record: 0 };
         const nouveau = !save.carnet[c.f.id];
+        const ancienRecord = n.record;
+        // 🏆 la taille du spécimen : où se place ce poids entre le plus petit et le plus gros possible pour l'espèce
+        const ratio = (c.poids - c.f.poids[0]) / Math.max(0.0001, c.f.poids[1] - c.f.poids[0]);
         n.n++;
         n.record = Math.max(n.record, c.poids);
         save.carnet[c.f.id] = n;
@@ -570,7 +573,8 @@ JEUX.push({
         save.gagne = (save.gagne || 0) + valeur;
         M.son(c.f.rarete === "commun" ? "piece" : "bonus");
         etat = "prise";
-        afficherPrise = { f: c.f, poids: c.poids, valeur, nouveau };
+        afficherPrise = { f: c.f, poids: c.poids, valeur, nouveau, ratio, ancienRecord: nouveau ? 0 : ancienRecord };
+        if (!c.f.dechet && ratio >= 0.9) M.son("record");
       } else {
         M.son("aie");
         dire(raison, 2.4, "#ff8a7a");
@@ -756,10 +760,14 @@ JEUX.push({
     const HORIZON = 104, Y_PRES = 262, Y_LOIN = 118, PECHEUR = { x: 240, y: 280 };
     const yDe = (d) => Y_PRES - (d - 30) / 75 * (Y_PRES - Y_LOIN);
     const echelle = (y) => 0.45 + (y - HORIZON) / (H - HORIZON) * 0.75;
+    // Le bouchon reste toujours dans l'eau : quand on remonte la ligne, il revient tout droit
+    // vers le bord de l'eau, juste devant le pêcheur (y = BORD_EAU), sans jamais passer de l'autre côté.
+    const BORD_EAU = 258, ARRIVEE_X = 312; // le poisson arrive au bord de l'eau, à droite du pêcheur (côté canne)
     function positionBouchon() {
-      const sp = spotChoisi(), y = yDe(distance);
-      let x = PECHEUR.x + (sp.x - PECHEUR.x) * (PECHEUR.y - y) / (PECHEUR.y - sp.y);
-      if (combat) x += combat.x * echelle(y);
+      const sp = spotChoisi(), y = Math.min(BORD_EAU, yDe(distance));
+      const f = Math.max(0, Math.min(1.25, (BORD_EAU - y) / Math.max(1, BORD_EAU - sp.y)));
+      let x = ARRIVEE_X + (sp.x - ARRIVEE_X) * f;
+      if (combat) x += combat.x * echelle(y) * Math.min(1, f * 2);
       return { x: Math.max(18, Math.min(W - 18, x)), y };
     }
     const SPRITE_SPOT = { herbes: "roseaux", nenuphar: "nenuphar", caillou: "caillou", rocher: "rocher", algues: "algues", bouee: "bouee", tuyau: "tuyau", stalagmite: "stalagmite" };
@@ -1034,12 +1042,19 @@ JEUX.push({
         halo.addColorStop(0, "rgba(255,255,255,0.18)"); halo.addColorStop(1, "rgba(255,255,255,0)");
         ctx.fillStyle = halo; ctx.fillRect(140, 40, 200, 170);
         const rebond = Math.sin(t * 3) * 3;
-        if (!M.dessinerImage(ctx, M.image(imgPoisson(a.f)), 240, 122 + rebond, 150)) M.emoji(ctx, a.f.e, 240, 122 + rebond, 80);
+        if (!M.dessinerImage(ctx, M.image(imgPoisson(a.f)), 240, 112 + rebond, 130)) M.emoji(ctx, a.f.e, 240, 112 + rebond, 72);
         if (a.nouveau) M.texte(ctx, "✨ NOUVEAU dans le carnet !", 240, 50, 13, C.or);
-        M.texte(ctx, a.f.nom, 240, 210, 20, C.blanc);
+        else if (!a.f.dechet && a.poids > a.ancienRecord) M.texte(ctx, "📈 Record perso battu ! (avant : " + fmtKg(a.ancienRecord) + ")", 240, 50, 13, "#6bff9e");
+        // la taille du spécimen
+        if (!a.f.dechet) {
+          const tag = a.ratio >= 0.9 ? ["🏆 SPÉCIMEN MONSTRE !", C.or] : a.ratio >= 0.7 ? ["💪 Très beau spécimen", "#6bff9e"] : a.ratio <= 0.1 ? ["🐣 Un tout petit…", C.clair] : null;
+          if (tag) { ctx.save(); ctx.globalAlpha = 0.85 + 0.15 * Math.sin(t * 6); M.texte(ctx, tag[0], 240, 186 - 6, 15, tag[1]); ctx.restore(); }
+        }
+        M.texte(ctx, a.f.nom, 240, 208, 20, C.blanc);
+        if (!a.f.dechet) M.texte(ctx, "(de " + fmtKg(a.f.poids[0]) + " à " + fmtKg(a.f.poids[1]) + " pour cette espèce)", 240, 252, 10, "rgba(232,244,253,0.7)");
         M.textePiece(ctx, R.nom + " · " + fmtKg(a.poids) + " · +" + a.valeur + " 🪙", 240, 236, 15, R.coul);
         ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4);
-        M.texte(ctx, "Touche pour continuer", 240, 266, 12, C.clair);
+        M.texte(ctx, "Touche pour continuer", 240, 272, 12, C.clair);
         ctx.globalAlpha = 1;
       }
     }

@@ -670,3 +670,7 @@ img.piece { height: 1.15em; width: 1.15em; vertical-align: -0.22em; margin: 0 0.
 .ava-article { background: rgba(0,0,0,0.2); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 0.8em; text-align: center; }
 .ava-article-img { max-height: 90px; }
 .ava-article button { padding: 5px 10px; font-size: 0.95em; }
+/* plein écran : le jeu bien centré */
+.borne-ecran:fullscreen .jeu-zone > * { margin-left: auto; margin-right: auto; }
+.borne-ecran:fullscreen .jeu-canvas { display: block; margin: 0 auto; max-height: 100vh; }
+.borne-ecran:fullscreen .peche-scene { display: flex; justify-content: center; align-items: center; width: 100%; }
