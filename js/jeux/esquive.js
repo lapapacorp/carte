@@ -19,7 +19,7 @@ JEUX.push({
     p.boucle((dt) => {
       t += dt;
       const nouveau = 1 + Math.floor(t / 10);
-      if (nouveau > niveau) { niveau = nouveau; annonce = 2; }
+      if (nouveau > niveau) { niveau = nouveau; annonce = 2; M.son("niveau"); }
       // Le vent change de sens doucement, et devient plus fort à chaque niveau
       const force = (niveau - 1) * 22;
       vent = force * Math.sin(t * 0.45) + force * 0.4 * Math.sin(t * 1.7);
@@ -77,7 +77,7 @@ JEUX.push({
 
       for (const b of boules) {
         const dx = b.x - ctrl.x, dy = b.y - (Y + 2);
-        if (dx * dx + dy * dy < (b.r + 13) ** 2) { p.terminer(Math.round(t * 10) / 10); break; }
+        if (dx * dx + dy * dy < (b.r + 13) ** 2) { M.son("aie"); p.terminer(Math.round(t * 10) / 10); break; }
       }
     });
     return p.arreter;

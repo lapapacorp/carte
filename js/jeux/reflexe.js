@@ -3,7 +3,7 @@ JEUX.push({
   id: "reflexe",
   nom: "Réflexe étoilé",
   emoji: "⚡",
-  desc: "Clique dès que l'étoile s'allume. 5 essais, on garde ta moyenne. Trop tôt = essai à refaire !",
+  desc: "Clique dès que l'étoile s'allume. 5 essais, on garde ta moyenne. Trop tôt (ou moins de 100 ms, impossible pour un humain !) = essai à refaire.",
   commandes: "Clic, toucher ou Espace",
   pause: false,
   sens: "asc", // ici, le plus petit temps gagne
@@ -37,13 +37,17 @@ JEUX.push({
       }, M.hasard(1200, 3500));
     }
     function clic() {
-      if (etat === "attente") {
+      const anticipe = etat === "go" && performance.now() - depart < 100;
+      if (etat === "attente" || anticipe) {
+        if (anticipe) etat = "attente";
+        M.son("aie");
         etat = "pause";
         minuteur++;
         etoile.className = "etoile-reflexe trop-tot";
         consigne.textContent = "Trop tôt ! On recommence cet essai…";
         p.plusTard(attendre, 1200);
       } else if (etat === "go") {
+        M.son("piece");
         const ms = Math.round(performance.now() - depart);
         temps.push(ms);
         etat = "pause";

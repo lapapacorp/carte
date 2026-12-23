@@ -17,6 +17,7 @@ window.Moteur = {
     c.width = w * dpr;
     c.height = h * dpr;
     c.className = "jeu-canvas";
+    c.style.setProperty("--ratio", w / h); // pour le plein écran
     c.draggable = false;
     // Empêche la sélection du texte autour quand on clique vite (le "filtre gris")
     c.addEventListener("mousedown", (e) => e.preventDefault());
@@ -107,6 +108,8 @@ window.Moteur = {
     ctx.fillRect(0, 0, w, h);
   },
   emoji(ctx, e, x, y, taille) {
+    // Couleur 100 % opaque : sinon l'emoji reprend la transparence du dernier dessin (flocons, brume…)
+    ctx.fillStyle = "#000";
     ctx.font = taille + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -204,6 +207,59 @@ window.Moteur = {
     } catch (e) { /* pas de son, tant pis */ }
   },
 
+  // 🔊 BRUITAGES (fabriqués par le navigateur, aucun fichier son)
+  sonActif() {
+    try { return localStorage.getItem("carte-son") !== "off"; } catch (e) { return true; }
+  },
+  _derniers: {},
+  son(nom) {
+    if (!Moteur.sonActif()) return;
+    const maintenant = performance.now();
+    if (Moteur._derniers[nom] && maintenant - Moteur._derniers[nom] < 45) return; // pas 50 fois le même son d'un coup
+    Moteur._derniers[nom] = maintenant;
+    try {
+      const A = Moteur._audio || (Moteur._audio = new (window.AudioContext || window.webkitAudioContext)());
+      if (A.state === "suspended") A.resume();
+      const t0 = A.currentTime;
+      const note = (type, f1, f2, debut, duree, volume) => {
+        const o = A.createOscillator(), g = A.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f1, t0 + debut);
+        if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + debut + duree);
+        g.gain.setValueAtTime(0.0001, t0 + debut);
+        g.gain.exponentialRampToValueAtTime(volume || 0.1, t0 + debut + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + debut + duree);
+        o.connect(g).connect(A.destination);
+        o.start(t0 + debut);
+        o.stop(t0 + debut + duree + 0.02);
+      };
+      const bruit = (duree, volume) => {
+        const n = Math.floor(A.sampleRate * duree), buf = A.createBuffer(1, n, A.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+        const src = A.createBufferSource(), g = A.createGain(), f = A.createBiquadFilter();
+        f.type = "lowpass"; f.frequency.value = 900;
+        src.buffer = buf; g.gain.value = volume || 0.18;
+        src.connect(f).connect(g).connect(A.destination);
+        src.start();
+      };
+      const sons = {
+        saut: () => note("square", 260, 620, 0, 0.13, 0.05),
+        battement: () => note("triangle", 420, 700, 0, 0.09, 0.07),
+        piece: () => { note("square", 988, 0, 0, 0.06, 0.04); note("square", 1319, 0, 0.06, 0.12, 0.04); },
+        bonus: () => [660, 880, 1100, 1320].forEach((f, i) => note("triangle", f, 0, i * 0.06, 0.12, 0.07)),
+        aie: () => note("sawtooth", 320, 110, 0, 0.28, 0.07),
+        boum: () => { bruit(0.35, 0.22); note("sine", 140, 50, 0, 0.3, 0.12); },
+        tir: () => note("square", 1100, 380, 0, 0.09, 0.035),
+        clic: () => note("triangle", 1400, 0, 0, 0.035, 0.05),
+        rebond: () => note("sine", 520, 0, 0, 0.05, 0.06),
+        niveau: () => { note("triangle", 660, 0, 0, 0.1, 0.08); note("triangle", 990, 0, 0.1, 0.18, 0.08); },
+        fin: () => [523, 440, 349].forEach((f, i) => note("triangle", f, 0, i * 0.14, 0.22, 0.08)),
+        record: () => [523, 659, 784, 1047].forEach((f, i) => note("square", f, 0, i * 0.11, i === 3 ? 0.4 : 0.14, 0.05))
+      };
+      if (sons[nom]) sons[nom]();
+    } catch (e) { /* pas de son, tant pis */ }
+  },
+
   // Crée un élément HTML vite fait
   el(tag, classe, texte) {
     const e = document.createElement(tag);
@@ -212,3 +268,50 @@ window.Moteur = {
     return e;
   }
 };
+
+// 🪙 Les pièces : l'emoji pièce ne s'affiche pas partout (Windows),
+// alors tout « 🪙 » écrit dans la page est remplacé automatiquement par l'image de la pièce Papajoue.
+(() => {
+  const PIECE = "🪙";
+  function remplacer(racine) {
+    if (!racine) return;
+    if (racine.nodeType === 3) { if (racine.nodeValue.includes(PIECE)) convertir(racine); return; }
+    if (racine.nodeType !== 1 || racine.closest && racine.closest("script,style,textarea,input")) return;
+    const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+    const trouves = [];
+    while (w.nextNode()) if (w.currentNode.nodeValue.includes(PIECE)) trouves.push(w.currentNode);
+    trouves.forEach(convertir);
+  }
+  function convertir(t) {
+    if (!t.parentNode) return;
+    const morceaux = t.nodeValue.split(PIECE), frag = document.createDocumentFragment();
+    morceaux.forEach((m, k) => {
+      if (m) frag.append(document.createTextNode(m));
+      if (k < morceaux.length - 1) {
+        const im = document.createElement("img");
+        im.src = "img/piece.png"; im.alt = "pièces"; im.className = "piece"; im.draggable = false;
+        frag.append(im);
+      }
+    });
+    t.parentNode.replaceChild(frag, t);
+  }
+  Moteur.pieceImage = () => Moteur.image("img/piece.png");
+  // Sur un canvas : écrit le texte puis dessine la pièce juste après (à la place de 🪙 en fin de texte)
+  Moteur.textePiece = (ctx, txt, x, y, taille, couleur, align) => {
+    const t = txt.replace(PIECE, "").replace(/\s+$/, "");
+    ctx.font = "600 " + taille + "px 'Quicksand', sans-serif";
+    const l = ctx.measureText(t).width, s = taille * 1.15;
+    let x0 = align === "right" ? x - s - 3 - l : align === "left" ? x : x - (l + s + 3) / 2;
+    Moteur.texte(ctx, t, x0, y, taille, couleur, "left");
+    const im = Moteur.pieceImage();
+    if (im.complete && im.naturalWidth) ctx.drawImage(im, x0 + l + 3, y - s / 2, s, s);
+  };
+  const go = () => {
+    remplacer(document.body);
+    new MutationObserver((liste) => liste.forEach((m) => {
+      if (m.type === "characterData") remplacer(m.target);
+      else m.addedNodes.forEach(remplacer);
+    })).observe(document.body, { childList: true, subtree: true, characterData: true });
+  };
+  if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
+})();

@@ -8,6 +8,14 @@
   const M = window.Moteur;
 
   let utilisateur = null;   // la personne connectée avec Twitch (ou null)
+  // Accès à la connexion pour les jeux qui sauvegardent (la pêche)
+  window.CarteSession = {
+    sb, utilisateur: () => utilisateur,
+    // pour les jeux qui envoient un score sans finir la partie (l'Aventure)
+    enregistrer: (id, score) => { const jeu = JEUX.find((j) => j.id === id); return jeu ? enregistrer(jeu, score, null) : null; },
+    // revenir à l'écran de départ d'un jeu (ex. de l'Aventure vers le choix des modes)
+    ouvrir: (id) => { const jeu = JEUX.find((j) => j.id === id); if (jeu) ouvrirJeu(jeu); }
+  };
   let mesRecords = {};      // ses records en ligne : { runner: 1234, ... }
   let jeuActuel = null, arreterJeu = null, numeroPartie = 0;
 
@@ -33,6 +41,15 @@
     const span = $("#pseudo");
     const nom = utilisateur ? pseudoTwitch(utilisateur) : lien;
     if (span) span.textContent = nom ? nom + "," : "";
+    // 👋 son avatar salue (sur la carte et dans la salle)
+    if (window.Avatar && window.Avatar.existe()) {
+      document.querySelectorAll(".avatar-salut").forEach((x) => x.remove());
+      const cfg = window.Avatar.charger();
+      const p = document.querySelector(".destinataire");
+      if (p) p.append(window.Avatar.canevas(cfg, { taille: 2, anime: true, salut: true, dureeSalut: 3, classe: "avatar-salut avatar-carte" }));
+      const e = document.querySelector(".salle-entete .salle-emote");
+      if (e) e.after(window.Avatar.canevas(cfg, { taille: 2, anime: true, salut: true, dureeSalut: 3, classe: "avatar-salut avatar-salle" }));
+    }
     document.querySelectorAll("[data-statut]").forEach(dessinerStatut);
   }
   function dessinerStatut(zone) {
@@ -40,6 +57,16 @@
     if (!sb) return;
     if (utilisateur) {
       zone.append(M.el("span", "statut-nom", "Connecté : " + pseudoTwitch(utilisateur)));
+      // ⭐ sub / 💎 VIP de la chaîne Papajoue
+      if (statutTwitch && statutTwitch.vip) zone.append(" ", M.el("span", "badge-statut badge-vip", "💎 VIP"));
+      if (statutTwitch && statutTwitch.sub) zone.append(" ", M.el("span", "badge-statut badge-sub", "⭐ Sub"));
+      // le streamer peut remettre à jour la liste de ses VIP (il faut repasser par Twitch pour avoir le droit de la lire)
+      if (pseudoTwitch(utilisateur).toLowerCase() === C.streamer) {
+        const v = M.el("button", "lien-discret", "🔄 mettre à jour les VIP");
+        v.type = "button";
+        v.onclick = (e) => { e.stopPropagation(); connexion(zone.dataset.statut, true); };
+        zone.append(" · ", v);
+      }
       const b = M.el("button", "lien-discret", "se déconnecter");
       b.type = "button";
       b.onclick = () => sb.auth.signOut();
@@ -52,12 +79,38 @@
       zone.append(b);
     }
   }
-  function connexion(retour) {
+  function connexion(retour, streamer) {
     stockage("session", "carte-retour", retour || "carte");
     sb.auth.signInWithOAuth({
       provider: "twitch",
-      options: { redirectTo: location.origin + location.pathname + location.search }
+      options: {
+        redirectTo: location.origin + location.pathname + location.search,
+        // user:read:subscriptions : vérifier SON abonnement à la chaîne ; channel:read:vips : la liste des VIP (streamer seulement)
+        scopes: streamer ? "user:read:subscriptions channel:read:vips" : "user:read:subscriptions"
+      }
     });
+  }
+
+  // ---------- ⭐ Sub / 💎 VIP ----------
+  // Juste après la connexion, Twitch nous prête un « jeton » : Supabase le montre à Twitch pour vérifier l'abonnement
+  // (et, pour le streamer, récupérer la liste des VIP). Le jeton n'est jamais enregistré.
+  let statutTwitch = null, statutVerifie = false;
+  async function verifierStatut(session) {
+    if (!sb || !session) return;
+    try {
+      if (session.provider_token && !statutVerifie) {
+        statutVerifie = true;
+        const { data, error } = await sb.rpc("carte_verifier_statut", { p_token: session.provider_token });
+        if (!error && data && data.ok) statutTwitch = data;
+        if (data && data.streamer && data.vips !== undefined) console.info("VIP synchronisés :", data.vips);
+      }
+      if (!statutTwitch) {
+        const { data } = await sb.rpc("carte_mon_statut");
+        if (data) statutTwitch = data;
+      }
+    } catch (e) { console.warn("statut Twitch", e); }
+    window.CarteSession.statut = statutTwitch;
+    majPseudo();
   }
 
   // ---------- Records ----------
@@ -200,7 +253,17 @@
     const grille = $("#grille-jeux");
     if (!grille) return;
     grille.innerHTML = "";
+    // 🧑‍🎨 la tuile « Mon avatar » (pas un jeu : l'éditeur de perso)
+    if (window.EditeurAvatar) {
+      const ta = M.el("button", "tuile tuile-avatar");
+      ta.type = "button";
+      const ic = window.Avatar.canevas(window.Avatar.charger(), { taille: 2, classe: "tuile-avatar-img" });
+      ta.append(ic, M.el("span", "tuile-nom", "Mon avatar"), M.el("span", "tuile-record", window.Avatar.existe() ? "Modifier mon perso" : "Crée ton perso !"));
+      ta.onclick = ouvrirAvatar;
+      grille.append(ta);
+    }
     JEUX.forEach((jeu) => {
+      if (jeu.cache) return; // un mode d'un autre jeu (ex. l'Aventure, rangée dans « Chacun chez soi »)
       const t = M.el("button", "tuile");
       t.type = "button";
       let txt = "Pas encore joué";
@@ -215,12 +278,87 @@
         M.el("span", "tuile-nom", jeu.nom),
         M.el("span", "tuile-record", txt)
       );
-      t.onclick = () => ouvrirJeu(jeu);
+      if (jeu.versionTest) {
+        t.classList.add("tuile-test");
+        t.append(M.el("span", "tuile-badge-test", accesOk(jeu) ? "🧪 Version test" : "🔒 Version limitée · testeurs"));
+        t.onclick = () => ouvrirAvecAcces(jeu);
+      } else t.onclick = () => ouvrirJeu(jeu);
       grille.append(t);
     });
   }
+  // ---------- 🔒 Les jeux en version test ----------
+  // On entre si : on a déjà donné le bon mot de passe sur cet appareil, OU on est dans la liste des testeurs (Supabase).
+  const CLE_ACCES = "carte-acces-test";
+  const accesLocaux = () => { try { return JSON.parse(localStorage.getItem(CLE_ACCES)) || {}; } catch (e) { return {}; } };
+  const testeur = {};
+  function accesOk(jeu) {
+    const attendu = window.CONFIG.versionTest && window.CONFIG.versionTest[jeu.id];
+    return !attendu || accesLocaux()[jeu.id] === attendu || testeur[jeu.id] === true;
+  }
+  async function empreinte(txt) {
+    const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt.trim()));
+    return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  }
+  async function ouvrirAvecAcces(jeu) {
+    if (accesOk(jeu)) return ouvrirJeu(jeu);
+    // un testeur connecté avec Twitch ?
+    if (sb && utilisateur) {
+      try {
+        const { data } = await sb.rpc("carte_est_testeur");
+        if (data === true) { testeur[jeu.id] = true; M.son("bonus"); return ouvrirJeu(jeu); }
+      } catch (e) {}
+    }
+    demanderMotDePasse(jeu);
+  }
+  function demanderMotDePasse(jeu) {
+    const ancien = document.querySelector(".acces-fond");
+    if (ancien) ancien.remove();
+    const fond = M.el("div", "acces-fond");
+    const boite = M.el("form", "acces-boite");
+    boite.append(
+      M.el("div", "acces-titre", "🔒 " + jeu.nom + " · version limitée"),
+      M.el("p", null, "Ce jeu est en test, réservé à quelques personnes triées sur le volet. " +
+        (utilisateur ? "Ton pseudo n'est pas (encore) dans la liste des testeurs." : "Si tu es testeur, connecte-toi avec Twitch : tu entreras directement.")),
+      M.el("p", null, "Sinon, entre le mot de passe :")
+    );
+    const champ = M.el("input", "acces-champ");
+    champ.type = "password";
+    champ.autocomplete = "off";
+    champ.placeholder = "Mot de passe";
+    const erreur = M.el("div", "acces-erreur", "");
+    const ok = M.el("button", "bouton-principal", "Entrer");
+    ok.type = "submit";
+    const non = M.el("button", "bouton-secondaire", "Annuler");
+    non.type = "button";
+    non.onclick = () => fond.remove();
+    const boutons = M.el("div", "ecran-boutons");
+    boutons.append(ok, non);
+    boite.append(champ, erreur, boutons);
+    boite.onsubmit = async (e) => {
+      e.preventDefault();
+      const h = await empreinte(champ.value);
+      if (h === window.CONFIG.versionTest[jeu.id]) {
+        const a = accesLocaux(); a[jeu.id] = h;
+        try { localStorage.setItem(CLE_ACCES, JSON.stringify(a)); } catch (err) {}
+        M.son("bonus");
+        fond.remove();
+        dessinerGrille();
+        ouvrirJeu(jeu);
+      } else {
+        M.son("aie");
+        erreur.textContent = "Ce n'est pas le bon mot de passe…";
+        champ.value = "";
+        champ.focus();
+      }
+    };
+    fond.onclick = (e) => { if (e.target === fond) fond.remove(); };
+    fond.append(boite);
+    ($("#salle-fond") || document.body).append(fond);
+    champ.focus();
+  }
   function afficherListe() {
     quitterJeu();
+    majPseudo();
     $("#vue-jeu").hidden = true;
     $("#vue-liste").hidden = false;
     dessinerGrille();
@@ -230,14 +368,32 @@
     if (arreterJeu) arreterJeu();
     arreterJeu = null;
   }
+  function ouvrirAvatar() {
+    quitterJeu();
+    jeuActuel = null;
+    $("#vue-liste").hidden = true;
+    $("#vue-jeu").hidden = false;
+    $("#jeu-titre").textContent = "🧑‍🎨 Mon avatar";
+    $("#jeu-desc").textContent = "Crée ton perso en pixel art ! Il te représente dans Papapêche, à côté de ton pseudo dans les classements, et il te salue en arrivant.";
+    $("#jeu-commandes").textContent = "🎮 Touche les couleurs et les options · la boutique se paie en pièces 🪙";
+    const mini = document.querySelector(".mini-classement");
+    if (mini) mini.hidden = true;
+    const zone = $("#jeu-zone");
+    zone.innerHTML = "";
+    arreterJeu = window.EditeurAvatar(zone);
+    $("#salle-fond").scrollTop = 0;
+  }
   function ouvrirJeu(jeu) {
+    const mini = document.querySelector(".mini-classement");
+    if (mini) mini.hidden = false;
+    if (jeu.versionTest && !accesOk(jeu)) return demanderMotDePasse(jeu);
     jeuActuel = jeu;
     $("#vue-liste").hidden = true;
     $("#vue-jeu").hidden = false;
     $("#jeu-titre").textContent = jeu.emoji + " " + jeu.nom;
     $("#jeu-desc").textContent = jeu.desc;
     $("#jeu-commandes").textContent = "🎮 " + jeu.commandes;
-    chargerTop(jeu, $("#jeu-top"), jeu.variantes ? jeu.variantes[0] : null);
+    chargerTop(jeu, $("#jeu-top"), jeu.variantes ? (jeu.variantes.find((x) => x.principale) || jeu.variantes[0]) : null);
     ecranDepart(jeu);
     $("#salle-fond").scrollTop = 0;
   }
@@ -247,8 +403,20 @@
     zone.innerHTML = "";
     const ecran = M.el("div", "ecran");
     ecran.append(visuel(jeu, "ecran-emoji"));
+    // Des modes qui sont en fait d'autres jeux (ex. Chacun chez soi → l'Aventure)
+    (jeu.modes || []).forEach((m) => {
+      const cible = JEUX.find((j) => j.id === m.jeu);
+      if (!cible) return;
+      const b = M.el("button", "bouton-principal bouton-mode");
+      b.type = "button";
+      const rec = monRecord(cible);
+      b.append(M.el("span", null, m.nom), M.el("small", "bouton-detail", m.detail + (rec !== null ? " · " + cible.format(rec) : "")));
+      b.onclick = () => lancerMode(cible);
+      b.onmouseenter = () => chargerTop(cible, $("#jeu-top"), null);
+      ecran.append(b);
+    });
     if (jeu.variantes) {
-      ecran.append(M.el("div", "ecran-record", "Choisis ta difficulté :"));
+      ecran.append(M.el("div", "ecran-record", jeu.titreVariantes || "Choisis ta difficulté :"));
       const choix = M.el("div", "ecran-boutons");
       jeu.variantes.forEach((v, k) => {
         const b = M.el("button", k === 0 ? "bouton-principal" : "bouton-secondaire");
@@ -277,8 +445,17 @@
     zone.append(ecran);
     b.focus();
   }
+  function lancerMode(jeu) {
+    jeuActuel = jeu;
+    $("#jeu-titre").textContent = jeu.emoji + " " + jeu.nom;
+    $("#jeu-desc").textContent = jeu.desc;
+    $("#jeu-commandes").textContent = "🎮 " + jeu.commandes;
+    chargerTop(jeu, $("#jeu-top"), null);
+    lancer(jeu);
+  }
   function lancer(jeu, v) {
     quitterJeu();
+    M.son("clic");
     try { window.getSelection().removeAllRanges(); } catch (e) {}
     const zone = $("#jeu-zone");
     zone.innerHTML = "";
@@ -289,6 +466,25 @@
   async function finPartie(jeu, score, v) {
     arreterJeu = null;
     const zone = $("#jeu-zone");
+    if (score === null) { // partie perdue (démineur…) : pas de score
+      const ecran = M.el("div", "ecran ecran-fin");
+      const emote = M.el("img", "ecran-reaction");
+      emote.src = "img/emotes/" + M.choisir(["facepalm", "sadclown", "shocked"]) + ".png";
+      emote.alt = "";
+      const boutons = M.el("div", "ecran-boutons");
+      const rejouer = M.el("button", "bouton-principal", "↻ Revanche");
+      rejouer.type = "button";
+      rejouer.onclick = () => lancer(jeu, v);
+      const retour = M.el("button", "bouton-secondaire", jeu.variantes ? "Difficulté" : "Autres jeux");
+      retour.type = "button";
+      retour.onclick = jeu.variantes ? () => ecranDepart(jeu) : afficherListe;
+      boutons.append(rejouer, retour);
+      ecran.append(emote, M.el("div", "ecran-titre", "Perdu !"), M.el("div", "ecran-message", "Pas de score cette fois… retente ta chance !"), boutons);
+      zone.append(ecran);
+      M.son("fin");
+      rejouer.focus();
+      return;
+    }
     const ecran = M.el("div", "ecran ecran-fin");
     const reaction = M.el("img", "ecran-reaction");
     reaction.alt = "";
@@ -316,6 +512,7 @@
     rejouer.focus();
 
     const res = await enregistrer(jeu, score, v);
+    M.son(res.record ? "record" : "fin");
     message.innerHTML = "";
     if (res.record) {
       message.append(M.el("strong", "nouveau-record", "🏆 Nouveau record !"));
@@ -341,7 +538,30 @@
   $("#fermer-salle").addEventListener("click", fermerSalle);
   $("#retour-liste").addEventListener("click", afficherListe);
   $("#salle-fond").addEventListener("click", (e) => { if (e.target.id === "salle-fond") fermerSalle(); });
-  window.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#salle-fond").classList.contains("visible")) fermerSalle(); });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !document.fullscreenElement && $("#salle-fond").classList.contains("visible")) fermerSalle();
+  });
+
+  // 🔊 Bouton son
+  const boutonSon = $("#bouton-son");
+  function majSon() { boutonSon.textContent = M.sonActif() ? "🔊" : "🔇"; }
+  boutonSon.addEventListener("click", (e) => {
+    e.stopPropagation();
+    stockage("local", "carte-son", M.sonActif() ? "off" : "on");
+    majSon();
+    M.son("clic");
+  });
+  majSon();
+
+  // ⛶ Plein écran (l'écran de la borne seulement)
+  const boutonPlein = $("#bouton-plein-ecran");
+  const ecranBorne = document.querySelector(".borne-ecran");
+  if (!document.fullscreenEnabled || !ecranBorne.requestFullscreen) boutonPlein.hidden = true;
+  boutonPlein.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (document.fullscreenElement) document.exitFullscreen();
+    else ecranBorne.requestFullscreen().catch(() => {});
+  });
 
   // La borne réagit : le joystick penche et les boutons s'enfoncent
   const manette = $(".manette"), boutonsBorne = document.querySelectorAll(".boutons-arcade span");
@@ -392,6 +612,12 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) pauser(); });
   window.addEventListener("blur", pauser);
 
+  // Lien direct vers la salle (depuis la page des classements) : ?jeux
+  if (new URLSearchParams(location.search).has("jeux")) {
+    document.body.classList.add("ouverte");
+    ouvrirSalle();
+  }
+
   // Retour après la connexion Twitch : on rouvre là où on était
   const retour = stockage("session", "carte-retour");
   if (retour) {
@@ -403,7 +629,9 @@
   if (sb) {
     sb.auth.onAuthStateChange((evt, session) => {
       utilisateur = session ? session.user : null;
+      if (!utilisateur) statutTwitch = null;
       majPseudo();
+      if (utilisateur) setTimeout(() => verifierStatut(session), 0);
       setTimeout(chargerMesRecords, 0);
     });
   }

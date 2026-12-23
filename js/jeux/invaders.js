@@ -109,7 +109,7 @@ JEUX.push({
 
       // Tir du joueur (2 boules max à l'écran)
       recharge -= dt;
-      if (tir && recharge <= 0 && tirs.length < 2) { tirs.push({ x: ctrl.x, y: Y - 22 }); recharge = 0.32; }
+      if (tir && recharge <= 0 && tirs.length < 2) { tirs.push({ x: ctrl.x, y: Y - 22 }); recharge = 0.32; M.son("tir"); }
       tirs.forEach((t) => (t.y -= 460 * dt));
 
       // Les ennemis avancent par à-coups, de plus en plus vite quand il en reste peu
@@ -144,12 +144,12 @@ JEUX.push({
         if (t.y < 0) return false;
         for (const e of vivants) {
           if (e.vivant && Math.abs(t.x - e.x) < 15 && Math.abs(t.y - e.y) < 15) {
-            e.vivant = false; score += e.pts; exploser(e.x, e.y, C.blanc); return false;
+            e.vivant = false; score += e.pts; M.son("boum"); exploser(e.x, e.y, C.blanc); return false;
           }
         }
         if (ovni && Math.abs(t.x - ovni.x) < 18 && Math.abs(t.y - 26) < 16) {
           const bonus = M.choisir([100, 150, 200, 300]);
-          score += bonus; exploser(ovni.x, 26, C.or);
+          score += bonus; M.son("bonus"); exploser(ovni.x, 26, C.or);
           explosions.push({ x: ovni.x, y: 46, t: 1, txt: "+" + bonus });
           ovni = null; return false;
         }
@@ -167,7 +167,7 @@ JEUX.push({
           if (b.x > f.x - 2 && b.x < f.x + f.w + 2 && b.y > f.y && b.y < f.y + f.h) { forts.splice(i, 1); return false; }
         }
         if (touche <= 0 && Math.abs(b.x - ctrl.x) < 18 && b.y > Y - 12 && b.y < Y + 12) {
-          vies--; touche = 1.4; exploser(ctrl.x, Y, "#e05a4a");
+          vies--; M.son("aie"); touche = 1.4; exploser(ctrl.x, Y, "#e05a4a");
           return false;
         }
         return true;
@@ -217,7 +217,7 @@ JEUX.push({
         p.terminer(score);
         return;
       }
-      if (!vivants.length) { score += 50 * vague; nouvelleVague(); if (vague % 3 === 1) construireForts(); }
+      if (!vivants.length) { score += 50 * vague; M.son("niveau"); nouvelleVague(); if (vague % 3 === 1) construireForts(); }
     });
     return p.arreter;
   }

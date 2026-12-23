@@ -24,7 +24,41 @@
     .bloc { background: var(--fond-carte); border-radius: 18px; padding: 16px 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.35); }
     .bloc h2 { margin: 0 0 10px; font-size: 1.15em; color: var(--bleu-vif); }
     ol { margin: 0; padding: 0; list-style: none; counter-reset: rang; }
-    li { counter-increment: rang; display: flex; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid rgba(169,214,245,0.6); }
+    li { counter-increment: rang; display: flex; gap: 8px; align-items: baseline; height: 31px; box-sizing: border-box; padding: 5px 0; border-bottom: 1px solid rgba(169,214,245,0.6); }
+    /* Top 5 visible, top 10 qui se déplie au survol, tous les scores au clic */
+    .liste { max-height: calc(5 * 31px); overflow: hidden; transition: max-height 0.45s ease; }
+    .bloc:hover .liste { max-height: calc(10 * 31px); }
+    .bloc.tout .liste { max-height: none; }
+    .bouton-tout { margin-top: 8px; width: 100%; border: none; border-radius: 10px; padding: 6px; cursor: pointer; background: rgba(169,214,245,0.35); color: var(--texte); font: 600 0.82em 'Quicksand', sans-serif; }
+    .bouton-tout:hover { background: var(--bleu-clair); }
+    .ancien { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--bleu-clair); font-size: 0.78em; color: #5A7A99; }
+    .ancien strong { color: var(--texte); }
+    .sous-titre .retour-jeux { display: inline-block; margin-left: 4px; padding: 5px 14px; border-radius: 20px; background: var(--bleu-vif); color: #fff; text-decoration: none; font-weight: 600; }
+    /* 🔍 Recherche d'un pseudo */
+    .recherche { max-width: 520px; margin: -8px auto 18px; position: relative; }
+    .recherche input { width: 100%; box-sizing: border-box; padding: 11px 18px; border-radius: 30px; border: 2px solid var(--bleu-clair); background: var(--fond-carte); color: var(--texte); font: 600 1em 'Quicksand', sans-serif; outline: none; }
+    .recherche input:focus { border-color: var(--or); box-shadow: 0 0 0 4px rgba(255,217,102,0.25); }
+    .suggestions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+    .suggestions button { border: none; border-radius: 20px; padding: 5px 12px; cursor: pointer; background: rgba(169,214,245,0.25); color: var(--fond-carte); font: 600 0.85em 'Quicksand', sans-serif; }
+    .suggestions button:hover, .suggestions button.actif { background: var(--or); color: var(--texte); }
+    .fiche-joueur { max-width: 1100px; margin: 0 auto 20px; background: var(--fond-carte); border-radius: 18px; padding: 16px 18px; box-shadow: 0 0 0 3px var(--or), 0 12px 30px rgba(0,0,0,0.35); }
+    .fiche-joueur h2 { margin: 0 0 10px; color: var(--bleu-vif); font-size: 1.15em; display: flex; justify-content: space-between; align-items: center; }
+    .fiche-joueur h2 button { border: none; background: var(--bleu-clair); border-radius: 50%; width: 30px; height: 30px; cursor: pointer; }
+    .fiche-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 16px; }
+    .fiche-ligne { display: flex; gap: 8px; align-items: baseline; padding: 5px 8px; border-radius: 8px; cursor: pointer; }
+    .fiche-ligne:hover { background: rgba(169,214,245,0.35); }
+    .fiche-ligne .nom-jeu { flex: 1; }
+    .fiche-ligne .place { font-weight: 700; color: #c79a1e; min-width: 3.6em; }
+    .onglets { display: flex; gap: 4px; flex-wrap: wrap; margin: -4px 0 8px; }
+    .onglet { border: none; border-radius: 14px; padding: 3px 10px; cursor: pointer; background: rgba(169,214,245,0.35); color: var(--texte); font: 600 0.75em 'Quicksand', sans-serif; }
+    .onglet.actif { background: var(--bleu-vif); color: #fff; }
+    body.obs .onglets { display: none; }
+    li.cherche { font-weight: 700; background: linear-gradient(90deg, rgba(58,141,222,0.3), rgba(58,141,222,0)); border-radius: 8px; padding-left: 4px; margin-left: -4px; }
+    .bloc.flash { animation: flash-bloc 1.2s ease; }
+    @keyframes flash-bloc { 30% { box-shadow: 0 0 0 4px var(--or), 0 12px 30px rgba(0,0,0,0.35); } }
+    body.obs .recherche, body.obs .fiche-joueur { display: none; }
+    body.obs .liste { max-height: none; }
+    body.obs .bouton-tout, body.obs .ancien { display: none; }
     li:last-child { border-bottom: none; }
     li::before { content: counter(rang); width: 1.6em; font-weight: 600; color: #5A7A99; }
     li:nth-child(1)::before { content: "🥇"; }
@@ -32,6 +66,13 @@
     li:nth-child(3)::before { content: "🥉"; }
     .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .score { font-weight: 600; color: var(--bleu-vif); }
+    /* Le joueur connecté se voit tout de suite */
+    li.moi { font-weight: 700; background: linear-gradient(90deg, rgba(255,217,102,0.45), rgba(255,217,102,0)); border-radius: 8px; padding-left: 4px; margin-left: -4px; }
+    li.moi .nom::after { content: " ← toi"; font-weight: 600; font-size: 0.8em; color: #c79a1e; }
+    .ma-place { margin-top: 6px; padding: 5px 8px; border-radius: 8px; background: rgba(255,217,102,0.3); font-size: 0.85em; display: flex; justify-content: space-between; gap: 8px; }
+    .ma-place strong { color: var(--texte); }
+    body.obs li.moi { background: none; font-weight: inherit; }
+    body.obs li.moi .nom::after, body.obs .ma-place { display: none; }
     li.vide { color: #5A7A99; font-style: italic; }
     li.vide::before, li.vide:nth-child(1)::before { content: none; display: none; }
 
@@ -42,17 +83,26 @@
     body.obs .bloc { display: none; font-size: 1.35em; background: rgba(232,244,253,0.95); }
     body.obs .bloc.actif { display: block; animation: entree 0.6s ease; }
     @keyframes entree { from { opacity: 0; transform: translateY(14px); } }
+      .tete-avatar { width: 24px; height: 24px; image-rendering: pixelated; vertical-align: -6px; margin-right: 6px; border-radius: 6px; background: #e8f4fd; }
+    .titre-av { display: block; font-size: 0.68em; color: #b07a10; font-weight: 600; line-height: 1.1; }
   </style>
 </head>
 <body>
   <img class="entete-emote" src="img/emotes/crown.png" alt="">
   <h1>Les champions de la carte</h1>
-  <p class="sous-titre">Saison <span id="edition"></span> · <a href="./">retour à la carte</a> · <a href="confidentialite.html">confidentialité</a></p>
+  <p class="sous-titre">Saison <span id="edition"></span> · <a class="retour-jeux" href="./?jeux">🎮 Retour aux jeux</a> · <a href="./">la carte</a> · <a href="confidentialite.html">confidentialité</a></p>
+  <div class="recherche">
+    <input id="cherche" type="search" placeholder="🔍 Cherche un pseudo pour voir tous ses scores…" autocomplete="off">
+    <div class="suggestions" id="suggestions"></div>
+  </div>
+  <div class="fiche-joueur" id="fiche-joueur" hidden></div>
   <div class="grille" id="grille"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
   <script src="js/moteur.js"></script>
+  <script src="js/bourse.js"></script>
+  <script src="js/avatar.js"></script>
   <script src="js/jeux/runner.js"></script>
   <script src="js/jeux/esquive.js"></script>
   <script src="js/jeux/traineau.js"></script>
@@ -65,42 +115,235 @@
   <script src="js/jeux/memory.js"></script>
   <script src="js/jeux/darwin.js"></script>
   <script src="js/jeux/invaders.js"></script>
+  <script src="js/jeux/emote-commune.js"></script>
+  <script src="js/jeux/confettis.js"></script>
+  <script src="js/jeux/peche.js"></script>
+  <script src="js/jeux/sudoku.js"></script>
+  <script src="js/jeux/chacun.js"></script>
+  <script src="js/jeux/aventure.js"></script>
+  <script src="js/jeux/demineur.js"></script>
   <script>
     const C = window.CONFIG;
     const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseCle);
+    window.__sbClassement = sb; // pour les têtes des avatars
     const parametres = new URLSearchParams(location.search);
     const modeObs = parametres.has("obs");
-    const TAILLE = modeObs ? 5 : 10;
     if (modeObs) document.body.classList.add("obs");
     document.getElementById("edition").textContent = C.edition;
 
-    // Un bloc par jeu
+    // Un bloc par jeu (et par difficulté)
+    // Un seul bloc par jeu. Pour les jeux à difficultés, on montre la difficulté principale
+    // (souvent « Difficile ») et des onglets permettent de voir les autres.
     const blocs = [];
-    JEUX.forEach((jeu) => (jeu.variantes || [null]).forEach((v) => {
+    JEUX.forEach((jeu) => {
       const bloc = Moteur.el("div", "bloc");
-      bloc.append(Moteur.el("h2", null, jeu.emoji + " " + jeu.nom + (v ? " – " + v.nom : "")), Moteur.el("ol"));
-      document.getElementById("grille").append(bloc);
-      blocs.push({ jeu, id: v ? v.id : jeu.id, bloc, liste: bloc.querySelector("ol") });
-    }));
-
-    async function charger() {
-      for (const b of blocs) {
-        const { data } = await sb.from("carte_records").select("pseudo, score")
-          .eq("edition", C.edition).eq("jeu", b.id)
-          .order("score", { ascending: b.jeu.sens === "asc" }).limit(TAILLE);
-        b.liste.innerHTML = "";
-        if (!data || !data.length) {
-          b.liste.append(Moteur.el("li", "vide", "Personne pour l'instant…"));
-          continue;
-        }
-        data.forEach((r) => {
-          const li = Moteur.el("li");
-          li.append(Moteur.el("span", "nom", r.pseudo), Moteur.el("span", "score", b.jeu.format(Number(r.score))));
-          b.liste.append(li);
+      const liste = Moteur.el("ol");
+      const enveloppe = Moteur.el("div", "liste");
+      enveloppe.append(liste);
+      bloc.append(Moteur.el("h2", null, jeu.emoji + " " + jeu.nom));
+      const principale = jeu.variantes ? (jeu.variantes.find((x) => x.principale) || jeu.variantes[jeu.variantes.length - 1]) : null;
+      const b = { jeu, id: principale ? principale.id : jeu.id, bloc, liste, tout: false };
+      if (jeu.variantes) {
+        const onglets = Moteur.el("div", "onglets");
+        jeu.variantes.forEach((v) => {
+          const o = Moteur.el("button", "onglet" + (v === principale ? " actif" : ""), v.nom);
+          o.type = "button";
+          o.dataset.id = v.id;
+          o.onclick = () => choisirOnglet(b, v.id);
+          onglets.append(o);
         });
+        bloc.append(onglets);
+      }
+      bloc.append(enveloppe);
+      document.getElementById("grille").append(bloc);
+      blocs.push(b);
+    });
+    function choisirOnglet(b, id) {
+      b.id = id;
+      b.tout = false;
+      b.bloc.classList.remove("tout");
+      b.bloc.querySelectorAll(".onglet").forEach((o) => o.classList.toggle("actif", o.dataset.id === id));
+      chargerBloc(b);
+    }
+
+    // Qui est connecté ? (pour mettre son pseudo en gras et lui montrer sa place)
+    let moi = null;
+    async function quiSuisJe() {
+      if (modeObs) return;
+      const { data } = await sb.auth.getSession();
+      if (data && data.session) moi = data.session.user;
+    }
+    // 🏅 Les titres gagnés dans l'Aventure, affichés à côté des pseudos
+    const titres = {};
+    const jeuAventure = JEUX.find((j) => j.id === "aventure");
+    const titresPrets = jeuAventure ? sb.from("carte_records").select("user_id, score").eq("edition", C.edition).eq("jeu", "aventure").limit(2000)
+      .then(({ data }) => (data || []).forEach((r) => {
+        const t = jeuAventure.titres[Math.min(10, Math.floor(Math.floor(Number(r.score) / 1000) / 20))];
+        if (t) titres[r.user_id] = t;
+      }), () => {}) : Promise.resolve();
+    // 🧑‍🎨 les petites têtes des avatars, à côté des pseudos
+    const avatarsConnus = {};
+    async function ajouterTetes(racine) {
+      if (!window.Avatar || modeObs) return;
+      const spans = [...racine.querySelectorAll(".nom[data-uid]")].filter((x) => !x.querySelector(".tete-avatar"));
+      const manquants = [...new Set(spans.map((x) => x.dataset.uid))].filter((id) => !(id in avatarsConnus));
+      if (manquants.length) {
+        const r = await window.Avatar.deCesJoueurs(manquants);
+        manquants.forEach((id) => (avatarsConnus[id] = r[id] || null));
+      }
+      spans.forEach((x) => {
+        const cfg = avatarsConnus[x.dataset.uid];
+        if (cfg && !x.querySelector(".tete-avatar")) x.prepend(window.Avatar.canevas(cfg, { tete: true, taille: 1, classe: "tete-avatar" }));
+      });
+    }
+    function remplir(b, data) {
+      b.liste.innerHTML = "";
+      if (!data || !data.length) { b.liste.append(Moteur.el("li", "vide", "Personne pour l'instant…")); return; }
+      data.forEach((r) => {
+        const li = Moteur.el("li");
+        if (moi && r.user_id === moi.id) li.classList.add("moi");
+        if (selection && r.pseudo.toLowerCase() === selection.toLowerCase()) li.classList.add("cherche");
+        const nom = Moteur.el("span", "nom", r.pseudo);
+        if (r.user_id) nom.dataset.uid = r.user_id;
+        if (titres[r.user_id]) nom.append(Moteur.el("small", "titre-av", "🏅 " + titres[r.user_id]));
+        li.append(nom, Moteur.el("span", "score", b.jeu.format(Number(r.score))));
+        b.liste.append(li);
+      });
+      ajouterTetes(b.liste);
+    }
+    async function chargerBloc(b) {
+      await titresPrets;
+      const { data, count } = await sb.from("carte_records").select("pseudo, score, user_id", { count: "exact" })
+        .eq("edition", C.edition).eq("jeu", b.id)
+        .order("score", { ascending: b.jeu.sens === "asc" }).limit(b.tout ? 1000 : TAILLE);
+      remplir(b, data);
+      // Bouton « tous les scores » s'il y en a plus que 5
+      let bouton = b.bloc.querySelector(".bouton-tout");
+      if (!modeObs && count > 5) {
+        if (!bouton) {
+          bouton = Moteur.el("button", "bouton-tout");
+          bouton.type = "button";
+          bouton.onclick = () => { b.tout = !b.tout; b.bloc.classList.toggle("tout", b.tout); chargerBloc(b); };
+          b.liste.parentNode.after(bouton);
+        }
+        bouton.textContent = b.tout ? "Replier ▴" : "Voir les " + count + " scores ▾";
+      }
+      // Pas dans la liste affichée ? On lui montre quand même sa place
+      const ancienne = b.bloc.querySelector(".ma-place");
+      if (ancienne) ancienne.remove();
+      if (moi && data && !data.slice(0, 5).some((r) => r.user_id === moi.id)) { // hors du top 5 visible
+        const { data: mien } = await sb.from("carte_records").select("score").eq("edition", C.edition).eq("jeu", b.id).eq("user_id", moi.id).maybeSingle();
+        if (mien) {
+          const q = sb.from("carte_records").select("user_id", { count: "exact", head: true }).eq("edition", C.edition).eq("jeu", b.id);
+          const { count: devant } = await (b.jeu.sens === "asc" ? q.lt("score", mien.score) : q.gt("score", mien.score));
+          const ligne = Moteur.el("div", "ma-place");
+          ligne.append(Moteur.el("strong", null, "Toi : " + ((devant || 0) + 1) + "e"), Moteur.el("span", null, b.jeu.format(Number(mien.score))));
+          b.liste.parentNode.after(ligne);
+        }
       }
     }
-    charger();
+    // 🏛 Les anciennes versions d'un jeu restent en souvenir : leur podium
+    // ancien : "id" (= la v1) ou une liste [{ id, nom }] de la plus récente à la plus vieille
+    const anciensDe = (jeu) => !jeu.ancien ? [] : Array.isArray(jeu.ancien) ? jeu.ancien : [{ id: jeu.ancien, nom: "v1" }];
+    async function chargerAncien(b) {
+      if (modeObs) return;
+      for (const an of anciensDe(b.jeu)) {
+        const { data } = await sb.from("carte_records").select("pseudo, score")
+          .eq("edition", C.edition).eq("jeu", an.id)
+          .order("score", { ascending: b.jeu.sens === "asc" }).limit(3);
+        if (!data || !data.length) continue;
+        const div = Moteur.el("div", "ancien");
+        div.append(Moteur.el("strong", null, "🏛 Légendes de la " + an.nom + " : "),
+          document.createTextNode(data.slice(0, 3).map((r, i) => ["🥇", "🥈", "🥉"][i] + " " + r.pseudo + " (" + b.jeu.format(Number(r.score)) + ")").join("  ")));
+        b.bloc.append(div);
+      }
+    }
+    async function charger() { for (const b of blocs) await chargerBloc(b); }
+
+    // ---------- 🔍 La recherche d'un pseudo ----------
+    let selection = null, minuteurRecherche = null;
+    const champ = document.getElementById("cherche");
+    const zoneSuggestions = document.getElementById("suggestions");
+    const fiche = document.getElementById("fiche-joueur");
+    // Tous les classements possibles (avec les difficultés et les anciennes versions)
+    const classements = {};
+    JEUX.forEach((jeu) => {
+      (jeu.variantes || [null]).forEach((v) => (classements[v ? v.id : jeu.id] = { jeu, nom: jeu.emoji + " " + jeu.nom + (v ? " – " + v.nom : "") }));
+      anciensDe(jeu).forEach((an) => (classements[an.id] = { jeu, nom: jeu.emoji + " " + jeu.nom + " (" + an.nom + ")", ancien: true }));
+    });
+    function surligner() {
+      document.querySelectorAll(".liste li").forEach((li) => {
+        const nom = li.querySelector(".nom");
+        li.classList.toggle("cherche", !!(selection && nom && nom.textContent.toLowerCase() === selection.toLowerCase()));
+      });
+    }
+    champ.addEventListener("input", () => {
+      clearTimeout(minuteurRecherche);
+      minuteurRecherche = setTimeout(chercher, 250);
+    });
+    async function chercher() {
+      const terme = champ.value.trim();
+      zoneSuggestions.innerHTML = "";
+      if (terme.length < 2) { selection = null; fiche.hidden = true; surligner(); return; }
+      const motif = "%" + terme.replace(/[%_\\]/g, (c) => "\\" + c) + "%";
+      const { data } = await sb.from("carte_records").select("pseudo").eq("edition", C.edition).ilike("pseudo", motif).limit(300);
+      const pseudos = [...new Set((data || []).map((r) => r.pseudo))].sort((a, b) => a.localeCompare(b));
+      if (!pseudos.length) { zoneSuggestions.append(Moteur.el("span", null, "Aucun joueur trouvé")); return; }
+      pseudos.slice(0, 10).forEach((ps) => {
+        const b = Moteur.el("button", ps === selection ? "actif" : null, ps);
+        b.type = "button";
+        b.onclick = () => choisir(ps);
+        zoneSuggestions.append(b);
+      });
+      const exact = pseudos.find((ps) => ps.toLowerCase() === terme.toLowerCase());
+      if (exact || pseudos.length === 1) choisir(exact || pseudos[0]);
+    }
+    async function choisir(pseudo) {
+      selection = pseudo;
+      zoneSuggestions.querySelectorAll("button").forEach((b) => b.classList.toggle("actif", b.textContent === pseudo));
+      surligner();
+      fiche.hidden = false;
+      fiche.innerHTML = "";
+      const titre = Moteur.el("h2", null, "📊 Tous les scores de " + pseudo);
+      const fermer = Moteur.el("button", null, "✕");
+      fermer.type = "button";
+      fermer.onclick = () => { selection = null; champ.value = ""; zoneSuggestions.innerHTML = ""; fiche.hidden = true; surligner(); };
+      titre.append(fermer);
+      const grille = Moteur.el("div", "fiche-grille", "Chargement…");
+      fiche.append(titre, grille);
+      const { data } = await sb.from("carte_records").select("jeu, score").eq("edition", C.edition).eq("pseudo", pseudo);
+      const lignes = [];
+      for (const r of data || []) {
+        const cl = classements[r.jeu];
+        if (!cl) continue;
+        const base = () => sb.from("carte_records").select("user_id", { count: "exact", head: true }).eq("edition", C.edition).eq("jeu", r.jeu);
+        const [{ count: devant }, { count: total }] = await Promise.all([
+          cl.jeu.sens === "asc" ? base().lt("score", r.score) : base().gt("score", r.score), base()
+        ]);
+        lignes.push({ id: r.jeu, cl, score: Number(r.score), place: (devant || 0) + 1, total: total || 0 });
+      }
+      lignes.sort((a, b) => a.place - b.place || (a.cl.ancien ? 1 : 0) - (b.cl.ancien ? 1 : 0));
+      grille.innerHTML = "";
+      if (!lignes.length) { grille.append(Moteur.el("div", null, "Aucun score cette saison.")); return; }
+      lignes.forEach((l) => {
+        const d = Moteur.el("div", "fiche-ligne");
+        const medaille = ["🥇", "🥈", "🥉"][l.place - 1];
+        d.append(Moteur.el("span", "place", medaille ? medaille + " " + l.place + "e" : l.place + "e"),
+          Moteur.el("span", "nom-jeu", l.cl.nom), Moteur.el("span", "score", l.cl.jeu.format(l.score)),
+          Moteur.el("small", null, "/ " + l.total));
+        d.onclick = () => {
+          const b = blocs.find((x) => x.jeu === l.cl.jeu);
+          if (!b) return;
+          if (b.jeu.variantes && b.id !== l.id && b.jeu.variantes.some((x) => x.id === l.id)) choisirOnglet(b, l.id);
+          b.bloc.scrollIntoView({ behavior: "smooth", block: "center" });
+          b.bloc.classList.remove("flash"); void b.bloc.offsetWidth; b.bloc.classList.add("flash");
+        };
+        grille.append(d);
+      });
+    }
+    const TAILLE = modeObs ? 5 : 10;
+    quiSuisJe().then(charger);
+    blocs.forEach(chargerAncien);
     setInterval(charger, 30000); // mise à jour toute seule toutes les 30 s
 
     // En mode OBS, on fait défiler les jeux un par un

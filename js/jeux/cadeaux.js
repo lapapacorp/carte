@@ -29,9 +29,9 @@ JEUX.push({
       // Attrapé ?
       objets = objets.filter((o) => {
         if (o.y > Y - 22 && o.y < Y + 12 && Math.abs(o.x - ctrl.x) < 32) {
-          if (o.type === "cadeau") { score += 1; textes.push({ txt: "+1", x: o.x, y: Y - 30, t: 0.6, coul: C.blanc }); }
-          if (o.type === "etoile") { score += 5; textes.push({ txt: "+5", x: o.x, y: Y - 30, t: 0.8, coul: C.or }); }
-          if (o.type === "charbon") { vies -= 1; flash = 0.45; textes.push({ txt: "−1 ❤️", x: o.x, y: Y - 34, t: 0.9, coul: "#ff8a7a" }); }
+          if (o.type === "cadeau") { score += 1; M.son("piece"); textes.push({ txt: "+1", x: o.x, y: Y - 30, t: 0.6, coul: C.blanc }); }
+          if (o.type === "etoile") { score += 5; M.son("bonus"); textes.push({ txt: "+5", x: o.x, y: Y - 30, t: 0.8, coul: C.or }); }
+          if (o.type === "charbon") { vies -= 1; M.son("aie"); flash = 0.45; textes.push({ txt: "−1 ❤️", x: o.x, y: Y - 34, t: 0.9, coul: "#ff8a7a" }); }
           return false;
         }
         return o.y < 340;

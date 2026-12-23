@@ -78,7 +78,10 @@ JEUX.push({
       }
       if (type === "chat") {
         sol(x, 400);
-        chats.push({ x: x + 260, min: x + 140, max: x + 360, vx: -35 - niveau * 4, vy: 0, y: SOL, fuite: false });
+        // Au début les chats restent assis ; ensuite certains se promènent, vers toi ou dans l'autre sens
+        const r = Math.random();
+        const vx = niveau === 1 || r < 0.4 ? 0 : r < 0.7 ? 30 + niveau * 3 : -35 - niveau * 4;
+        chats.push({ x: x + 260, min: x + 170, max: x + 350, vx, vy: 0, y: SOL, fuite: false });
         arc(x + 190, x + 330, SOL - 40, 70, 4);
         finMonde += 400;
       }
@@ -145,19 +148,67 @@ JEUX.push({
         ctx.shadowBlur = 0;
       }
     }
+    // Le décor change avec les niveaux : campagne → village → grande ville
+    function hasard(i) { const v = Math.sin(i * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); }
+    function dessinerDecor() {
+      const lieu = niveau <= 2 ? "campagne" : niveau <= 4 ? "village" : "ville";
+      // au loin : montagnes (campagne, village) ou gratte-ciel (ville)
+      if (lieu !== "ville") {
+        ctx.fillStyle = "rgba(169,214,245,0.10)";
+        for (let k = -1; k < 5; k++) {
+          const mx = k * 160 - ((cam * 0.1) % 160);
+          ctx.beginPath(); ctx.moveTo(mx, SOL); ctx.lineTo(mx + 80, SOL - 110); ctx.lineTo(mx + 160, SOL); ctx.fill();
+        }
+      } else {
+        const pas = 46, debut = Math.floor(cam * 0.12 / pas) - 1;
+        for (let i = debut; i < debut + 13; i++) {
+          const x = i * pas - cam * 0.12, h = 70 + hasard(i) * 110;
+          ctx.fillStyle = "rgba(27,59,107,0.55)";
+          ctx.fillRect(x, SOL - h, pas - 6, h);
+        }
+      }
+      // plus près : sapins (campagne), maisons (village), immeubles éclairés (ville)
+      if (lieu === "campagne") {
+        ctx.fillStyle = "rgba(11,30,58,0.55)";
+        for (let k = -1; k < 9; k++) {
+          const tx = k * 70 - ((cam * 0.3) % 70);
+          ctx.beginPath(); ctx.moveTo(tx, SOL); ctx.lineTo(tx + 14, SOL - 46); ctx.lineTo(tx + 28, SOL); ctx.fill();
+        }
+      } else if (lieu === "village") {
+        const pas = 96, debut = Math.floor(cam * 0.3 / pas) - 1;
+        for (let i = debut; i < debut + 7; i++) {
+          const x = i * pas - cam * 0.3, h = 30 + hasard(i) * 16;
+          ctx.fillStyle = "rgba(11,30,58,0.7)";
+          ctx.fillRect(x, SOL - h, 56, h);
+          ctx.beginPath(); ctx.moveTo(x - 6, SOL - h); ctx.lineTo(x + 28, SOL - h - 24); ctx.lineTo(x + 62, SOL - h); ctx.fill();
+          ctx.fillStyle = "rgba(232,244,253,0.8)";
+          ctx.beginPath(); ctx.moveTo(x - 6, SOL - h); ctx.lineTo(x + 28, SOL - h - 24); ctx.lineTo(x + 62, SOL - h); ctx.lineTo(x + 56, SOL - h - 3); ctx.lineTo(x + 28, SOL - h - 19); ctx.lineTo(x, SOL - h - 3); ctx.fill();
+          ctx.fillStyle = hasard(i + 50) < 0.7 ? "rgba(255,217,102,0.85)" : "rgba(169,214,245,0.3)";
+          ctx.fillRect(x + 10, SOL - h + 9, 10, 9);
+          ctx.fillRect(x + 36, SOL - h + 9, 10, 9);
+          if (hasard(i + 9) < 0.5) M.rond(ctx, x + 40, SOL - h - 22, 3, "rgba(232,244,253,0.4)"); // fumée de cheminée
+        }
+      } else {
+        const pas = 62, debut = Math.floor(cam * 0.3 / pas) - 1;
+        for (let i = debut; i < debut + 10; i++) {
+          const x = i * pas - cam * 0.3, h = 80 + hasard(i + 7) * 90, w = 50;
+          ctx.fillStyle = "rgba(8,20,40,0.85)";
+          ctx.fillRect(x, SOL - h, w, h);
+          ctx.fillStyle = "rgba(232,244,253,0.8)";
+          ctx.fillRect(x - 2, SOL - h - 3, w + 4, 4);
+          for (let wy = SOL - h + 10; wy < SOL - 12; wy += 14) {
+            for (let wx = x + 7; wx < x + w - 8; wx += 12) {
+              ctx.fillStyle = hasard(wx * 3.1 + wy) < 0.45 ? "rgba(255,217,102,0.8)" : "rgba(169,214,245,0.12)";
+              ctx.fillRect(wx, wy, 6, 7);
+            }
+          }
+        }
+      }
+    }
+
     function dessiner(perdu) {
       M.fond(ctx, W, H);
-      // montagnes et sapins au loin (ils défilent moins vite : effet de profondeur)
-      ctx.fillStyle = "rgba(169,214,245,0.10)";
-      for (let k = -1; k < 5; k++) {
-        const mx = k * 160 - ((cam * 0.1) % 160);
-        ctx.beginPath(); ctx.moveTo(mx, SOL); ctx.lineTo(mx + 80, SOL - 110); ctx.lineTo(mx + 160, SOL); ctx.fill();
-      }
-      ctx.fillStyle = "rgba(11,30,58,0.55)";
-      for (let k = -1; k < 9; k++) {
-        const tx = k * 70 - ((cam * 0.3) % 70);
-        ctx.beginPath(); ctx.moveTo(tx, SOL); ctx.lineTo(tx + 14, SOL - 46); ctx.lineTo(tx + 28, SOL); ctx.fill();
-      }
+      dessinerDecor();
       flocons.forEach((f) => M.rond(ctx, f.x, f.y, f.r, "rgba(255,255,255,0.7)"));
 
       solides.forEach((s) => { if (s.x - cam < W + 20 && s.x + s.w - cam > -20) dessinerSolide(s); });
@@ -192,13 +243,14 @@ JEUX.push({
       M.texte(ctx, score + " pts", W - 12, 20, 17, C.blanc, "right");
       M.badge(ctx, "NIV. " + niveau, 10, 20);
       M.texte(ctx, "❤️".repeat(Math.max(0, vies)), 84, 20, 13, C.blanc, "left");
-      if (annonce > 0) M.annonce(ctx, "Niveau " + niveau, annonce, W, H - 80, niveau === 1 ? "Attrape les saucisses !" : "Ça accélère !");
+      if (annonce > 0) M.annonce(ctx, "Niveau " + niveau, annonce, W, H - 80,
+        niveau === 1 ? "Attrape les saucisses !" : niveau === 3 ? "Bienvenue au village !" : niveau === 5 ? "En route pour la grande ville !" : "Ça accélère !");
     }
 
     // ---------- Boucle ----------
     p.boucle((dt) => {
       const nouveau = 1 + Math.floor(cam / 5000);
-      if (nouveau > niveau) { niveau = nouveau; annonce = 2; }
+      if (nouveau > niveau) { niveau = nouveau; annonce = 2; M.son("niveau"); }
       if (annonce > 0) annonce -= dt;
       vitesse = Math.min(520, 250 + cam * 0.0055);
       cam += vitesse * dt;
@@ -208,7 +260,7 @@ JEUX.push({
       // Saut (avec un petit délai de tolérance, pour que ce soit agréable)
       tampon -= dt;
       coyote = darwin.auSol ? 0.09 : coyote - dt;
-      if (tampon > 0 && coyote > 0) { darwin.vy = -640; darwin.auSol = false; coyote = 0; tampon = 0; }
+      if (tampon > 0 && coyote > 0) { darwin.vy = -640; darwin.auSol = false; coyote = 0; tampon = 0; M.son("saut"); }
 
       // Mouvement vertical + atterrissage sur le dessus des solides
       const g = appui && darwin.vy < 0 ? 1150 : 2100;
@@ -246,6 +298,7 @@ JEUX.push({
         if (M.touche(boite, { x: f.x - 13, y: f.y - 8, w: 26, h: 16 })) {
           const pts = f.type === "saucisse" ? 10 : f.type === "os" ? 25 : 100;
           score += pts;
+          M.son(f.type === "saucisse" ? "piece" : "bonus");
           textes.push({ txt: "+" + pts, x: f.x, y: f.y - 10, t: 0.7, coul: f.type === "or" ? C.or : C.blanc });
           return false;
         }
@@ -268,10 +321,12 @@ JEUX.push({
             c.fuite = true; c.vy = -350; c.vx = 260;
             darwin.vy = -480;
             score += 15;
+            M.son("rebond");
             textes.push({ txt: "Fuis, le chat ! +15", x: c.x, y: c.y - 40, t: 1, coul: C.or });
           } else {
             c.fuite = true; c.vy = -250; c.vx = 200;
             vies--;
+            M.son("aie");
             bagarre = 0.8;
             invincible = 1.6;
             if (vies <= 0) terminer();

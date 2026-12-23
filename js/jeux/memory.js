@@ -11,7 +11,7 @@ JEUX.push({
   variantes: [
     { id: "memory", nom: "Facile", detail: "16 cartes", colonnes: 4, paires: 8 },
     { id: "memory_moyen", nom: "Moyen", detail: "20 cartes", colonnes: 5, paires: 10 },
-    { id: "memory_expert", nom: "Expert", detail: "36 cartes", colonnes: 6, paires: 18 }
+    { id: "memory_expert", nom: "Expert", detail: "36 cartes", colonnes: 6, paires: 18, principale: true }
   ],
   lancer(zone, fin, variante) {
     const M = Moteur, p = M.partie(fin);
@@ -45,6 +45,7 @@ JEUX.push({
       if (ouvertes.length === 2) { ouvertes.forEach((o) => o.b.classList.remove("retournee")); ouvertes = []; }
       if (debut === null) debut = performance.now();
       c.b.classList.add("retournee");
+      M.son("clic");
       ouvertes.push(c);
       if (ouvertes.length < 2) return;
       coups++;
@@ -55,6 +56,7 @@ JEUX.push({
         b.b.classList.add("trouvee");
         ouvertes = [];
         paires++;
+        M.son("piece");
         if (paires === v.paires) {
           const temps = Math.round((performance.now() - debut) / 100) / 10;
           info.textContent = "⏱ " + String(temps).replace(".", ",") + " s  ·  " + coups + " coups  ·  " + v.nom;

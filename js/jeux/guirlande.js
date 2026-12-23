@@ -82,11 +82,12 @@ JEUX.push({
         if (tete.x < 0 || tete.y < 0 || tete.x >= COL || tete.y >= LIG ||
             reste.some((c) => c.x === tete.x && c.y === tete.y)) {
           dessiner();
+          M.son("aie");
           p.terminer(score);
           return;
         }
         corps = [tete, ...reste];
-        if (mange) { score++; boule = placer(); }
+        if (mange) { score++; M.son("piece"); boule = placer(); }
       }
       dessiner();
     });

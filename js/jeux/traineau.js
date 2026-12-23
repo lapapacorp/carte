@@ -15,7 +15,7 @@ JEUX.push({
     let obstacles = [], prochain = 0.6, score = 0;
     const LARGEUR = 56, TROU = 125;
 
-    function voler() { traineau.vy = -330; }
+    function voler() { traineau.vy = -330; M.son("battement"); }
     p.on(window, "keydown", (e) => { if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); voler(); } });
     p.on(cv.c, "pointerdown", (e) => { e.preventDefault(); voler(); });
 
@@ -31,7 +31,7 @@ JEUX.push({
       }
       obstacles.forEach((o) => {
         o.x -= vitesse * dt;
-        if (!o.compte && o.x + LARGEUR < traineau.x) { o.compte = true; score++; }
+        if (!o.compte && o.x + LARGEUR < traineau.x) { o.compte = true; score++; M.son("piece"); }
       });
       obstacles = obstacles.filter((o) => o.x > -LARGEUR);
 
@@ -67,7 +67,7 @@ JEUX.push({
         if (traineau.x + r > o.x && traineau.x - r < o.x + LARGEUR &&
             (traineau.y - r < o.centre - TROU / 2 || traineau.y + r > o.centre + TROU / 2)) perdu = true;
       }
-      if (perdu) p.terminer(score);
+      if (perdu) { M.son("aie"); p.terminer(score); }
     });
     return p.arreter;
   }
