@@ -42,6 +42,42 @@ JEUX.push({
       T("tresor", "Coffre au trésor", "💰", "legendaire", 5, 10, 200, ["plage", "large"], 0.5),
       T("cle", "Clé de jeu mystère", "🔑", "legendaire", 0.01, 0.02, 60000)
     ];
+    // 🌙 / 🌧️ Les poissons qu'on ne trouve que LA NUIT (avec la montre) ou SOUS LA PLUIE (avec le ciré)
+    // zones vides = partout
+    const DOUCE = ["marais", "etang", "jardin", "riviere", "lac"], MER = ["plage", "large"];
+    const M_ = (f, meteo, zones) => Object.assign(f, { meteo, zones });
+    const SPECIAUX = [
+      M_(F("poissonlune", "Poisson-lune des marais", "🌕", "rare", 0.3, 1.5, 60, 0.4, 0.4, 0.6, ["ver", "pain", "asticot"]), "nuit", DOUCE),
+      M_(F("siluremi", "Silure de minuit", "🐋", "epique", 8, 45, 7, 1.2, 0.35, 0.6, ["sardine", "ver"]), "nuit", DOUCE),
+      M_(F("calmarlum", "Calmar luminescent", "🦑", "rare", 0.5, 3, 45, 0.5, 0.6, 0.5, ["crevette", "sardine"]), "nuit", MER),
+      M_(F("anguillefantome", "Anguille fantôme", "👻", "epique", 0.8, 4, 80, 0.7, 0.85, 0.35, ["ver", "sardine"]), "nuit", []),
+      M_(F("brochetargent", "Le Grand Brochet d'argent", "🌙", "legendaire", 8, 25, 40, 1.5, 0.8, 0.3, ["leurre"]), "nuit", DOUCE),
+      M_(F("grenouilleflaque", "Grenouille des flaques", "🐸", "commun", 0.05, 0.3, 60, 0.2, 0.7, 0.7, ["ver", "asticot", "pain"]), "pluie", DOUCE),
+      M_(F("truiteorage", "Truite d'orage", "⚡", "rare", 0.5, 4, 40, 0.6, 0.85, 0.4, ["ver", "leurre"]), "pluie", DOUCE),
+      M_(F("carpearcenciel", "Carpe arc-en-ciel", "🌈", "epique", 3, 18, 12, 1.0, 0.3, 0.6, ["mais", "pain"]), "pluie", DOUCE),
+      M_(F("bartempete", "Bar de tempête", "🌊", "rare", 1, 7, 25, 0.8, 0.75, 0.4, ["sardine", "leurre", "crevette"]), "pluie", MER),
+      M_(F("roidespluies", "Le Roi des pluies", "👑", "legendaire", 10, 40, 30, 1.5, 0.6, 0.35, ["leurre", "sardine"]), "pluie", [])
+    ];
+    // ⌚ 🧥 L'équipement qui débloque de nouvelles sorties
+    const EQUIPEMENTS = [
+      { id: "montre", nom: "Montre lumineuse", e: "⌚", prix: 1500, meteo: "nuit", detail: "Débloque la pêche de nuit : d'autres poissons, et plus de rares" },
+      { id: "cire", nom: "Ciré jaune", e: "🧥", prix: 1200, meteo: "pluie", detail: "Débloque les sorties sous la pluie : ça mord plus vite, et les poissons sont plus gros" }
+    ];
+    // 🎈 les bouchons : juste pour le style (dessins Gemini dans img/peche/bouchons/)
+    const BOUCHONS = [
+      { id: "classique", nom: "Bouchon classique", prix: 0 },
+      { id: "fluo", nom: "Bouchon fluo à plume", prix: 250 },
+      { id: "citrouille", nom: "Bouchon citrouille", prix: 250 },
+      { id: "sucredorge", nom: "Bouchon sucre d'orge", prix: 300 },
+      { id: "champignon", nom: "Bouchon champignon", prix: 300 },
+      { id: "canard", nom: "Petit canard", prix: 350 },
+      { id: "plumepaon", nom: "Bouchon plumes de paon", prix: 450 },
+      { id: "etoile", nom: "Bouchon étoile de Noël", prix: 600 },
+      { id: "cristal", nom: "Bouchon de cristal", prix: 900 }
+    ];
+    // les poissons qui préfèrent la nuit (plus nombreux quand il fait noir)
+    const NOCTURNES = ["silure", "anguille", "sandre", "poissonchat", "chategout", "lotte", "congre", "barbeau", "carpe", "brochet"];
+    let meteo = "jour";
     const ZONES = [
       { id: "marais", nom: "Le petit marais", e: "🐸", prix: 0, eau: ["#3e5b3a", "#24361f"], ciel: ["#2a4a5e", "#5f7f74"], effet: null,
         poissons: [
@@ -237,11 +273,11 @@ JEUX.push({
       s.append(im);
       return s;
     }
-    const tousLesPoissons = () => ZONES.flatMap((z) => z.poissons).concat(DECHETS);
+    const tousLesPoissons = () => ZONES.flatMap((z) => z.poissons).concat(SPECIAUX, DECHETS);
 
     // ===================== LA SAUVEGARDE =====================
     const CLE = "carte-peche";
-    const DEFAUT = { pieces: 0, cannes: ["fil"], canne: "fil", appats: { pain: 0 }, appat: "pain", hamecons: ["clou"], hamecon: "clou", fils: ["nylon12"], fil: "nylon12", zones: ["marais"], zone: "marais", carnet: {}, gagne: 0 };
+    const DEFAUT = { pieces: 0, cannes: ["fil"], canne: "fil", appats: { pain: 0 }, appat: "pain", hamecons: ["clou"], hamecon: "clou", fils: ["nylon12"], fil: "nylon12", zones: ["marais"], zone: "marais", carnet: {}, gagne: 0, equipements: [] };
     function completer(d) {
       const x = Object.assign({}, DEFAUT, d);
       if (!x.hamecons) { x.hamecons = ["clou"]; x.hamecon = "clou"; }
@@ -403,6 +439,30 @@ JEUX.push({
       contenu.append(sac);
     }
     function afficherBoutique(contenu) {
+      contenu.append(M.el("div", "peche-carnet-zone", "🎒 Équipement : de nouvelles sorties"));
+      EQUIPEMENTS.forEach((x) => {
+        const ligne = M.el("div", "peche-ligne");
+        ligne.append(M.el("span", "peche-ico", x.e), M.el("span", "peche-nom", x.nom), M.el("small", "peche-detail", x.detail));
+        if ((save.equipements || []).includes(x.id)) ligne.append(bouton("✔ Acheté", "bouton-secondaire", () => {}, true));
+        else ligne.append(bouton(x.prix + " 🪙", "bouton-principal", () => {
+          save.pieces -= x.prix; (save.equipements = save.equipements || []).push(x.id);
+          toastTxt = x.nom + " acheté ! Une nouvelle sortie t'attend en bas du port 🎉"; M.son("bonus"); sauver(); afficherPort();
+        }, save.pieces < x.prix));
+        contenu.append(ligne);
+      });
+      contenu.append(M.el("div", "peche-carnet-zone", "🎈 Bouchons : pour pêcher avec style"));
+      BOUCHONS.forEach((x) => {
+        const ligne = M.el("div", "peche-ligne");
+        ligne.append(icone("img/peche/bouchons/" + x.id + ".webp", "🎈"), M.el("span", "peche-nom", x.nom), M.el("small", "peche-detail", x.prix ? "Change l'allure de ton bouchon (aucun effet sur les poissons)" : "Le bouchon de tous les débuts"));
+        const possede = !x.prix || (save.bouchons || []).includes(x.id), actuel = (save.bouchon || "classique") === x.id;
+        if (actuel) ligne.append(bouton("✔ Sur ta ligne", "bouton-secondaire", () => {}, true));
+        else if (possede) ligne.append(bouton("Le mettre", "bouton-secondaire", () => { save.bouchon = x.id; M.son("clic"); sauver(); afficherPort(); }));
+        else ligne.append(bouton(x.prix + " 🪙", "bouton-principal", () => {
+          save.pieces -= x.prix; (save.bouchons = save.bouchons || []).push(x.id); save.bouchon = x.id;
+          toastTxt = x.nom + " accroché à ta ligne 🎈"; M.son("bonus"); sauver(); afficherPort();
+        }, save.pieces < x.prix));
+        contenu.append(ligne);
+      });
       EMPLACEMENTS.forEach((E) => {
         contenu.append(M.el("div", "peche-carnet-zone", { canne: "🎣 Cannes", fil: "🧵 Fils et bobines", hamecon: "🪝 Hameçons", appat: "🪱 Appâts et leurres" }[E.type]));
         E.liste.forEach((x) => {
@@ -457,13 +517,24 @@ JEUX.push({
           grille.append(M.el("div", "peche-carnet-zone", z.e + " " + z.nom));
           z.poissons.forEach((f) => grille.append(fiche(f)));
         });
+        grille.append(M.el("div", "peche-carnet-zone", "🌙 La nuit · 🌧️ Sous la pluie"));
+        SPECIAUX.forEach((f) => grille.append(fiche(f)));
         grille.append(M.el("div", "peche-carnet-zone", "🗑️ Trouvailles"));
         DECHETS.forEach((f) => grille.append(fiche(f)));
         contenu.append(grille);
       }
       const z = $z();
       const resume = M.el("div", "peche-resume", z.e + " " + z.nom + " · " + $c().nom + " · " + $f().nom + " · " + $h().nom + " · " + $a().nom);
-      port.append(tete, onglets, contenu, resume, bouton("⛵ Partir pêcher (3 min)", "bouton-principal peche-partir", demarrerJournee));
+      port.append(tete, onglets, contenu, resume);
+      const eq = save.equipements || [];
+      if (!eq.length) port.append(bouton("⛵ Partir pêcher (3 min)", "bouton-principal peche-partir", () => demarrerJournee("jour")));
+      else {
+        const sorties = M.el("div", "peche-sorties");
+        sorties.append(bouton("☀️ Pêcher de jour", "bouton-principal peche-partir", () => demarrerJournee("jour")));
+        if (eq.includes("montre")) sorties.append(bouton("🌙 Pêcher de nuit", "bouton-principal peche-partir peche-nuit", () => demarrerJournee("nuit")));
+        if (eq.includes("cire")) sorties.append(bouton("🌧️ Sous la pluie", "bouton-principal peche-partir peche-pluie", () => demarrerJournee("pluie")));
+        port.append(sorties);
+      }
     }
     function fiche(f) {
       const c = save.carnet[f.id];
@@ -483,14 +554,15 @@ JEUX.push({
     let darwin = { phase: "absent", t: 8 };
     const DARWIN = { x: 132, y: 280 };
 
-    function demarrerJournee() {
+    function demarrerJournee(quand) {
+      meteo = quand || "jour";
       enJournee = true;
       port.hidden = true;
       scene.hidden = false;
       temps = DUREE_JOURNEE;
       prises = [];
       etat = "pret";
-      dire("Choisis un spot, puis reste appuyé pour lancer !", 3);
+      dire(meteo === "nuit" ? "🌙 Pêche de nuit : de drôles de poissons rôdent…" : meteo === "pluie" ? "🌧️ Il pleut : ça mord plus vite !" : "Choisis un spot, puis reste appuyé pour lancer !", 3);
     }
     // 🎯 Les spots où lancer : chacun a son petit avantage si on tombe pile dessus
     const EFFETS = {
@@ -519,8 +591,12 @@ JEUX.push({
 
     function tirerPoisson() {
       const z = $z(), a = $a();
-      const candidats = z.poissons.concat(DECHETS.filter((d) => !d.zones.length || d.zones.includes(z.id))).map((f) => {
+      const speciaux = SPECIAUX.filter((f) => f.meteo === meteo && (!f.zones.length || f.zones.includes(z.id)));
+      const candidats = z.poissons.concat(speciaux, DECHETS.filter((d) => !d.zones.length || d.zones.includes(z.id))).map((f) => {
         let w = RARETES[f.rarete].poids;
+        if (f.meteo) w *= 1.4;                                                   // les poissons de nuit / de pluie se montrent volontiers
+        if (meteo === "nuit" && NOCTURNES.includes(f.id)) w *= 2.5;              // les nocturnes sortent
+        if (meteo === "nuit" && f.rarete !== "commun" && !f.dechet) w *= 1.5;    // la nuit, plus de rares
         if (!f.dechet) {
           if (a.preferes && a.preferes.includes(f.id)) w *= 4;               // son poisson favori
           else if (f.appats.includes(a.id)) w *= 3;                           // un appât qu'il aime
@@ -539,13 +615,14 @@ JEUX.push({
     function nouvelleAttente(longue) {
       etat = "attente";
       const appatBon = $a().id !== "pain" ? 0.75 : 1;
-      minuteurEvt = M.hasard(1.6, 4.5) * appatBon * (longue ? 1.6 : 1) / $f().discretion * (spotPile && spotPile.effet === "vite" ? 0.6 : 1);
+      minuteurEvt = M.hasard(1.6, 4.5) * appatBon * (longue ? 1.6 : 1) / $f().discretion * (spotPile && spotPile.effet === "vite" ? 0.6 : 1) * (meteo === "pluie" ? 0.7 : 1);
     }
     function commencerCombat() {
       const f = poisson;
       M.image(imgPoisson(f)); // on précharge son image pour la fin du combat
       let k = Math.pow(Math.random(), Math.max(0.9, 2.2 - $h().taille * 2.5)); // surtout des petits, parfois un monstre (gros hameçon = plus gros)
       if (spotPile && spotPile.effet === "gros") k = Math.pow(k, 0.6); // près du caillou, ils sont plus gros
+      if (meteo === "pluie") k = Math.pow(k, 0.8);                      // sous la pluie aussi
       const poids = f.poids[0] + (f.poids[1] - f.poids[0]) * k;
       const force = f.force * (0.65 + 0.5 * k);
       combat = { f, poids, force, tension: 0.35, endurance: 1, dir: Math.random() < 0.5 ? -1 : 1, changeDir: 1, rush: 0, saut: 0, casse: 0, mou: 0, x: 0 };
@@ -573,7 +650,7 @@ JEUX.push({
         save.gagne = (save.gagne || 0) + valeur;
         M.son(c.f.rarete === "commun" ? "piece" : "bonus");
         etat = "prise";
-        afficherPrise = { f: c.f, poids: c.poids, valeur, nouveau, ratio, ancienRecord: nouveau ? 0 : ancienRecord };
+        afficherPrise = { f: c.f, poids: c.poids, valeur, nouveau, ratio, ancienRecord: nouveau ? 0 : ancienRecord, depuis: t };
         if (!c.f.dechet && ratio >= 0.9) M.son("record");
       } else {
         M.son("aie");
@@ -615,7 +692,13 @@ JEUX.push({
         dire("Gentil chien ! 🐶 Darwin se recouche", 1.6, C.or);
         return;
       }
-      if (etat === "prise") { afficherPrise = null; etat = "pret"; M.son("clic"); return; }
+      if (etat === "prise") {
+        // on ferme la fiche seulement en touchant la boîte (et pas dans la demi-seconde où elle apparaît,
+        // pour ne pas la fermer par erreur en continuant de mouliner)
+        if (!afficherPrise || t - afficherPrise.depuis < 0.6) return;
+        if (x !== undefined && (x < 64 || x > 416 || y < 34 || y > 286)) return;
+        afficherPrise = null; etat = "pret"; M.son("clic"); return;
+      }
       if (etat === "pret" && x !== undefined) {
         const touche = spotsZone().find((sp) => Math.hypot(x - sp.x, (y - sp.y) * 1.6) < 40);
         if (touche) { choisirSpot(touche); return; }
@@ -756,6 +839,29 @@ JEUX.push({
     });
 
     // ---------- Le dessin ----------
+    // 🎈 le bouchon, posé sur l'eau : « enfonce » = la part du bouchon sous l'eau (0,3 au repos, 0,76 quand ça tire)
+    function dessinerBouchon(bx, by, kb, enfonce) {
+      const id = save.bouchon || "classique", im = M.image("img/peche/bouchons/" + id + ".webp");
+      const t = 46 * kb;
+      // les bouchons ronds (canard, citrouille…) flottent plus haut que les bouchons à quille
+      enfonce = Math.max(0.05, enfonce - (0.3 - ({ canard: 0.16, citrouille: 0.2, champignon: 0.1, etoile: 0.22 }[id] ?? 0.3)));
+      if (!im.complete || !im.naturalWidth) {     // secours : le vieux bouchon rouge et blanc
+        if (enfonce < 0.6) M.rond(ctx, bx, by, 6 * kb, "#e74c3c");
+        M.rond(ctx, bx, by - 5 * kb, 4 * kb, C.blanc);
+        return;
+      }
+      const haut = by - t * (1 - enfonce);             // le dessin occupe [haut, haut + t] ; la surface de l'eau est à by
+      ctx.save();
+      ctx.globalAlpha = 0.22;                            // la partie sous l'eau, à peine visible
+      ctx.drawImage(im, bx - t / 2, haut, t, t);
+      ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.rect(bx - t, haut - t, t * 2, by - haut + t); ctx.clip();
+      ctx.drawImage(im, bx - t / 2, haut, t, t);
+      ctx.restore();
+      // le petit rond d'eau autour du bouchon
+      ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(bx, by, 9 * kb, 2.5 * kb, 0, 0, Math.PI * 2); ctx.stroke();
+    }
     // Vue en perspective : le pêcheur est au premier plan, en bas ; plus on lance loin, plus le bouchon monte vers l'horizon.
     const HORIZON = 104, Y_PRES = 262, Y_LOIN = 118, PECHEUR = { x: 240, y: 280 };
     const yDe = (d) => Y_PRES - (d - 30) / 75 * (Y_PRES - Y_LOIN);
@@ -913,8 +1019,11 @@ JEUX.push({
       }
       // le pêcheur (Papajoue !) au premier plan, et sa canne
       const px = PECHEUR.x, py = PECHEUR.y;
+      // 🧑‍🎨 le pêcheur = l'avatar du joueur, vu de dos (sinon l'emote de Papajoue)
+      if (window.Avatar) window.Avatar.dessiner(ctx, window.Avatar.charger(), { x: px, y: py + 50, taille: 2, vue: "dos", t });
+      else if (!M.dessinerImage(ctx, M.image("img/emotes/stonks.png"), px, py + 8, 92)) M.emoji(ctx, "🧑", px, py, 60);
       const canne = $c(), imCanne = M.image(IMG("cannes", canne.id));
-      const mains = { x: px + 24, y: py + 10 };
+      const mains = { x: px + 19, y: py + 10 };
       const cible = enLigne ? { x: bx, y: by } : sp;
       const taillesCanne = { fil: 42, branche: 105, bambou: 114, fibre: 117, carbone: 120, mer: 126, legende: 132 };
       const lc = taillesCanne[canne.id] || 130;
@@ -934,9 +1043,6 @@ JEUX.push({
         ctx.strokeStyle = "#6e4a2f"; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(mains.x, mains.y); ctx.lineTo(bout.x, bout.y); ctx.stroke();
       }
-      // 🧑‍🎨 le pêcheur = l'avatar du joueur, vu de dos (sinon l'emote de Papajoue)
-      if (window.Avatar) window.Avatar.dessiner(ctx, window.Avatar.charger(), { x: px, y: py + 70, taille: 3, vue: "dos", t });
-      else if (!M.dessinerImage(ctx, M.image("img/emotes/stonks.png"), px, py + 8, 92)) M.emoji(ctx, "🧑", px, py, 60);
 
       if (enLigne) {
         const tension = combat ? Math.min(1, combat.tension) : 0.1;
@@ -954,11 +1060,11 @@ JEUX.push({
             if (!M.dessinerImage(ctx, M.image(imgPoisson(combat.f)), bx, ys, 60 * kb)) M.emoji(ctx, combat.f.e, bx, ys, 34 * kb);
           }
           if (!combat.f.dechet) M.texte(ctx, combat.dir < 0 ? "◀◀" : "▶▶", bx + combat.dir * 34 * kb, fy, 16, "#ff8a7a");
-          M.rond(ctx, bx, by, 5 * kb, "rgba(255,255,255,0.4)");
+          // le poisson tire : le bouchon est enfoncé, on n'en voit plus que la pointe qui s'agite
+          dessinerBouchon(bx + Math.sin(t * 30) * 1.5 * kb, by, kb, 0.76);
         } else if (etat !== "lance" || plonge < 0.25) {
-          const coule = etat === "touche" ? 10 * kb : frisson > 0 ? 3 * Math.sin(t * 40) : 0;
-          M.rond(ctx, bx, by + coule, 6 * kb, "#e74c3c");
-          M.rond(ctx, bx, by + coule - 5 * kb, 4 * kb, C.blanc);
+          const enfonce = etat === "touche" ? 0.64 : frisson > 0 ? 0.3 + 0.1 * Math.sin(t * 40) : 0.3;
+          dessinerBouchon(bx, by, kb, enfonce);
           if (etat === "touche") {
             ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.ellipse(bx, by, (10 + (1 - fenetre / poisson.fen) * 22) * kb * 1.4, (10 + (1 - fenetre / poisson.fen) * 22) * kb * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
@@ -992,8 +1098,39 @@ JEUX.push({
         if (darwin.phase === "ouaf") M.texte(ctx, "OUAF !", DARWIN.x + 30, DARWIN.y - 34, 18, "#ff8a7a");
         if (darwin.phase === "calme") M.texte(ctx, "💤", DARWIN.x + 22, DARWIN.y - 30, 16, C.blanc);
       }
+      // 🌙 La nuit / 🌧️ la pluie
+      if (meteo === "nuit" && z.effet !== "sombre") {
+        ctx.fillStyle = "rgba(8,12,45,0.58)"; ctx.fillRect(0, 0, W, H);
+        for (let k = 0; k < 40; k++) { // les étoiles
+          const sx = (k * 97) % W, sy = (k * 53) % (HORIZON - 8);
+          M.rond(ctx, sx, sy, k % 5 ? 0.9 : 1.5, "rgba(255,255,230," + (0.4 + 0.5 * Math.abs(Math.sin(t * 1.3 + k))) + ")");
+        }
+        M.rond(ctx, 400, 40, 16, "#fff6d0"); M.rond(ctx, 407, 36, 14, "rgba(8,12,45,0.9)"); // la lune
+      }
+      if (meteo === "pluie") {
+        ctx.fillStyle = "rgba(55,65,85,0.38)"; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = "rgba(200,220,255,0.45)"; ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let k = 0; k < 90; k++) {
+          const rx = ((k * 61 + t * 60) % (W + 40)) - 20, ry = ((k * 37 + t * 420) % (H + 20)) - 20;
+          ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 11);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(220,235,255,0.35)";
+        for (let k = 0; k < 8; k++) { // les ronds dans l'eau
+          const ph = (t * 1.5 + k * 0.37) % 1, rx = (k * 131) % W, ry = HORIZON + 30 + (k * 47) % 130;
+          ctx.globalAlpha = 1 - ph; ctx.beginPath(); ctx.ellipse(rx, ry, 3 + ph * 12, 1 + ph * 4, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      // la nuit, le bouchon s'allume pour qu'on le voie
+      if (meteo === "nuit" && enLigne && etat !== "combat") {
+        const lum = ctx.createRadialGradient(bx, by, 1, bx, by, 18);
+        lum.addColorStop(0, "rgba(255,240,150,0.9)"); lum.addColorStop(1, "rgba(255,240,150,0)");
+        ctx.fillStyle = lum; ctx.fillRect(bx - 18, by - 18, 36, 36);
+      }
       // HUD
-      M.badge(ctx, "⏱ " + Math.max(0, Math.ceil(temps)) + " s", 10, 18);
+      M.badge(ctx, "⏱ " + Math.max(0, Math.ceil(temps)) + " s" + (meteo === "nuit" ? " 🌙" : meteo === "pluie" ? " 🌧️" : ""), 10, 18);
       M.textePiece(ctx, save.pieces + " 🪙", W - 12, 18, 15, C.blanc, "right");
       const imAppat = M.image(IMG("appats", $a().id));
       M.texte(ctx, (save.appat === "pain" ? "∞" : String(save.appats[save.appat])), W - 12, 40, 12, C.clair, "right");
@@ -1054,7 +1191,7 @@ JEUX.push({
         if (!a.f.dechet) M.texte(ctx, "(de " + fmtKg(a.f.poids[0]) + " à " + fmtKg(a.f.poids[1]) + " pour cette espèce)", 240, 252, 10, "rgba(232,244,253,0.7)");
         M.textePiece(ctx, R.nom + " · " + fmtKg(a.poids) + " · +" + a.valeur + " 🪙", 240, 236, 15, R.coul);
         ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4);
-        M.texte(ctx, "Touche pour continuer", 240, 272, 12, C.clair);
+        M.texte(ctx, "Touche la fiche pour continuer", 240, 272, 12, C.clair);
         ctx.globalAlpha = 1;
       }
     }

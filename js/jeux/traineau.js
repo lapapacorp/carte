@@ -1,9 +1,9 @@
 // 🛷 TRAÎNEAU VOLANT (façon Flappy Bird)
 JEUX.push({
   id: "traineau",
-  nom: "Traîneau volant",
-  emoji: "🛷",
-  desc: "Pilote le traîneau du Père Noël entre les cheminées et les glaçons. Chaque passage = 1 point.",
+  nom: "Renne volant",
+  emoji: "🦌",
+  desc: "Fais voler le renne au nez rouge entre les cheminées et les glaçons. Chaque passage = 1 point.",
   commandes: "Espace, flèche ↑ ou toucher l'écran pour reprendre de la hauteur",
   sens: "desc",
   format: (s) => s + (s > 1 ? " passages" : " passage"),
@@ -44,19 +44,24 @@ JEUX.push({
         ctx.fillRect(o.x, 0, LARGEUR, haut);
         ctx.fillStyle = C.blanc;
         ctx.fillRect(o.x - 4, haut - 10, LARGEUR + 8, 10);
+        // les glaçons dessinés (Gemini) qui pendent au bout
+        const gl = M.image("img/sprites/glacons.webp");
+        if (gl.complete && gl.naturalWidth) { const w = LARGEUR + 18, h = w * gl.naturalHeight / gl.naturalWidth; ctx.drawImage(gl, o.x - 9, haut - h * 0.45, w, h); }
         // cheminée du bas
         ctx.fillStyle = "#B9574A";
         ctx.fillRect(o.x, bas, LARGEUR, H - bas);
         ctx.strokeStyle = "rgba(0,0,0,0.18)";
         for (let y = bas + 12; y < H; y += 12) { ctx.beginPath(); ctx.moveTo(o.x, y); ctx.lineTo(o.x + LARGEUR, y); ctx.stroke(); }
-        ctx.fillStyle = C.blanc;
-        ctx.fillRect(o.x - 4, bas, LARGEUR + 8, 10);
+        // le haut de la cheminée dessiné (Gemini), sinon un rebord de neige
+        const ch = M.image("img/sprites/cheminee-haut.webp");
+        if (ch.complete && ch.naturalWidth) { const w = LARGEUR + 16, h = w * ch.naturalHeight / ch.naturalWidth; ctx.drawImage(ch, o.x - 8, bas - 4, w, h); }
+        else { ctx.fillStyle = C.blanc; ctx.fillRect(o.x - 4, bas, LARGEUR + 8, 10); }
       });
       ctx.save();
       ctx.translate(traineau.x, traineau.y);
       ctx.rotate(Math.max(-0.5, Math.min(0.8, traineau.vy / 600)));
-      // le Père Noël dans son traîneau, tiré par son renne : il vole vers la droite (dessin Gemini)
-      if (!M.sprite(ctx, "traineau-pere-noel", 6, 22, 78)) { ctx.scale(-1, 1); M.emoji(ctx, "🛷", 0, 0, 36); }
+      // le renne volant au nez rouge, tourné vers la droite (dessin Gemini)
+      if (!M.sprite(ctx, "renne-volant", 0, 24, 58)) { ctx.scale(-1, 1); M.emoji(ctx, "🦌", 0, 0, 36); }
       ctx.restore();
       M.texte(ctx, String(score), W / 2, 30, 26, C.blanc);
 
