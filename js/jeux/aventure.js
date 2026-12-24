@@ -15,7 +15,7 @@ JEUX.push({
   // score = niveau atteint × 1000 + total d'étoiles
   format: (s) => "Niv. " + Math.floor(s / 1000) + " · " + (s % 1000) + " ⭐",
   // le titre affiché au classement selon le nombre de mondes terminés
-  titres: ["", "Promeneur des neiges", "Apprenti lutin", "Briseur de glace", "Chef d'atelier", "Chercheur de cristaux", "Roi de la fête foraine", "Plongeur des abysses", "Oiseau de nuit", "Astronaute", "Roi du chacun-chez-soi"],
+  titres: ["", "Promeneur des neiges", "Apprenti lutin", "Briseur de glace", "Chef d'atelier", "Chercheur de cristaux", "Roi de la fête foraine", "Plongeur des abysses", "Oiseau de nuit", "Châtelain de Papa", "Roi du chacun-chez-soi"],
   lancer(zone, fin) {
     const M = Moteur, K = window.ChacunCore, p = M.partie(fin);
 
@@ -29,8 +29,8 @@ JEUX.push({
       { nom: "La fête foraine", gardien: "money", titre: "Roi de la fête foraine", deco: ["🎡", "🎠", "🍭", "🎪", "🎈", "🍿"], fond: ["#5a2a5a", "#8a4a7a"], tailles: [8, 8], tech: [3, 4] },
       { nom: "Les fonds marins", gardien: "kiss", titre: "Plongeur des abysses", deco: ["🐠", "🐙", "🪸", "🐚", "🐡", "🫧"], fond: ["#0f3c5a", "#1f6a8a"], tailles: [8, 8], tech: [4, 5] },
       { nom: "La ville la nuit", gardien: "yo", titre: "Oiseau de nuit", deco: ["🏙️", "🌙", "🚕", "💡", "🦉", "🌃"], fond: ["#141c33", "#2a3557"], tailles: [8, 9], tech: [4, 5] },
-      { nom: "L'espace", gardien: "stonks", titre: "Astronaute", deco: ["🪐", "🚀", "⭐", "☄️", "🛸", "🌙"], fond: ["#0b0b24", "#24245a"], tailles: [9, 9], tech: [4, 5] },
-      { nom: "Le château de Papa", gardien: "crown", titre: "Roi du chacun-chez-soi", deco: ["🏰", "👑", "🛡️", "⚔️", "🐉", "🏰"], fond: ["#3a2a12", "#7a5a22"], tailles: [9, 9], tech: [4, 5] }
+      { nom: "Le château de Papa", gardien: "crown", titre: "Châtelain de Papa", carte: 10, deco: ["🏰", "👑", "🛡️", "⚔️", "🐉", "🏰"], fond: ["#3a2a12", "#7a5a22"], tailles: [9, 9], tech: [4, 5] },
+      { nom: "L'univers", gardien: "stonks", titre: "Roi du chacun-chez-soi", carte: 9, deco: ["🪐", "🚀", "⭐", "☄️", "🛸", "🌙"], fond: ["#0b0b24", "#24245a"], tailles: [9, 9], tech: [4, 5] }
     ];
     const DEFIS = ["chrono", "nuit", "sanscroix"]; // la règle surprise des grands boss
     const NOM_DEFI = {
@@ -155,6 +155,8 @@ JEUX.push({
     function afficherCarte() {
       vue = "carte";
       boite.innerHTML = "";
+      boite.classList.remove("av-en-niveau");
+      boite.style.backgroundImage = "";
       boite.append(barre());
       boite.append(M.el("div", "av-titre", "🏅 " + titre()));
       const carte = M.el("div", "av-carte");
@@ -165,8 +167,8 @@ JEUX.push({
         const debut = w * 20 + 1;
         const verrou = !ouvert(debut);
         const sec = M.el("section", "av-monde" + (verrou ? " av-monde-verrou" : ""));
-        // la carte dessinée du monde (pixel art), un peu assombrie pour que le chemin et les niveaux ressortent
-        sec.style.background = "linear-gradient(rgba(8,16,32,0.18), rgba(8,16,32,0.18)), url(img/aventure/monde" + (w + 1) + ".webp) center top / 100% auto repeat-y, linear-gradient(180deg, " + m.fond[0] + ", " + m.fond[1] + ")";
+        const imgMonde = "img/aventure/monde" + (m.carte || w + 1) + ".webp";
+        sec.style.background = "linear-gradient(180deg, " + m.fond[0] + ", " + m.fond[1] + ")";
         const etoilesMonde = [...Array(20).keys()].reduce((s, k) => s + etoilesDe(debut + k), 0);
         const tete = M.el("div", "av-entete");
         const g = M.el("img", "av-gardien");
@@ -174,18 +176,23 @@ JEUX.push({
         tete.append(g, M.el("div", null, ""));
         tete.lastChild.append(M.el("strong", null, "Monde " + (w + 1) + " · " + m.nom), M.el("small", null, verrou ? "🔒 Bats le boss du monde " + w + " pour entrer" : "⭐ " + etoilesMonde + "/60"));
         sec.append(tete);
-        const H = 20 * 66 + 30;
+        // la carte garde TOUJOURS le format de l'image (9:16) : les niveaux sont posés en % sur le chemin dessiné,
+        // donc ils tombent au bon endroit quel que soit l'écran (téléphone carré, 9:16, ordinateur)
+        const RATIO = 960 / 540, HV = 100 * RATIO;
         const plan = M.el("div", "av-plan");
-        plan.style.height = H + "px";
-        const pos = (k) => ({ x: 50 + 30 * Math.sin((k - 1) * 0.8 + w), y: 30 + (k - 1) * 66 });
-        // le chemin
+        plan.style.backgroundImage = "linear-gradient(rgba(8,16,32,0.12), rgba(8,16,32,0.12)), url(" + imgMonde + ")";
+        const ch = (window.CHEMINS_AVENTURE || {})[m.carte || w + 1];
+        const pos = ch ? (k) => ({ x: ch.niveaux[k - 1][0], y: ch.niveaux[k - 1][1] })
+          : (k) => ({ x: 50 + 30 * Math.sin((k - 1) * 0.8 + w), y: 4 + (k - 1) * 4.8 });
+        // le chemin en pointillés, qui suit la route dessinée
         const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        svg.setAttribute("viewBox", "0 0 100 " + H);
+        svg.setAttribute("viewBox", "0 0 100 " + HV);
         svg.setAttribute("preserveAspectRatio", "none");
         svg.classList.add("av-chemin");
         const chemin = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-        chemin.setAttribute("points", [...Array(20).keys()].map((k) => { const q = pos(k + 1); return q.x + "," + q.y; }).join(" "));
-        svg.append(chemin);
+        const ptsChemin = ch ? ch.trace.filter((q) => q[1] >= ch.niveaux[0][1] - 0.5 && q[1] <= 101) : [...Array(20).keys()].map((k) => { const q = pos(k + 1); return [q.x, q.y]; });
+        chemin.setAttribute("points", ptsChemin.map((q) => q[0] + "," + (q[1] * RATIO)).join(" "));
+        if (!ch) svg.append(chemin);           // sur une carte dont le chemin est connu, la route dessinée suffit
         plan.append(svg);
         // les décorations
         if (false) m.deco.forEach((d, j) => { // (les décorations emoji ne servent plus : la carte est dessinée)
@@ -201,7 +208,7 @@ JEUX.push({
           const b = M.el("button", "av-noeud" + (f.boss ? " av-boss av-" + f.boss : "") + (!ouvert(n) ? " av-verrou" : "") + (n === prochain ? " av-actuel" : "") + (etoilesDe(n) ? " av-fait" : ""));
           b.type = "button";
           b.style.left = q.x + "%";
-          b.style.top = q.y + "px";
+          b.style.top = q.y + "%";
           if (f.boss === "grand") {
             const im = M.el("img"); im.src = "img/emotes/" + m.gardien + ".png"; im.alt = ""; b.append(im);
           } else b.append(M.el("span", "av-num", !ouvert(n) ? "🔒" : f.boss ? "👹" : String(n)));
@@ -254,8 +261,13 @@ JEUX.push({
       p.plusTard(() => demarrer(n, f), 30);
     }
     function demarrer(n, f) {
-      const G = grilleDu(n), g = G.g;
+      const G = grilleDu(n);
+      // 🔄 à chaque essai, la grille est tournée et/ou retournée au hasard (8 façons) : impossible de l'apprendre par cœur
+      const g = K.symetrie(f.N, G.g.carte, G.g.solution, Math.floor(Math.random() * 8));
       boite.innerHTML = "";
+      // 🖼️ le décor du monde en fond, pour savoir où on est
+      boite.classList.add("av-en-niveau");
+      boite.style.backgroundImage = "linear-gradient(rgba(10,20,40,0.78), rgba(10,20,40,0.86)), url(img/aventure/monde" + (f.m.carte || f.w + 1) + ".webp)";
       const q = M.partie(() => {}); // une « sous-partie » pour ranger les écouteurs du niveau
       Moteur.partieEnCours = p;
       arreterNiveau = () => { q.arreter(); arreterNiveau = null; };
@@ -269,7 +281,9 @@ JEUX.push({
       const limite = chrono ? G.cible * 2 : null;
       const objectif = M.el("div", "av-objectif", "⭐⭐⭐ : 0 erreur et moins de " + G.cible + " s" + (A().temps[n] ? " · ton record : " + String(A().temps[n]).replace(".", ",") + " s" : ""));
       boite.append(objectif);
-      if (f.boss) boite.append(M.el("div", "av-alerte", "💥 Boss : aucune erreur permise !" + (f.defi ? " " + NOM_DEFI[f.defi] : "")));
+      if (f.boss) boite.append(M.el("div", "av-alerte", "💥 Boss : aucune erreur permise, et deux emotes qui se gênent comptent aussi !" + (f.defi ? " " + NOM_DEFI[f.defi] : "")));
+      // ❤️ les vies : une emote posée là où il n'y en a pas = une vie en moins (le boss n'en a qu'une)
+      let vies = f.boss ? 1 : 3;
       const info = M.el("div", "jeu-info", "⏱ 0,0 s");
       const outils = M.el("div", "av-outils");
       boite.append(info, outils);
@@ -280,11 +294,14 @@ JEUX.push({
         emotes: A().pions || null,
         nuit: f.defi === "nuit" || f.defi === "final",
         sansCroix: f.defi === "sanscroix",
-        onErreur(i) {
+        solutionStricte: true,      // une emote là où il n'y en a pas = erreur
+        conflitCompte: !!f.boss,    // deux emotes qui se gênent : juste en rouge… sauf contre un boss
+        onErreur(i, genre) {
           M.son("aie");
-          if (!f.boss) { info.classList.remove("av-secoue"); void info.offsetWidth; info.classList.add("av-secoue"); return; }
-          grille.figer(true);
-          collision(i);
+          if (f.boss) { grille.figer(true); collision(i, genre); return; }
+          vies--;
+          info.classList.remove("av-secoue"); void info.offsetWidth; info.classList.add("av-secoue");
+          if (vies <= 0) { fini = true; grille.figer(true); setTimeout(() => perdu(n, "💔 Plus de vies !", "Les emotes mal placées t'ont eu… Nouvel essai, nouvelle grille !"), 700); }
         },
         onGagne(r) { if (!fini) { fini = true; gagne(n, f, G, (performance.now() - debut) / 1000, grille.erreurs(), aide); } }
       });
@@ -313,9 +330,9 @@ JEUX.push({
       }
       majOutils();
       // 💥 une erreur pendant un boss
-      function collision(i) {
+      function collision(i, genre) {
         const fen = M.el("div", "ecran av-fenetre");
-        fen.append(M.el("div", "ecran-emoji", "💥"), M.el("div", "ecran-titre", "Collision !"));
+        fen.append(M.el("div", "ecran-emoji", "💥"), M.el("div", "ecran-titre", genre === "faux" ? "Raté, il n'y avait rien là !" : "Collision !"));
         const bt = M.el("div", "ecran-boutons");
         if (A().jokers.bouclier > 0) {
           fen.append(M.el("div", "ecran-message", "Un boss ne pardonne pas… sauf avec un bouclier !"));
@@ -339,13 +356,13 @@ JEUX.push({
         const t = (performance.now() - debut) / 1000;
         if (limite) {
           const reste = Math.max(0, limite - t);
-          info.textContent = "⏳ " + reste.toFixed(1).replace(".", ",") + " s · erreurs : " + grille.erreurs();
+          info.textContent = "⏳ " + reste.toFixed(1).replace(".", ",") + " s · " + "❤️".repeat(Math.max(0, vies));
           info.classList.toggle("av-urgent", reste < 15);
           if (reste <= 0) { fini = true; grille.figer(true); perdu(n, "⏳ Temps écoulé !"); }
-        } else info.textContent = "⏱ " + t.toFixed(1).replace(".", ",") + " s · erreurs : " + grille.erreurs() + (t <= G.cible ? "" : " · ⭐⭐⭐ ratée");
+        } else info.textContent = "⏱ " + t.toFixed(1).replace(".", ",") + " s · " + "❤️".repeat(Math.max(0, vies)) + "🖤".repeat((f.boss ? 1 : 3) - Math.max(0, vies)) + (t <= G.cible ? "" : " · ⭐⭐⭐ ratée");
       });
     }
-    function perdu(n, texte) {
+    function perdu(n, texte, sous) {
       M.son("fin");
       const fen = M.el("div", "ecran av-fenetre");
       const r = M.el("button", "bouton-principal", "↻ Réessayer");
@@ -356,7 +373,7 @@ JEUX.push({
       c.onclick = () => { arreterNiveau(); afficherCarte(); };
       const bt = M.el("div", "ecran-boutons");
       bt.append(r, c);
-      fen.append(M.el("div", "ecran-titre", texte), M.el("div", "ecran-message", "Le boss t'attend… retente ta chance !"), bt);
+      fen.append(M.el("div", "ecran-titre", texte), M.el("div", "ecran-message", sous || "Le boss t'attend… retente ta chance !"), bt);
       boite.append(fen);
     }
 
@@ -367,7 +384,7 @@ JEUX.push({
       if (erreurs <= 1) etoiles = 2;
       if (erreurs === 0 && temps <= G.cible) etoiles = 3;
       if (aide) etoiles = Math.min(etoiles, 2);
-      const avant = etoilesDe(n), premiere = avant === 0, avantTotal = totalEtoiles();
+      const avant = etoilesDe(n), premiere = avant === 0, avantTotal = totalEtoiles(), piecesAvant = save.pieces;
       const gains = [];
       const valeurEtoile = 5 + 3 * (f.w + 1);
       let pieces = 0;
@@ -414,6 +431,8 @@ JEUX.push({
       const lg = M.el("div", "av-gains");
       gains.forEach((x) => lg.append(M.el("div", null, x)));
       fen.append(lg);
+      // le total de pièces, que le pot de la fête vient remplir
+      const tot = M.el("div", "fete-total", "🪙 Total : "); const solde = M.el("strong", "bourse-solde", String(piecesAvant)); tot.append(solde); fen.append(tot);
       const bt = M.el("div", "ecran-boutons");
       if (n < TOTAL) {
         const s = M.el("button", "bouton-principal", "Niveau suivant ▶");
@@ -429,7 +448,7 @@ JEUX.push({
       c.onclick = () => { arreterNiveau(); afficherCarte(); };
       bt.append(r, c);
       fen.append(bt);
-      setTimeout(() => boite.append(fen), 500);
+      setTimeout(() => { boite.append(fen); M.feter({ grand: !!f.boss, pieces: save.pieces - piecesAvant, de: piecesAvant, cible: solde }); }, 500);
     }
 
     afficherCarte();

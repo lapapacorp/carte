@@ -90,13 +90,28 @@ JEUX.push({
     }
     function boum(i) {
       fini = true;
-      cases[i].classList.add("dm-boum");
+      // 1) l'emote se réveille et tremble… 2) tremble très fort… 3) BOUM !
       revele[i] = true;
-      M.son("boum");
-      mines.forEach((m, j) => { if (m) revele[j] = true; });
+      cases[i].classList.add("dm-boum");
       dessiner();
-      info.textContent = "💥 BOUM ! Une emote diabolique s'est réveillée…";
-      p.plusTard(() => p.terminer(null), 1600); // pas de score quand on perd
+      cases[i].classList.add("dm-tremble");
+      info.textContent = "😈 Oh oh… une emote diabolique se réveille…";
+      M.son("meche");
+      p.plusTard(() => { cases[i].classList.remove("dm-tremble"); cases[i].classList.add("dm-tremble-fort"); info.textContent = "😱 Elle va exploser !"; }, 650);
+      p.plusTard(() => {
+        const r = cases[i].getBoundingClientRect();
+        cases[i].classList.remove("dm-tremble-fort"); cases[i].classList.add("dm-eclate");
+        M.son("dynamite");
+        if (M.exploser) M.exploser(r.left + r.width / 2, r.top + r.height / 2, 1.3);
+        info.textContent = "💥 BOUM ! Une emote diabolique a explosé…";
+      }, 1300);
+      p.plusTard(() => {
+        mines.forEach((m, j) => { if (m) revele[j] = true; });
+        dessiner();
+        let k = 0;
+        mines.forEach((m, j) => { if (m && j !== i) { cases[j].classList.add("dm-apparait"); const im = cases[j].querySelector("img"); if (im) im.style.animationDelay = (k++ * 0.04) + "s"; } });
+      }, 1650);
+      p.plusTard(() => p.terminer(null), 3400); // pas de score quand on perd
     }
     function gagne() {
       fini = true;
@@ -104,8 +119,8 @@ JEUX.push({
       mines.forEach((m, j) => { if (m) drapeau[j] = true; });
       dessiner();
       info.textContent = "🎉 Déminé en " + String(t).replace(".", ",") + " s !";
-      M.son("bonus");
-      p.terminer(t);
+      if (M.feter) M.feter({ grand: v.n >= 12 });
+      p.plusTard(() => p.terminer(t), 1800);
     }
 
     // Toucher / appui long / clic droit

@@ -144,6 +144,10 @@ window.Moteur = {
     }
     return Moteur._images[src];
   },
+  // 🖼️ un sprite carré (planches Gemini, sujet posé en bas) : x = centre, bas = où il touche le sol
+  sprite(ctx, nom, x, bas, largeur, miroir) {
+    return Moteur.dessinerImage(ctx, Moteur.image("img/sprites/" + nom + ".webp"), x, bas - largeur / 2, largeur, miroir);
+  },
   dessinerImage(ctx, im, x, y, largeur, miroir) {
     if (!im.complete || !im.naturalWidth) return false;
     const h = largeur * im.naturalHeight / im.naturalWidth;
@@ -233,14 +237,14 @@ window.Moteur = {
         o.start(t0 + debut);
         o.stop(t0 + debut + duree + 0.02);
       };
-      const bruit = (duree, volume) => {
+      const bruit = (duree, volume, filtre, freq, debut, crepite) => {
         const n = Math.floor(A.sampleRate * duree), buf = A.createBuffer(1, n, A.sampleRate), d = buf.getChannelData(0);
-        for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+        for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (crepite ? (Math.random() < 0.06 ? 1 : 0.08) : (1 - i / n));
         const src = A.createBufferSource(), g = A.createGain(), f = A.createBiquadFilter();
-        f.type = "lowpass"; f.frequency.value = 900;
+        f.type = filtre || "lowpass"; f.frequency.value = freq || 900;
         src.buffer = buf; g.gain.value = volume || 0.18;
         src.connect(f).connect(g).connect(A.destination);
-        src.start();
+        src.start(t0 + (debut || 0));
       };
       const sons = {
         saut: () => note("square", 260, 620, 0, 0.13, 0.05),
@@ -254,6 +258,14 @@ window.Moteur = {
         rebond: () => note("sine", 520, 0, 0, 0.05, 0.06),
         niveau: () => { note("triangle", 660, 0, 0, 0.1, 0.08); note("triangle", 990, 0, 0.1, 0.18, 0.08); },
         fin: () => [523, 440, 349].forEach((f, i) => note("triangle", f, 0, i * 0.14, 0.22, 0.08)),
+        // 🎆 la fête
+        victoire: () => [523, 659, 784, 1047, 1319].forEach((f, i) => note(i === 4 ? "triangle" : "square", f, 0, i * 0.09, i === 4 ? 0.5 : 0.12, 0.045)),
+        fanfare: () => { [392, 523, 659, 784].forEach((f, i) => note("square", f, 0, i * 0.12, 0.13, 0.05)); [784, 1047].forEach((f, i) => note("square", f, 0, 0.55 + i * 0.16, 0.16, 0.05)); note("triangle", 1047, 0, 0.9, 0.9, 0.07); note("triangle", 1319, 0, 0.9, 0.9, 0.05); note("triangle", 1568, 0, 0.9, 0.9, 0.04); },
+        fusee: () => { note("sine", 500 + Math.random() * 200, 1700, 0, 0.45, 0.025); bruit(0.4, 0.04, "highpass", 3000); },
+        petard: () => { bruit(0.18, 0.16, "lowpass", 1400); bruit(0.6, 0.12, "highpass", 2500, 0.1, true); },
+        boumfete: () => { bruit(0.5, 0.25, "lowpass", 700); note("sine", 110, 40, 0, 0.4, 0.14); bruit(0.9, 0.12, "highpass", 2200, 0.15, true); },
+        meche: () => { bruit(1.3, 0.07, "highpass", 4000, 0, true); bruit(1.3, 0.05, "bandpass", 6000); },
+        dynamite: () => { bruit(1.1, 0.45, "lowpass", 500); note("sine", 90, 28, 0, 0.9, 0.25); note("sawtooth", 60, 25, 0, 0.5, 0.08); bruit(1.0, 0.12, "highpass", 1800, 0.12, true); },
         record: () => [523, 659, 784, 1047].forEach((f, i) => note("square", f, 0, i * 0.11, i === 3 ? 0.4 : 0.14, 0.05))
       };
       if (sons[nom]) sons[nom]();

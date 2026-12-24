@@ -64,8 +64,8 @@ JEUX.push({
       });
       ctx.save();
       ctx.translate(ctrl.x, Y);
-      ctx.scale(regard, 1);
-      M.emoji(ctx, "🦌", 0, 0, 36);
+      // le renne dessiné regarde à droite : on le retourne quand il file vers la gauche
+      if (!M.sprite(ctx, "renne", 0, 20, 58, regard === 1)) { ctx.scale(regard, 1); M.emoji(ctx, "🦌", 0, 0, 36); }
       ctx.restore();
       M.texte(ctx, t.toFixed(1).replace(".", ",") + " s", W - 12, 22, 18, C.blanc, "right");
       M.badge(ctx, "NIV. " + niveau, 10, 22);

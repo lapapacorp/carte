@@ -55,8 +55,8 @@ JEUX.push({
       ctx.save();
       ctx.translate(traineau.x, traineau.y);
       ctx.rotate(Math.max(-0.5, Math.min(0.8, traineau.vy / 600)));
-      ctx.scale(-1, 1); // le traîneau regarde vers la droite, dans le sens du vol
-      M.emoji(ctx, "🛷", 0, 0, 36);
+      // le Père Noël dans son traîneau, tiré par son renne : il vole vers la droite (dessin Gemini)
+      if (!M.sprite(ctx, "traineau-pere-noel", 6, 22, 78)) { ctx.scale(-1, 1); M.emoji(ctx, "🛷", 0, 0, 36); }
       ctx.restore();
       M.texte(ctx, String(score), W / 2, 30, 26, C.blanc);
 

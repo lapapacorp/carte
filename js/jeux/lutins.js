@@ -39,6 +39,14 @@ JEUX.push({
       bulle.className = "lutins-bulle visible " + (classe || "");
       p.plusTard(() => bulle.classList.remove("visible"), 500);
     }
+    // le personnage dessiné (Gemini) s'il existe, sinon l'emoji
+    function mettrePerso(tr, sprite, emoji) {
+      tr.perso.textContent = "";
+      if (!sprite) { tr.perso.textContent = emoji; return; }
+      const im = M.el("img", "lt-sprite"); im.src = "img/sprites/" + sprite + ".webp"; im.alt = ""; im.draggable = false;
+      im.onerror = () => { tr.perso.textContent = emoji; };
+      tr.perso.append(im);
+    }
     function cacher(tr) { tr.qui = null; tr.b.classList.remove("sorti"); }
 
     trous.forEach((tr) => p.on(tr.b, "pointerdown", (e) => {
@@ -52,6 +60,7 @@ JEUX.push({
         const bonus = Math.round((0.5 + 0.7 * vitesse) * 10) / 10;
         temps = Math.min(MAX, temps + bonus);
         tr.b.classList.add("touche");
+        mettrePerso(tr, "lutin-etourdi", "😵");
         M.son("piece");
         if (touches % 10 === 0) { niveau++; message("Niveau " + niveau + " !", "or"); M.son("niveau"); }
         else message("+" + String(bonus).replace(".", ",") + " s", bonus >= 1 ? "or" : "");
@@ -83,7 +92,7 @@ JEUX.push({
 
       function sortir(tr, qui, duree) {
         tr.qui = qui;
-        tr.perso.textContent = PERSOS[qui];
+        mettrePerso(tr, qui === "pere" ? null : qui, PERSOS[qui]);
         tr.debut = maintenant;
         tr.finVisible = maintenant + duree;
         tr.b.classList.add("sorti");

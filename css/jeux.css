@@ -642,12 +642,12 @@ img.piece { height: 1.15em; width: 1.15em; vertical-align: -0.22em; margin: 0 0.
 /* 🧑‍🎨 Avatar */
 .avatar-canevas, .ava-apercu, .tuile-avatar-img, .avatar-salut, .ava-article-img { image-rendering: pixelated; }
 .tuile-avatar { background: linear-gradient(160deg, #fff6d8, #ffe9a8) !important; }
-.tuile-avatar-img { width: 40px; height: 65px; }
-.avatar-carte { width: 48px; height: 78px; vertical-align: middle; margin-left: 10px; }
-.avatar-salle { width: 40px; height: 65px; margin: -10px 4px -6px 0; }
+.tuile-avatar-img { width: 40px; height: 64px; }
+.avatar-carte { width: 50px; height: 80px; vertical-align: middle; margin-left: 10px; }
+.avatar-salle { width: 40px; height: 64px; margin: -10px 4px -6px 0; }
 .ava { display: flex; gap: 14px; padding: 12px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
 .ava-gauche { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 200px; }
-.ava-apercu { width: 192px; height: 312px; background: radial-gradient(ellipse at 50% 92%, rgba(255,255,255,0.18) 0 30%, transparent 31%), linear-gradient(180deg, #2a4a6e, #1c3a5e); border-radius: 16px; border: 3px solid #FFD966; }
+.ava-apercu { width: 200px; height: 320px; background: radial-gradient(ellipse at 50% 92%, rgba(255,255,255,0.18) 0 30%, transparent 31%), linear-gradient(180deg, #2a4a6e, #1c3a5e); border-radius: 16px; border: 3px solid #FFD966; }
 .ava-bourse { font-weight: 700; color: #FFD966; }
 .ava-etat { font-size: 0.8em; color: #A9D6F5; min-height: 1.2em; text-align: center; }
 .ava-droite { flex: 1; min-width: 260px; max-width: 460px; display: flex; flex-direction: column; gap: 8px; }
@@ -674,3 +674,58 @@ img.piece { height: 1.15em; width: 1.15em; vertical-align: -0.22em; margin: 0 0.
 .borne-ecran:fullscreen .jeu-zone > * { margin-left: auto; margin-right: auto; }
 .borne-ecran:fullscreen .jeu-canvas { display: block; margin: 0 auto; max-height: 100vh; }
 .borne-ecran:fullscreen .peche-scene { display: flex; justify-content: center; align-items: center; width: 100%; }
+.av.av-en-niveau { background-size: cover; background-position: center; border-radius: 12px; }
+.cc-case.cc-faux { box-shadow: inset 0 0 0 4px #ff3b30; background-color: rgba(255,59,48,0.35) !important; }
+.peche-sorties { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.peche-sorties .peche-partir { flex: 1; min-width: 140px; }
+.peche-partir.peche-nuit { background: #2c2f6b; color: #fff6d0; }
+.peche-partir.peche-pluie { background: #f2c94c; color: #3a2a00; }
+
+/* 🧩 Chacun chez soi : cases arrondies séparées par un petit espace (façon appli), plus de gros traits noirs */
+.cc-grille { background: transparent; border: none; border-radius: 0; overflow: visible; gap: clamp(2px, 0.9vw, 5px); }
+.cc-case { border-radius: 22%; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.16), 0 1px 2px rgba(0,0,0,0.25); }
+.cc-case.cc-bord-d, .cc-case.cc-bord-b { border: none; }
+.cc-croix { color: #fff; font-size: clamp(20px, 6.5vw, 40px); font-weight: 900; line-height: 1; text-shadow: 0 2px 3px rgba(0,0,0,0.3); -webkit-text-stroke: 2px #3b6fb0; paint-order: stroke fill; }
+.cc-case.cc-conflit { box-shadow: inset 0 0 0 3px #ff3b30, 0 0 8px rgba(255,59,48,0.6); }
+.cc-case.cc-faux { box-shadow: inset 0 0 0 4px #ff3b30, 0 0 10px rgba(255,59,48,0.8); }
+.chacun.cc-gagne .cc-case { animation: pose 0.6s ease; box-shadow: 0 0 8px #6bff9e; }
+/* la nuit, les cases sont toutes de la même couleur : là on garde un contour clair entre les zones */
+.cc-grille.cc-nuit { background: transparent; }
+.cc-nuit .cc-case { border-radius: 18%; }
+.cc-nuit .cc-case.cc-bord-d { border-right: 3px solid #cfe6ff; }
+.cc-nuit .cc-case.cc-bord-b { border-bottom: 3px solid #cfe6ff; }
+.cc-nuit .cc-croix { color: rgba(207,230,255,0.75); -webkit-text-stroke: 0; }
+
+/* 🧑‍🎨 Mon avatar : fond « petite boutique de vêtements » (Gemini) et icônes des articles */
+.ava { background: linear-gradient(rgba(12,22,40,0.45), rgba(12,22,40,0.62)), url("../img/avatar/fond.webp") center / cover no-repeat; border-radius: 12px; min-height: 100%; box-sizing: border-box; }
+.ava-apercu { background: radial-gradient(ellipse at 50% 94%, rgba(255,230,170,0.28) 0 28%, transparent 30%), rgba(20,36,60,0.45); backdrop-filter: blur(1px); }
+.ava-article { background: rgba(20,32,54,0.72); border: 1px solid rgba(255,217,102,0.25); }
+.ava-article-icone { width: 64px; height: 64px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 3px 3px rgba(0,0,0,0.4)); transition: transform 0.15s; }
+.ava-article:hover .ava-article-icone { transform: scale(1.1) rotate(-4deg); }
+
+/* 🎆 la fête de victoire */
+.fete-calque { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; }
+.bourse-solde { display: inline-block; transition: transform 0.2s, color 0.2s; }
+.bourse-gonfle { transform: scale(1.35); color: #ffe066; text-shadow: 0 0 10px rgba(255,220,90,0.8); }
+.fete-total { margin-top: 6px; font-size: 1.05em; }
+.ecran-secoue { animation: ecran-secoue 0.55s cubic-bezier(.36,.07,.19,.97); }
+@keyframes ecran-secoue { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(4px, -2px); } 30%, 50%, 70% { transform: translate(-7px, 3px); } 40%, 60% { transform: translate(7px, -3px); } }
+/* 💣 démineur : l'emote tremble, tremble fort, puis explose */
+.dm-case.dm-tremble img { animation: dm-tremble 0.09s linear infinite; }
+.dm-case.dm-tremble-fort { background: #ffb347 !important; }
+.dm-case.dm-tremble-fort img { animation: dm-tremble-fort 0.05s linear infinite; filter: drop-shadow(0 0 6px #ff3b00) saturate(1.6); transform-origin: center; }
+@keyframes dm-tremble { 0% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-1.5px,1px) rotate(-4deg); } 50% { transform: translate(1.5px,-1px) rotate(3deg); } 75% { transform: translate(-1px,-1px) rotate(-2deg); } 100% { transform: translate(1px,1px) rotate(2deg); } }
+@keyframes dm-tremble-fort { 0% { transform: translate(0,0) rotate(0) scale(1.1); } 25% { transform: translate(-4px,2px) rotate(-12deg) scale(1.2); } 50% { transform: translate(4px,-3px) rotate(10deg) scale(1.25); } 75% { transform: translate(-3px,-2px) rotate(-8deg) scale(1.2); } 100% { transform: translate(3px,3px) rotate(9deg) scale(1.3); } }
+.dm-case.dm-eclate img { animation: dm-eclate 0.35s ease-out forwards; }
+@keyframes dm-eclate { 0% { transform: scale(1.3); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+.dm-case.dm-apparait img { animation: dm-apparait 0.4s ease-out both; }
+@keyframes dm-apparait { 0% { transform: scale(0) rotate(-40deg); } 70% { transform: scale(1.2) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+.lt-sprite { width: 1.25em; height: 1.25em; object-fit: contain; pointer-events: none; image-rendering: auto; }
+
+/* 🗺️ Aventure : chaque monde est une image 9:16 entière ; les niveaux sont posés en % sur son chemin */
+.av-plan { width: 100%; aspect-ratio: 540 / 960; background-size: 100% 100%; background-repeat: no-repeat; border-radius: 10px; overflow: visible; }
+.av-noeud { width: clamp(30px, 8.6%, 48px); height: clamp(30px, 8.6%, 48px); aspect-ratio: 1; height: auto; font-size: clamp(0.72em, 2.6vw, 1em); }
+.av-noeud.av-mini { width: clamp(36px, 10%, 56px); height: auto; }
+.av-noeud.av-grand { width: clamp(42px, 12%, 64px); height: auto; }
+.av-monde + .av-monde { margin-top: 8px; }
+.mem-sprite { width: 84%; height: 84%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25)); }

@@ -24,13 +24,17 @@ JEUX.push({
     boite.append(info, grille);
     zone.appendChild(boite);
 
+    const DESSINS = { "🎁": "cadeau-rouge", "🎄": "sapin-grand", "⛄": "bonhomme-course1", "🦌": "mem-renne", "🔔": "mem-cloche", "⭐": "etoile", "🧦": "mem-chaussette", "🍪": "mem-biscuit", "🎅": "traineau-pere-noel", "🕯️": "mem-bougie", "🧣": "mem-echarpe", "🧤": "mem-moufles", "❄️": "mem-flocon", "🍫": "mem-chocolat", "🥂": "mem-champagne", "🛷": "traineau" };
     const tous = ["🎁", "🎄", "⛄", "🦌", "🔔", "⭐", "🧦", "🍪", "🎅", "🕯️", "🧣", "🧤", "❄️", "🎉", "🍫", "🎶", "🥂", "🛷"];
     const motifs = M.melanger(tous.slice()).slice(0, v.paires);
     const cartes = M.melanger([...motifs, ...motifs]).map((m) => {
       const b = M.el("button", "mcarte");
       b.type = "button";
       b.innerHTML = '<span class="face dos-carte">✦</span><span class="face recto"></span>';
-      b.querySelector(".recto").textContent = m;
+      // le dessin Gemini de la carte s'il existe, sinon l'emoji
+      const recto = b.querySelector(".recto"), sp = DESSINS[m];
+      if (sp) { const im = M.el("img", "mem-sprite"); im.src = "img/sprites/" + sp + ".webp"; im.alt = m; im.draggable = false; im.onerror = () => { recto.textContent = m; }; recto.append(im); }
+      else recto.textContent = m;
       grille.appendChild(b);
       const c = { b, m, trouvee: false };
       p.on(b, "pointerdown", (e) => { e.preventDefault(); retourner(c); });

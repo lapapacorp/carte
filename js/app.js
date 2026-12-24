@@ -516,6 +516,7 @@
     message.innerHTML = "";
     if (res.record) {
       message.append(M.el("strong", "nouveau-record", "🏆 Nouveau record !"));
+      if (M.feter && !jeu.pasDeFete) M.feter({});          // un petit feu d'artifice pour chaque record perso
       reaction.src = "img/emotes/" + M.choisir(["hype", "crown", "money"]) + ".png";
     }
     if (res.enLigne) {

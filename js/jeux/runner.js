@@ -14,6 +14,7 @@ JEUX.push({
     const cv = M.canvas(zone, W, H), ctx = cv.ctx, p = M.partie(fin);
     const SOL = 218, G = 26; // G = taille d'un cadeau
     const joueur = { x: 70, y: SOL, vy: 0 };
+    let touche = false;      // pour l'image du bonhomme qui se cogne
     let vitesse = 330, distance = 0, obstacles = [], prochain = 1.0, niveau = 1, annonce = 2;
     let traineaux = [], alerte = 0, dejaVuTraineau = false;
     const flocons = Array.from({ length: 170 }, () => ({ x: M.hasard(0, W), y: M.hasard(0, H), r: M.hasard(0.8, 2.6), v: M.hasard(0.6, 1.4) }));
@@ -116,17 +117,26 @@ JEUX.push({
       }
       ctx.fillStyle = C.carte;
       ctx.fillRect(0, SOL + 2, W, 30);
-      obstacles.forEach((o) => o.items.forEach((it) => M.emoji(ctx, it.e, o.x + it.dx + it.t / 2, SOL + 4 - it.dy - it.t / 2, it.t)));
+      obstacles.forEach((o) => o.items.forEach((it, k) => {
+        const cx = o.x + it.dx + it.t / 2, bas = SOL + 4 - it.dy;
+        // les vrais dessins (Gemini) ; l'emoji en secours si l'image n'est pas encore chargée
+        const ok = it.e === "🎄" ? M.sprite(ctx, it.t > 34 ? "sapin-grand" : "sapin-petit", cx, bas + it.t * 0.06, it.t * 1.25)
+          : M.sprite(ctx, (Math.floor(o.x / 1000) + k) % 2 ? "cadeau-vert" : "cadeau-rouge", cx, bas + it.t * 0.04, it.t * 1.12);
+        if (!ok) M.emoji(ctx, it.e, cx, bas - it.t / 2, it.t);
+      }));
       traineaux.forEach((tr) => {
         const y = SOL - 64 + Math.sin(tr.x * 0.04 + tr.bob) * 3;
-        ctx.save(); ctx.translate(tr.x - 34, y + 4); ctx.scale(-1, 1); M.emoji(ctx, "🦌", 0, 0, 30); ctx.restore();
-        ctx.strokeStyle = "rgba(255,217,102,0.8)"; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(tr.x - 22, y + 8); ctx.lineTo(tr.x - 6, y + 10); ctx.stroke();
-        M.emoji(ctx, "🎅", tr.x + 12, y - 12, 24);
-        ctx.save(); ctx.translate(tr.x + 10, y + 6); ctx.scale(-1, 1); M.emoji(ctx, "🛷", 0, 0, 38); ctx.restore();
+        // le traîneau file vers la GAUCHE : le dessin (tourné vers la droite) est retourné, le renne passe devant
+        if (!M.sprite(ctx, "traineau-pere-noel", tr.x - 9, y + 22, 96, true)) {
+          ctx.save(); ctx.translate(tr.x - 34, y + 4); M.emoji(ctx, "🦌", 0, 0, 30); ctx.restore();
+          M.emoji(ctx, "🎅", tr.x + 12, y - 12, 24);
+          M.emoji(ctx, "🛷", tr.x + 10, y + 6, 38);
+        }
         for (let k = 1; k < 5; k++) M.rond(ctx, tr.x + 30 + k * 12, y + 6 + Math.sin(k + tr.x * 0.1) * 3, 2.5 - k * 0.4, "rgba(255,217,102," + (0.7 - k * 0.15) + ")");
       });
-      M.emoji(ctx, "⛄", joueur.x, joueur.y - 16, 38);
+      // ⛄ le bonhomme de neige : 2 images de course, 1 de saut, 1 quand il se cogne
+      const pose = touche ? "bonhomme-touche" : joueur.y < SOL - 2 ? "bonhomme-saut" : (Math.floor(distance / 26) % 2 ? "bonhomme-course2" : "bonhomme-course1");
+      if (!M.sprite(ctx, pose, joueur.x + 2, joueur.y + 4, 50)) M.emoji(ctx, "⛄", joueur.x, joueur.y - 16, 38);
       if (alerte > 0) { alerte -= dt; M.annonce(ctx, "Baisse la tête !", alerte, W, H - 40, "Ne saute pas sous le traîneau"); }
       M.texte(ctx, metres + " m", W - 12, 22, 18, C.blanc, "right");
       M.badge(ctx, "NIV. " + niveau, 10, 22);
@@ -144,12 +154,12 @@ JEUX.push({
           const b = it.e === "🎄"
             ? { x: cx - it.t * 0.26, y: bas - it.t * 0.85, w: it.t * 0.52, h: it.t * 0.8 }
             : { x: cx - it.t * 0.38, y: bas - it.t * 0.85, w: it.t * 0.76, h: it.t * 0.8 };
-          if (M.touche(j, b)) { M.son("aie"); p.terminer(metres); return; }
+          if (M.touche(j, b)) { M.son("aie"); touche = true; p.terminer(metres); return; }
         }
       }
       for (const tr of traineaux) {
         const y = SOL - 64 + Math.sin(tr.x * 0.04 + tr.bob) * 3;
-        if (M.touche(j, { x: tr.x - 48, y: y - 20, w: 78, h: 30 })) { M.son("aie"); p.terminer(metres); return; }
+        if (M.touche(j, { x: tr.x - 48, y: y - 20, w: 78, h: 30 })) { M.son("aie"); touche = true; p.terminer(metres); return; }
       }
     });
     return p.arreter;

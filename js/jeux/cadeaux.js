@@ -39,8 +39,8 @@ JEUX.push({
 
       M.fond(ctx, 480, 320);
       objets.forEach((o) => {
-        if (o.type === "cadeau") M.emoji(ctx, "🎁", o.x, o.y, 28);
-        if (o.type === "etoile") M.emoji(ctx, "⭐", o.x, o.y, 28);
+        if (o.type === "cadeau" && !M.sprite(ctx, o.x % 2 < 1 ? "cadeau-rouge" : "cadeau-vert", o.x, o.y + 17, 36)) M.emoji(ctx, "🎁", o.x, o.y, 28);
+        if (o.type === "etoile" && !M.sprite(ctx, "etoile", o.x, o.y + 18, 38)) M.emoji(ctx, "⭐", o.x, o.y, 28);
         if (o.type === "charbon") {
           M.rond(ctx, o.x, o.y, 12, "#26262b");
           M.rond(ctx, o.x - 4, o.y - 4, 3, "rgba(255,255,255,0.25)");
@@ -48,7 +48,7 @@ JEUX.push({
       });
       // Le panier tremble quand on attrape du charbon
       const secousse = flash > 0 ? Math.sin(flash * 60) * 5 : 0;
-      M.emoji(ctx, "🧺", ctrl.x + secousse, Y, 40);
+      if (!M.sprite(ctx, "panier", ctrl.x + secousse, Y + 22, 58)) M.emoji(ctx, "🧺", ctrl.x + secousse, Y, 40);
       textes.forEach((tx) => { tx.t -= dt; tx.y -= 40 * dt; ctx.globalAlpha = Math.min(1, tx.t * 2); M.texte(ctx, tx.txt, tx.x, tx.y, 16, tx.coul); ctx.globalAlpha = 1; });
       textes = textes.filter((tx) => tx.t > 0);
       // Liseré rouge sur les bords (sans voiler le jeu)

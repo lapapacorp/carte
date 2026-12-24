@@ -220,14 +220,16 @@ JEUX.push({
       if (valeurs.some((v, i) => v !== solution[i])) return;
       fini = true;
       const gain = 5 + Math.floor(niveau / 3) + (cache ? 10 : 0);
-      if (window.Bourse) Bourse.gagner(gain);
+      const gainEnCours = window.Bourse ? Bourse.gagner(gain) : Promise.resolve(null);
       progres.meilleur = Math.max(progres.meilleur, niveau);
       progres.niveau = niveau + 1;
       sauver();
       M.son("bonus");
       boite.classList.add("sdk-gagne");
-      info.textContent = "🎉 Niveau " + niveau + " réussi en " + chrono() + " ! +" + gain + " 🪙 · Le niveau " + (niveau + 1) + " est débloqué.";
-      p.plusTard(() => p.terminer(progres.meilleur), 1400);
+      info.textContent = "🎉 Niveau " + niveau + " réussi en " + chrono() + " ! Le niveau " + (niveau + 1) + " est débloqué. 🪙 ";
+      const solde = M.el("strong", "bourse-solde", "…"); info.append(solde);
+      gainEnCours.then((d) => { const total = d && typeof d.pieces === "number" ? d.pieces : null; if (total === null) solde.textContent = "+" + gain; M.feter({ grand: !!cache, pieces: gain, de: total === null ? undefined : total - gain, cible: total === null ? null : solde }); }).catch(() => M.feter({ pieces: gain }));
+      p.plusTard(() => p.terminer(progres.meilleur), 3600);
     }
     function perdu() {
       fini = true;
