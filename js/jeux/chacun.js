@@ -190,7 +190,8 @@ window.ChacunCore = (() => {
   }
 
   // ---------- La grille à l'écran (utilisée par le Chrono et l'Aventure) ----------
-  const COULEURS = ["#7fb3e6", "#f4a3b4", "#f7c07a", "#b8a2e8", "#8fd6b4", "#f2e27a", "#9fd3ea", "#e8a07a", "#c9c9c9", "#d6b38f"];
+  // couleurs franches et bien différentes : les zones ne sont plus séparées par des traits, seulement par la couleur
+  const COULEURS = ["#4f78b8", "#e49aa3", "#e3b33a", "#8a66b5", "#2a9d9a", "#a3bd78", "#55a6d6", "#e0844a", "#9aabbf", "#c8606f"];
   const EMOTES = ["hype", "party", "heart", "crown", "stonks", "bigbrain", "kiss", "money", "yo", "hugdog"];
   // o : { p, N, carte, solution, couleurs, emotes (liste ou un seul nom), nuit, sansCroix, onErreur(i), onGagne(), onCoup() }
   function grille(conteneur, o) {
@@ -229,7 +230,8 @@ window.ChacunCore = (() => {
       const { mauvais } = conflits();
       cases.forEach((c, i) => {
         c.innerHTML = "";
-        c.classList.toggle("cc-conflit", mauvais.has(i));
+        c.classList.toggle("cc-conflit", mauvais.has(i) || faux.has(i));
+        c.classList.toggle("cc-faux", faux.has(i));
         c.classList.toggle("cc-indice", bloquee[i]);
         if (etat[i] === 1) c.append(M.el("span", "cc-croix", "✕"));
         if (etat[i] === 2) {
@@ -250,15 +252,29 @@ window.ChacunCore = (() => {
         if (o.onGagne) o.onGagne({ erreurs });
       }
     }
+    // Une erreur, c'est :
+    //  - en mode « solution stricte » (l'Aventure) : poser une emote là où il n'y en a pas dans la solution ;
+    //  - et deux emotes qui se gênent, seulement si o.conflitCompte n'est pas false (sinon elles sont juste en rouge).
+    const faux = new Set();
     function changer(i, val) {
       if (fini || fige || bloquee[i]) return;
       etat[i] = val;
+      faux.delete(i);
       if (o.onCoup) o.onCoup();
-      if (val === 2 && conflits().mauvais.has(i)) {
-        erreurs++;
-        dessiner();
-        if (o.onErreur) o.onErreur(i);
-        return;
+      if (val === 2) {
+        const pasLa = o.solutionStricte && !o.solution.includes(i);
+        const conflit = o.conflitCompte !== false && conflits().mauvais.has(i);
+        if (pasLa || conflit) {
+          erreurs++;
+          if (pasLa) {
+            faux.add(i);
+            // l'emote fausse reste un instant en rouge, puis devient une ✕ (on sait maintenant qu'il n'y a rien là)
+            setTimeout(() => { if (faux.has(i) && etat[i] === 2 && !fige) { faux.delete(i); etat[i] = 1; dessiner(); } }, 900);
+          }
+          dessiner();
+          if (o.onErreur) o.onErreur(i, pasLa ? "faux" : "conflit");
+          return;
+        }
       }
       dessiner();
     }
@@ -347,14 +363,28 @@ window.ChacunCore = (() => {
       erreurs: () => erreurs,
       fini: () => fini,
       figer(v) { fige = v; },
-      retirer(i) { etat[i] = 0; dessiner(); },
+      retirer(i) { etat[i] = 0; faux.delete(i); dessiner(); },
       indice,
       armerLoupe(cb) { loupeArmee = cb; el.classList.add("cc-visee"); },
       desarmerLoupe() { loupeArmee = null; el.classList.remove("cc-visee"); }
     };
   }
 
-  return { hasard, generer, noter, grille, COULEURS, EMOTES };
+  // 🔄 Tourner / retourner une grille (8 façons) : même difficulté, mais impossible à apprendre par cœur
+  function symetrie(N, carte, solution, s) {
+    const f = (i) => {
+      let l = Math.floor(i / N), c = i % N;
+      if (s & 4) [l, c] = [c, l];          // transposer
+      if (s & 1) c = N - 1 - c;            // miroir gauche-droite
+      if (s & 2) l = N - 1 - l;            // miroir haut-bas
+      return l * N + c;
+    };
+    const c2 = new Array(N * N);
+    carte.forEach((r, i) => (c2[f(i)] = r));
+    return { carte: c2, solution: solution.map(f) };
+  }
+
+  return { hasard, generer, noter, grille, symetrie, COULEURS, EMOTES };
 })();
 
 JEUX.push({

@@ -486,7 +486,21 @@ JEUX.push({
         });
       });
     }
+    // 🎒 la sacoche ouverte depuis la pause, en pleine journée de pêche
+    let sacPause = null;
+    p.menuPause = () => enJournee ? [
+      { texte: "🎒 Ma sacoche", fn: (ecran) => {
+        if (sacPause) return;
+        sacPause = M.el("div", "peche-contenu sac-contenu peche-sac-pause");
+        ecran.classList.add("ecran-pause-sac");
+        ecran.append(sacPause); afficherSacoche(sacPause);
+      } },
+      { texte: "⚓ Rentrer au port", fn: (ecran, fermer) => { sacPause = null; fermer(); finJournee(); } }
+    ] : [];
+    p.surReprise = () => { sacPause = null; };
     function afficherPort() {
+      // si la sacoche est ouverte pendant la pause, on la redessine sans quitter la journée
+      if (sacPause) { sacPause.innerHTML = ""; afficherSacoche(sacPause); sauver(); return; }
       scene.hidden = true;
       port.hidden = false;
       port.innerHTML = "";

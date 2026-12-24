@@ -8,7 +8,7 @@ window.EditeurAvatar = function (zone) {
   // --- l'aperçu animé ---
   const gauche = M.el("div", "ava-gauche");
   const cv = document.createElement("canvas");
-  cv.width = 32 * 6; cv.height = 52 * 6;
+  cv.width = 40 * 5; cv.height = 64 * 5;
   cv.className = "ava-apercu";
   const g = cv.getContext("2d");
   let t = 0, salutJusqua = 2, dernier = performance.now();
@@ -16,7 +16,7 @@ window.EditeurAvatar = function (zone) {
     if (arrete) return;
     t += Math.min(0.05, (now - dernier) / 1000); dernier = now;
     g.clearRect(0, 0, cv.width, cv.height);
-    A.dessiner(g, cfg, { x: cv.width / 2, y: cv.height, taille: 6, t, vue, salut: t < salutJusqua && vue === "face" });
+    A.dessiner(g, cfg, { x: cv.width / 2, y: cv.height, taille: 5, t, vue, salut: t < salutJusqua && vue === "face" });
     requestAnimationFrame(anime);
   }
   requestAnimationFrame(anime);
@@ -108,7 +108,10 @@ window.EditeurAvatar = function (zone) {
       A.BOUTIQUE.forEach((x) => {
         const carte = M.el("div", "ava-article");
         const essai = Object.assign({}, cfg, { [x.type]: x.id });
-        carte.append(A.canevas(essai, { tete: x.type === "chapeau", taille: x.type === "chapeau" ? 3 : 2, classe: "ava-article-img" }), M.el("strong", null, x.nom));
+        // l'icône dessinée (Gemini) ; si elle manque, on montre l'avatar qui porte l'article
+        const icone = M.el("img", "ava-article-icone"); icone.alt = x.nom; icone.src = "img/avatar/boutique/" + x.id + ".webp";
+        icone.onerror = () => icone.replaceWith(A.canevas(essai, { tete: x.type === "chapeau", taille: x.type === "chapeau" ? 3 : 2, classe: "ava-article-img" }));
+        carte.append(icone, M.el("strong", null, x.nom));
         const b = M.el("button", possede(x.id) ? "bouton-secondaire" : "bouton-principal");
         b.type = "button";
         if (possede(x.id)) {

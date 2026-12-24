@@ -83,8 +83,13 @@
     body.obs .bloc { display: none; font-size: 1.35em; background: rgba(232,244,253,0.95); }
     body.obs .bloc.actif { display: block; animation: entree 0.6s ease; }
     @keyframes entree { from { opacity: 0; transform: translateY(14px); } }
-      .tete-avatar { width: 24px; height: 24px; image-rendering: pixelated; vertical-align: -6px; margin-right: 6px; border-radius: 6px; background: #e8f4fd; }
-    .titre-av { display: block; font-size: 0.68em; color: #b07a10; font-weight: 600; line-height: 1.1; }
+      .tete-avatar { width: 28px; height: 28px; image-rendering: pixelated; vertical-align: -6px; margin-right: 6px; border-radius: 6px; background: #e8f4fd; }
+    /* le titre de l'Aventure reste SUR la ligne du pseudo (les lignes ont une hauteur fixe, sinon il déborde sur la suivante) */
+    .titre-av { display: inline; margin-left: 6px; font-size: 0.7em; color: #b07a10; font-weight: 600; white-space: nowrap; }
+    li { align-items: center; }
+    li::before { flex: none; }
+    .nom { min-width: 0; line-height: 1.2; }
+    .tete-avatar { width: 22px; height: 22px; vertical-align: -5px; }
   </style>
 </head>
 <body>
@@ -205,7 +210,7 @@
         if (selection && r.pseudo.toLowerCase() === selection.toLowerCase()) li.classList.add("cherche");
         const nom = Moteur.el("span", "nom", r.pseudo);
         if (r.user_id) nom.dataset.uid = r.user_id;
-        if (titres[r.user_id]) nom.append(Moteur.el("small", "titre-av", "🏅 " + titres[r.user_id]));
+        if (titres[r.user_id]) { nom.append(Moteur.el("small", "titre-av", "🏅 " + titres[r.user_id])); nom.title = r.pseudo + " · " + titres[r.user_id]; }
         li.append(nom, Moteur.el("span", "score", b.jeu.format(Number(r.score))));
         b.liste.append(li);
       });

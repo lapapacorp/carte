@@ -356,7 +356,10 @@
     ($("#salle-fond") || document.body).append(fond);
     champ.focus();
   }
+  // en plein écran, l'écran de la borne cache tout le reste : on en sort avant de revenir à la liste des jeux
+  function sortirPleinEcran() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
   function afficherListe() {
+    sortirPleinEcran();
     quitterJeu();
     majPseudo();
     $("#vue-jeu").hidden = true;
@@ -369,6 +372,7 @@
     arreterJeu = null;
   }
   function ouvrirAvatar() {
+    sortirPleinEcran();
     quitterJeu();
     jeuActuel = null;
     $("#vue-liste").hidden = true;
@@ -593,8 +597,19 @@
     emote.alt = "";
     const reprendre = M.el("button", "bouton-principal", "▶ Reprendre");
     reprendre.type = "button";
-    reprendre.onclick = (e) => { e.stopPropagation(); ecran.remove(); partie.enPause = false; };
+    reprendre.onclick = (e) => { e.stopPropagation(); ecran.remove(); partie.enPause = false; if (partie.surReprise) partie.surReprise(); };
     ecran.append(emote, M.el("div", "ecran-titre", "Pause chocolat chaud"), M.el("div", "ecran-message", "Prends le temps de souffler sur ta tasse… ☕"), reprendre);
+    // un jeu peut ajouter ses propres boutons à la pause (Papapêche : sacoche, rentrer au port)
+    const extras = typeof partie.menuPause === "function" ? partie.menuPause() : [];
+    if (extras.length) {
+      const ligne = M.el("div", "ecran-boutons");
+      extras.forEach((x) => {
+        const b = M.el("button", "bouton-secondaire", x.texte); b.type = "button";
+        b.onclick = (e) => { e.stopPropagation(); x.fn(ecran, () => { ecran.remove(); partie.enPause = false; if (partie.surReprise) partie.surReprise(); }); };
+        ligne.append(b);
+      });
+      ecran.append(ligne);
+    }
     $("#jeu-zone").append(ecran);
     reprendre.focus();
   }

@@ -729,3 +729,23 @@ img.piece { height: 1.15em; width: 1.15em; vertical-align: -0.22em; margin: 0 0.
 .av-noeud.av-grand { width: clamp(42px, 12%, 64px); height: auto; }
 .av-monde + .av-monde { margin-top: 8px; }
 .mem-sprite { width: 84%; height: 84%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25)); }
+
+/* 💡 Simon : de vraies ampoules de guirlande (Gemini), éteintes = sombres, allumées = elles brillent */
+.pad { background-color: transparent !important; background-size: contain; background-position: center; background-repeat: no-repeat; border-radius: 0; opacity: 1; filter: brightness(0.42) saturate(0.6); transition: filter 0.1s, transform 0.1s; }
+.pad.allume { filter: brightness(1.25) saturate(1.2) drop-shadow(0 0 18px rgba(255,240,180,0.9)); transform: scale(1.08); box-shadow: none !important; }
+.pad-bleu { background-image: url("../img/sprites/ampoule-bleue.webp"); }
+.pad-or { background-image: url("../img/sprites/ampoule-jaune.webp"); }
+.pad-clair { background-image: url("../img/sprites/ampoule-verte.webp"); }
+.pad-blanc { background-image: url("../img/sprites/ampoule-rouge.webp"); }
+.pad-turquoise { background-image: url("../img/sprites/ampoule-orange.webp"); }
+.pad-violet { background-image: url("../img/sprites/ampoule-violette.webp"); }
+/* ⭐ Réflexe : l'étoile dessinée, grise et éteinte, puis dorée et brillante */
+.etoile-reflexe { color: transparent !important; background: #13284a url("../img/sprites/etoile.webp") center / 72% no-repeat; }
+.etoile-reflexe:not(.allumee) { background-blend-mode: luminosity; filter: grayscale(1) brightness(0.55); }
+.etoile-reflexe.allumee { background: #1B3B6B url("../img/sprites/etoile.webp") center / 80% no-repeat; filter: drop-shadow(0 0 22px #FFD966); }
+.etoile-reflexe.trop-tot { filter: grayscale(0.3) sepia(1) hue-rotate(-40deg) saturate(3) brightness(0.8); }
+
+/* 🎒 Papapêche : la sacoche dans le menu pause */
+.ecran-pause.ecran-pause-sac { justify-content: flex-start; overflow-y: auto; padding-top: 10px; }
+.ecran-pause.ecran-pause-sac .ecran-reaction { display: none; }
+.peche-sac-pause { width: 100%; max-width: 520px; margin-top: 8px; background: rgba(10,22,44,0.85); border-radius: 12px; padding: 8px; text-align: left; }

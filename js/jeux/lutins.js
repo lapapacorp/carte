@@ -60,7 +60,7 @@ JEUX.push({
         const bonus = Math.round((0.5 + 0.7 * vitesse) * 10) / 10;
         temps = Math.min(MAX, temps + bonus);
         tr.b.classList.add("touche");
-        mettrePerso(tr, "lutin-etourdi", "😵");
+        mettrePerso(tr, tr.qui === "pere" ? "pere-noel-fache" : tr.qui === "bombe" ? "bombe" : "lutin-etourdi", "😵");
         M.son("piece");
         if (touches % 10 === 0) { niveau++; message("Niveau " + niveau + " !", "or"); M.son("niveau"); }
         else message("+" + String(bonus).replace(".", ",") + " s", bonus >= 1 ? "or" : "");
@@ -92,7 +92,7 @@ JEUX.push({
 
       function sortir(tr, qui, duree) {
         tr.qui = qui;
-        mettrePerso(tr, qui === "pere" ? null : qui, PERSOS[qui]);
+        mettrePerso(tr, qui === "pere" ? "pere-noel" : qui, PERSOS[qui]);
         tr.debut = maintenant;
         tr.finVisible = maintenant + duree;
         tr.b.classList.add("sorti");

@@ -24,7 +24,7 @@ JEUX.push({
     boite.append(info, grille);
     zone.appendChild(boite);
 
-    const DESSINS = { "🎁": "cadeau-rouge", "🎄": "sapin-grand", "⛄": "bonhomme-course1", "🦌": "mem-renne", "🔔": "mem-cloche", "⭐": "etoile", "🧦": "mem-chaussette", "🍪": "mem-biscuit", "🎅": "traineau-pere-noel", "🕯️": "mem-bougie", "🧣": "mem-echarpe", "🧤": "mem-moufles", "❄️": "mem-flocon", "🍫": "mem-chocolat", "🥂": "mem-champagne", "🛷": "traineau" };
+    const DESSINS = { "🎁": "cadeau-rouge", "🎄": "sapin-grand", "⛄": "bonhomme-course1", "🦌": "mem-renne", "🔔": "mem-cloche", "⭐": "etoile", "🧦": "mem-chaussette", "🍪": "mem-biscuit", "🎅": "pere-noel", "🕯️": "mem-bougie", "🧣": "mem-echarpe", "🧤": "mem-moufles", "❄️": "mem-flocon", "🍫": "mem-chocolat", "🥂": "mem-champagne", "🛷": "traineau", "🎉": "mem-cotillon", "🎶": "mem-notes" };
     const tous = ["🎁", "🎄", "⛄", "🦌", "🔔", "⭐", "🧦", "🍪", "🎅", "🕯️", "🧣", "🧤", "❄️", "🎉", "🍫", "🎶", "🥂", "🛷"];
     const motifs = M.melanger(tous.slice()).slice(0, v.paires);
     const cartes = M.melanger([...motifs, ...motifs]).map((m) => {

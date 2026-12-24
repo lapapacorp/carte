@@ -60,12 +60,18 @@ JEUX.push({
       corps.forEach((c, i) => { const X = c.x * T + T / 2, Y = c.y * T + T / 2; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
       ctx.stroke();
       // les ampoules
+      const AMPOULES = ["rouge", "jaune", "verte", "bleue", "orange", "violette"];
       corps.forEach((c, i) => {
         const X = c.x * T + T / 2, Y = c.y * T + T / 2, coul = couleurs[i % couleurs.length];
-        ctx.shadowColor = coul;
-        ctx.shadowBlur = 10;
-        M.rond(ctx, X, Y, i === 0 ? 9 : 7, coul);
-        ctx.shadowBlur = 0;
+        // l'ampoule dessinée (Gemini), un peu penchée dans le sens du fil
+        const im = M.image("img/sprites/ampoule-" + AMPOULES[i % AMPOULES.length] + ".webp");
+        if (im.complete && im.naturalWidth) {
+          const t = i === 0 ? 30 : 24;
+          ctx.save(); ctx.translate(X, Y); ctx.rotate(Math.sin(i * 1.7) * 0.35);
+          ctx.shadowColor = coul; ctx.shadowBlur = 8; ctx.drawImage(im, -t / 2, -t * 0.6, t, t); ctx.restore();
+        } else {
+          ctx.shadowColor = coul; ctx.shadowBlur = 10; M.rond(ctx, X, Y, i === 0 ? 9 : 7, coul); ctx.shadowBlur = 0;
+        }
       });
       M.texte(ctx, String(score), cv.w - 12, 16, 16, C.blanc, "right");
     }
