@@ -290,7 +290,8 @@ JEUX.push({
       let aide = false, debut = performance.now(), fini = false;
       const grille = K.grille(boite, {
         p: q, N: f.N, carte: g.carte, solution: g.solution,
-        couleurs: f.w >= 6 ? ["#6fa8dc", "#e88fa3", "#f2b25e", "#a58ee0", "#6fcfa0", "#e8d55e", "#7fc6e3", "#e08a62", "#b0b0b0", "#c9a27a"] : null,
+        // une autre palette pour la 2e moitié de l'aventure, aussi franche (les zones ne sont séparées que par la couleur)
+        couleurs: f.w >= 6 ? ["#3f8f6b", "#d9708a", "#e8a33a", "#6a5bb8", "#4aa3c9", "#b7c95a", "#c4553f", "#8c6a4a", "#7f8fa6", "#e3d36b"] : null,
         emotes: A().pions || null,
         nuit: f.defi === "nuit" || f.defi === "final",
         sansCroix: f.defi === "sanscroix",

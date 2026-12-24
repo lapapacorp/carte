@@ -749,3 +749,11 @@ img.piece { height: 1.15em; width: 1.15em; vertical-align: -0.22em; margin: 0 0.
 .ecran-pause.ecran-pause-sac { justify-content: flex-start; overflow-y: auto; padding-top: 10px; }
 .ecran-pause.ecran-pause-sac .ecran-reaction { display: none; }
 .peche-sac-pause { width: 100%; max-width: 520px; margin-top: 8px; background: rgba(10,22,44,0.85); border-radius: 12px; padding: 8px; text-align: left; }
+
+/* 🌙 Nuit noire (boss) : plus de couleurs, donc on revient à une grille collée avec des frontières bien visibles */
+.cc-grille.cc-nuit { gap: 0; background: #0d1a30; border: 3px solid #cfe6ff; border-radius: 10px; overflow: hidden; }
+.cc-nuit .cc-case { border-radius: 0; background: #22314d; box-shadow: inset 0 0 0 1px rgba(207,230,255,0.10); }
+.cc-nuit .cc-case.cc-bord-d { border-right: 3px solid #cfe6ff; }
+.cc-nuit .cc-case.cc-bord-b { border-bottom: 3px solid #cfe6ff; }
+.cc-nuit .cc-case.cc-conflit { box-shadow: inset 0 0 0 3px #ff3b30; }
+.cc-nuit .cc-case.cc-faux { box-shadow: inset 0 0 0 4px #ff3b30; }
