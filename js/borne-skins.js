@@ -2,13 +2,17 @@
 window.SkinsBorne = (function () {
   const SKINS = [
     { id: "", nom: "Borne classique", pm: 0 },
-    { id: "bois", nom: "Borne en bois cosy", pm: 100000 },
-    { id: "givree", nom: "Borne givrée", pm: 120000 },
-    { id: "noire", nom: "Borne noire néon", pm: 150000 },
-    { id: "bonbon", nom: "Borne bonbon", pm: 150000 },
-    { id: "synthwave", nom: "Borne synthwave 80s", pm: 200000 },
-    { id: "licorne", nom: "Borne super-licorne", pm: 300000 },
-    { id: "doree", nom: "Borne dorée de luxe", pm: 500000 }
+    { id: "bois", nom: "Borne en bois cosy", pm: 50000 },
+    { id: "givree", nom: "Borne givrée", pm: 60000 },
+    { id: "rougenoir", nom: "Borne rouge et noire", pm: 75000 },
+    { id: "vertblanc", nom: "Borne vert prairie", pm: 75000 },
+    { id: "bleucosmique", nom: "Borne bleu cosmique", pm: 75000 },
+    { id: "jaunelectrique", nom: "Borne jaune électrique", pm: 75000 },
+    { id: "bonbon", nom: "Borne bonbon", pm: 90000 },
+    { id: "noire", nom: "Borne noire néon", pm: 100000 },
+    { id: "synthwave", nom: "Borne synthwave 80s", pm: 120000 },
+    { id: "licorne", nom: "Borne super-licorne", pm: 150000 },
+    { id: "doree", nom: "Borne dorée de luxe", pm: 200000 }
   ];
   const CLE = "carte-borne";
   const actuel = () => { try { return localStorage.getItem(CLE) || ""; } catch (e) { return ""; } };

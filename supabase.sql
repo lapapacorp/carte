@@ -659,13 +659,17 @@ insert into public.carte_pm_articles (rayon, article, prix, exclusif) values
   ('peche-ligne', 'or', 60000, true),
   ('peche-ligne', 'lumineuse', 90000, true),
   ('peche-ligne', 'arcenciel', 120000, true),
-  ('borne', 'bois', 100000, true),
-  ('borne', 'givree', 120000, true),
-  ('borne', 'noire', 150000, true),
-  ('borne', 'bonbon', 150000, true),
-  ('borne', 'synthwave', 200000, true),
-  ('borne', 'licorne', 300000, true),
-  ('borne', 'doree', 500000, true)
+  ('borne', 'bois', 50000, true),
+  ('borne', 'givree', 60000, true),
+  ('borne', 'rougenoir', 75000, true),
+  ('borne', 'vertblanc', 75000, true),
+  ('borne', 'bleucosmique', 75000, true),
+  ('borne', 'jaunelectrique', 75000, true),
+  ('borne', 'bonbon', 90000, true),
+  ('borne', 'noire', 100000, true),
+  ('borne', 'synthwave', 120000, true),
+  ('borne', 'licorne', 150000, true),
+  ('borne', 'doree', 200000, true)
 on conflict (rayon, article) do update set prix = excluded.prix, exclusif = excluded.exclusif;
 
 -- ⚠️ À FAIRE UNE SEULE FOIS, À LA MAIN, dans l'éditeur SQL de Supabase (ne le mets JAMAIS dans le site) :

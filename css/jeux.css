@@ -822,3 +822,39 @@ img.piece { height: 1.15em; width: 1.15em; vertical-align: -0.22em; margin: 0 0.
 .skin-mini .borne-ecran { height: 30px; padding: 0; border-radius: 6px; }
 .skin-mini .borne-ecran::after { inset: 0; border-radius: 6px; }
 .borne-fronton { position: relative; } .borne-version { position: absolute; right: 12px; bottom: 3px; font-size: 0.42em; letter-spacing: 1px; opacity: 0.75; }
+/* skins aux couleurs franches */
+.borne.skin-rougenoir { background: linear-gradient(180deg, #d0202a, #6a0a10); box-shadow: 0 14px 30px rgba(80,0,0,0.5), inset 0 0 0 3px #1a1a1a; }
+.borne.skin-rougenoir .borne-fronton { background: linear-gradient(90deg, #1a1a1a, #2e2e34 50%, #1a1a1a); color: #ff4a4a; text-shadow: 0 2px 0 #000; box-shadow: 0 4px 0 #000; }
+.borne.skin-rougenoir .borne-panneau { background: linear-gradient(180deg, #2a2a30, #111114); }
+.borne.skin-vertblanc { background: linear-gradient(180deg, #5cc85a, #2e8b3a); box-shadow: 0 14px 30px rgba(20,80,20,0.45), inset 0 0 0 3px #ffffff; }
+.borne.skin-vertblanc .borne-fronton { background: linear-gradient(90deg, #ffffff, #f0fff0 50%, #ffffff); color: #2e8b3a; text-shadow: 0 2px 0 #c8f0c8; box-shadow: 0 4px 0 #e8742a; }
+.borne.skin-vertblanc .borne-panneau { background: linear-gradient(180deg, #f4fff4, #cfeccf); }
+.borne.skin-vertblanc .manette-boule { background: radial-gradient(circle at 35% 30%, #ffb070, #e8742a 60%, #9a4a10); }
+.borne.skin-bleucosmique { background: linear-gradient(180deg, #3a7ad8, #12285a); box-shadow: 0 14px 30px rgba(10,30,80,0.55), inset 0 0 0 3px #0a0f1e; }
+.borne.skin-bleucosmique .borne-fronton { background: linear-gradient(90deg, #0a0f1e, #1a2a5a 50%, #0a0f1e); color: #7ac8ff; text-shadow: 0 0 8px #3a8dde; box-shadow: 0 4px 0 #000, 0 0 18px rgba(80,160,255,0.5); }
+.borne.skin-bleucosmique .borne-panneau { background: linear-gradient(180deg, #1a2a5a, #0a0f1e); }
+.borne.skin-jaunelectrique { background: linear-gradient(180deg, #ffe03a, #e8b01a); box-shadow: 0 14px 30px rgba(120,90,0,0.45), inset 0 0 0 3px #1a1a1a; }
+.borne.skin-jaunelectrique .borne-fronton { background: linear-gradient(90deg, #1a1a1a, #2e2e34 50%, #1a1a1a); color: #ffe03a; text-shadow: 0 0 8px #ffe03a; box-shadow: 0 4px 0 #d0302a; }
+.borne.skin-jaunelectrique .borne-panneau { background: linear-gradient(180deg, #fff07a, #e8c02a); }
+.borne.skin-jaunelectrique .boutons-arcade span:first-child { background: #d0302a; }
+
+/* 📱 sur téléphone : on enlève les bords de la borne pour garder un grand écran de jeu */
+@media (max-width: 640px) {
+  .borne { padding: 0 0 8px; margin: 8px -12px; border-radius: 14px 14px 10px 10px; }
+  .borne::before, .borne::after { display: none; }
+  .borne-fronton { margin: 0 0 6px; padding: 8px 6px; font-size: 0.7em; border-radius: 14px 14px 0 0; gap: 8px; }
+  .borne-ecran { padding: 3px; border-radius: 8px; }
+  .borne-ecran::after { inset: 3px; border-radius: 6px; }
+  .borne-ecran .jeu-zone { border-radius: 6px; }
+  .borne-panneau { margin: 8px 0 0; padding: 12px 10px 10px; gap: 6px; }
+  .borne-version { right: 6px; }
+}
+@media (max-width: 640px) {
+  .salle-fond { padding: 6px 0; }
+  .salle { padding: 12px 10px 16px; border-radius: 14px; }
+}
+@media (max-width: 640px) {
+  .boutons-arcade { display: none; }
+  .monnayeur .insert-coin { display: none; }
+  .manette { transform: scale(0.8); }
+}
