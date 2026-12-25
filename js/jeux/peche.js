@@ -73,7 +73,10 @@ JEUX.push({
       { id: "canard", nom: "Petit canard", prix: 350 },
       { id: "plumepaon", nom: "Bouchon plumes de paon", prix: 450 },
       { id: "etoile", nom: "Bouchon étoile de Noël", prix: 600 },
-      { id: "cristal", nom: "Bouchon de cristal", prix: 900 }
+      { id: "cristal", nom: "Bouchon de cristal", prix: 900 },
+      { id: "arcenciel", nom: "Bouchon arc-en-ciel", prix: 0, exclusif: true, pm: 50000 },
+      { id: "diamant", nom: "Bouchon en diamant", prix: 0, exclusif: true, pm: 80000 },
+      { id: "couronne", nom: "Bouchon couronné", prix: 0, exclusif: true, pm: 150000 }
     ];
     // les poissons qui préfèrent la nuit (plus nombreux quand il fait noir)
     const NOCTURNES = ["silure", "anguille", "sandre", "poissonchat", "chategout", "lotte", "congre", "barbeau", "carpe", "brochet"];
@@ -218,7 +221,8 @@ JEUX.push({
       { id: "fibre", nom: "Canne en fibre", e: "🎣", prix: 600, tension: 1.3, moulinet: 1.15 },
       { id: "carbone", nom: "Canne carbone", e: "🎣", prix: 1800, tension: 1.7, moulinet: 1.3 },
       { id: "mer", nom: "Canne de mer", e: "🎣", prix: 5500, tension: 2.3, moulinet: 1.5 },
-      { id: "legende", nom: "Canne légendaire", e: "✨", prix: 15000, tension: 3, moulinet: 1.8 }
+      { id: "legende", nom: "Canne légendaire", e: "✨", prix: 15000, tension: 3, moulinet: 1.8 },
+      { id: "papajoue", nom: "Canne dorée de Papajoue", e: "👑", prix: 0, exclusif: true, pm: 1200000, tension: 3.6, moulinet: 2.1 }
     ];
     // Les fils : solidite = s'ajoute à la canne contre la casse · longueur = réserve de fil avant que le poisson vide la bobine
     // discretion > 1 = fil fin, presque invisible : les poissons mordent plus vite
@@ -329,6 +333,36 @@ JEUX.push({
     const solidite = () => $c().tension + $f().solidite;
     const fmtKg = (kg) => (kg < 1 ? Math.round(kg * 1000) + " g" : String(Math.round(kg * 10) / 10).replace(".", ",") + " kg");
 
+    // 💸 payer en papamoula (1 pièce = 50 papamoula ; les exclusifs n'existent qu'en papamoula)
+    const TAUX_PM = 50;
+    const prixPM = (x) => x.pm || x.prix * TAUX_PM;
+    function boutonPM(rayon, x, succes) {
+      if (!window.Papamoula || !Papamoula.connecte()) return x.exclusif ? M.el("small", "peche-detail", "Connecte-toi avec Twitch pour l'acheter") : M.el("span");
+      const libelle = Papamoula.format(prixPM(x));
+      const b = M.el("button", "bouton-pm peche-pm", libelle); b.type = "button";
+      b.onclick = async (e) => {
+        e.stopPropagation();
+        if (b.dataset.sur !== "1") { b.dataset.sur = "1"; b.textContent = "Confirmer ?"; setTimeout(() => { b.dataset.sur = ""; b.textContent = libelle; }, 3000); return; }
+        b.disabled = true; b.textContent = "…";
+        const r = await Papamoula.acheter(rayon, x.id);
+        if (!r.ok) { M.son("aie"); toastTxt = Papamoula.messageErreur(r); afficherPort(); return; }
+        succes(); M.son("bonus"); toastTxt = x.nom + " payé en papamoula 💸 (il t'en reste " + Papamoula.format(r.solde) + ")"; sauver(); afficherPort();
+        if (M.feter && x.exclusif) M.feter({ grand: prixPM(x) >= 500000 });
+      };
+      return b;
+    }
+    // ce qui a été acheté en papamoula est noté en ligne : on le remet dans la sauvegarde (nouvel appareil, cache vidé…)
+    async function fusionPM() {
+      if (!window.Papamoula || !Papamoula.connecte()) return;
+      const liste = await Papamoula.achats();
+      let change = false;
+      const ajoute = (cle, id) => { save[cle] = save[cle] || []; if (!save[cle].includes(id)) { save[cle].push(id); change = true; } };
+      liste.forEach((a) => {
+        const cle = { "peche-canne": "cannes", "peche-fil": "fils", "peche-hamecon": "hamecons", "peche-equipement": "equipements", "peche-bouchon": "bouchons", "peche-zone": "zones" }[a.rayon];
+        if (cle) ajoute(cle, a.article);
+      });
+      if (change) { sauver(); if (!enJournee) afficherPort(); }
+    }
     function bouton(txt, classe, action, desactive) {
       const b = M.el("button", classe || "bouton-secondaire", txt);
       b.type = "button";
@@ -447,20 +481,24 @@ JEUX.push({
         else ligne.append(bouton(x.prix + " 🪙", "bouton-principal", () => {
           save.pieces -= x.prix; (save.equipements = save.equipements || []).push(x.id);
           toastTxt = x.nom + " acheté ! Une nouvelle sortie t'attend en bas du port 🎉"; M.son("bonus"); sauver(); afficherPort();
-        }, save.pieces < x.prix));
+        }, save.pieces < x.prix), boutonPM("peche-equipement", x, () => { (save.equipements = save.equipements || []).push(x.id); }));
         contenu.append(ligne);
       });
       contenu.append(M.el("div", "peche-carnet-zone", "🎈 Bouchons : pour pêcher avec style"));
       BOUCHONS.forEach((x) => {
         const ligne = M.el("div", "peche-ligne");
-        ligne.append(icone("img/peche/bouchons/" + x.id + ".webp", "🎈"), M.el("span", "peche-nom", x.nom), M.el("small", "peche-detail", x.prix ? "Change l'allure de ton bouchon (aucun effet sur les poissons)" : "Le bouchon de tous les débuts"));
-        const possede = !x.prix || (save.bouchons || []).includes(x.id), actuel = (save.bouchon || "classique") === x.id;
+        ligne.append(icone("img/peche/bouchons/" + x.id + ".webp", "🎈"), M.el("span", "peche-nom", x.nom), M.el("small", "peche-detail", x.exclusif ? "✨ Exclusif papamoula · aucun effet sur les poissons" : x.prix ? "Change l'allure de ton bouchon (aucun effet sur les poissons)" : "Le bouchon de tous les débuts"));
+        const possede = (!x.prix && !x.exclusif) || (save.bouchons || []).includes(x.id), actuel = (save.bouchon || "classique") === x.id;
         if (actuel) ligne.append(bouton("✔ Sur ta ligne", "bouton-secondaire", () => {}, true));
         else if (possede) ligne.append(bouton("Le mettre", "bouton-secondaire", () => { save.bouchon = x.id; M.son("clic"); sauver(); afficherPort(); }));
-        else ligne.append(bouton(x.prix + " 🪙", "bouton-principal", () => {
-          save.pieces -= x.prix; (save.bouchons = save.bouchons || []).push(x.id); save.bouchon = x.id;
-          toastTxt = x.nom + " accroché à ta ligne 🎈"; M.son("bonus"); sauver(); afficherPort();
-        }, save.pieces < x.prix));
+        else {
+          if (!x.exclusif) ligne.append(bouton(x.prix + " 🪙", "bouton-principal", () => {
+            save.pieces -= x.prix; (save.bouchons = save.bouchons || []).push(x.id); save.bouchon = x.id;
+            toastTxt = x.nom + " accroché à ta ligne 🎈"; M.son("bonus"); sauver(); afficherPort();
+          }, save.pieces < x.prix));
+          ligne.append(boutonPM("peche-bouchon", x, () => { (save.bouchons = save.bouchons || []).push(x.id); save.bouchon = x.id; }));
+        }
+        if (x.exclusif) ligne.classList.add("peche-exclusif");
         contenu.append(ligne);
       });
       EMPLACEMENTS.forEach((E) => {
@@ -477,11 +515,14 @@ JEUX.push({
           } else if (E.possede(x.id)) {
             ligne.append(bouton("✔ Dans ta sacoche", "bouton-secondaire", () => {}, true));
           } else {
-            ligne.append(bouton(x.prix + " 🪙", "bouton-principal", () => {
-              save.pieces -= x.prix; save[E.type === "canne" ? "cannes" : E.type === "fil" ? "fils" : "hamecons"].push(x.id);
+            const cle = E.type === "canne" ? "cannes" : E.type === "fil" ? "fils" : "hamecons";
+            if (!x.exclusif) ligne.append(bouton(x.prix + " 🪙", "bouton-principal", () => {
+              save.pieces -= x.prix; save[cle].push(x.id);
               toastTxt = x.nom + " rangé dans ta sacoche 🎒 (va l'équiper !)"; M.son("bonus"); sauver(); afficherPort();
             }, save.pieces < x.prix));
+            if (x.prix || x.exclusif) ligne.append(boutonPM("peche-" + E.type, x, () => { if (!save[cle].includes(x.id)) save[cle].push(x.id); }));
           }
+          if (x.exclusif) ligne.classList.add("peche-exclusif");
           contenu.append(ligne);
         });
       });
@@ -506,6 +547,12 @@ JEUX.push({
       port.innerHTML = "";
       const tete = M.el("div", "peche-tete");
       tete.append(M.el("strong", null, "⚓ Le port de Papapêche"), M.el("span", "peche-pieces", "🪙 " + save.pieces));
+      // le solde de papamoula (lu chez StreamElements, via Supabase)
+      if (window.Papamoula && Papamoula.connecte()) {
+        const pm = M.el("span", "peche-pieces bouton-pm-solde", Papamoula.dernierSolde === null ? "…" : Papamoula.format(Papamoula.dernierSolde));
+        tete.append(pm);
+        if (!afficherPort.lu) { afficherPort.lu = true; Papamoula.solde().then((n) => { pm.textContent = n === null ? "?" : Papamoula.format(n); }); }
+      }
       const onglets = M.el("div", "peche-onglets");
       [["zones", "🗺️ Zones"], ["sacoche", "🎒 Sacoche"], ["boutique", "🛒 Boutique"], ["carnet", "📖 Carnet"]].forEach(([id, txt]) => {
         onglets.append(bouton(txt, "peche-onglet" + (onglet === id ? " actif" : ""), () => { onglet = id; afficherPort(); }));
@@ -517,7 +564,7 @@ JEUX.push({
         const ligne = M.el("div", "peche-ligne" + (save.zone === z.id ? " choisi" : ""));
         ligne.append(M.el("span", "peche-ico", z.e), M.el("span", "peche-nom", z.nom));
         if (a) ligne.append(bouton(save.zone === z.id ? "✔ Choisie" : "Choisir", "bouton-secondaire", () => { save.zone = z.id; sauver(); afficherPort(); }, save.zone === z.id));
-        else ligne.append(bouton("🔒 " + z.prix + " 🪙", "bouton-principal", () => { save.pieces -= z.prix; save.zones.push(z.id); save.zone = z.id; M.son("bonus"); sauver(); afficherPort(); }, save.pieces < z.prix));
+        else ligne.append(bouton("🔒 " + z.prix + " 🪙", "bouton-principal", () => { save.pieces -= z.prix; save.zones.push(z.id); save.zone = z.id; M.son("bonus"); sauver(); afficherPort(); }, save.pieces < z.prix), boutonPM("peche-zone", z, () => { if (!save.zones.includes(z.id)) save.zones.push(z.id); save.zone = z.id; }));
         contenu.append(ligne);
       });
       if (onglet === "sacoche") afficherSacoche(contenu);
@@ -858,7 +905,7 @@ JEUX.push({
       const id = save.bouchon || "classique", im = M.image("img/peche/bouchons/" + id + ".webp");
       const t = 46 * kb;
       // les bouchons ronds (canard, citrouille…) flottent plus haut que les bouchons à quille
-      enfonce = Math.max(0.05, enfonce - (0.3 - ({ canard: 0.16, citrouille: 0.2, champignon: 0.1, etoile: 0.22 }[id] ?? 0.3)));
+      enfonce = Math.max(0.05, enfonce - (0.3 - ({ canard: 0.16, citrouille: 0.2, champignon: 0.1, etoile: 0.22, diamant: 0.25, arcenciel: 0.2, couronne: 0.22 }[id] ?? 0.3)));
       if (!im.complete || !im.naturalWidth) {     // secours : le vieux bouchon rouge et blanc
         if (enfonce < 0.6) M.rond(ctx, bx, by, 6 * kb, "#e74c3c");
         M.rond(ctx, bx, by - 5 * kb, 4 * kb, C.blanc);
@@ -1211,7 +1258,7 @@ JEUX.push({
     }
 
     afficherPort();
-    chargerEnLigne();
+    chargerEnLigne().then(fusionPM);
     return p.arreter;
   }
 });

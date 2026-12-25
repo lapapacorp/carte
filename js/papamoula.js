@@ -1,0 +1,51 @@
+// 💸 PAPAMOULA : la monnaie du bot StreamElements de Papajoue (60 par heure de live regardée)
+// Tout passe par Supabase : le jeton secret StreamElements n'est JAMAIS dans le site.
+//   Papamoula.solde()                → nombre de papamoula (ou null si pas connecté / pas configuré)
+//   Papamoula.acheter(rayon, id)     → { ok, solde, erreur }
+//   Papamoula.achats()               → [{ rayon, article }] déjà achetés en papamoula
+//   Papamoula.possede(rayon, id)     → true / false (d'après la dernière lecture)
+//   Papamoula.format(n)              → « 1 250 000 »
+window.Papamoula = (function () {
+  let cache = [], soldeConnu = null, lu = false;
+  const sb = () => window.CarteSession && window.CarteSession.sb;
+  const connecte = () => !!(window.CarteSession && window.CarteSession.utilisateur && window.CarteSession.utilisateur());
+
+  async function solde() {
+    if (!sb() || !connecte()) return null;
+    try {
+      const { data, error } = await sb().rpc("carte_papamoula_solde");
+      if (error || !data || !data.ok) return null;
+      soldeConnu = data.solde;
+      return data.solde;
+    } catch (e) { return null; }
+  }
+  async function achats() {
+    if (!sb() || !connecte()) return [];
+    try {
+      const { data, error } = await sb().from("carte_pm_achats").select("rayon, article");
+      if (!error && data) { cache = data; lu = true; }
+    } catch (e) { /* hors ligne */ }
+    return cache;
+  }
+  async function acheter(rayon, article) {
+    if (!sb() || !connecte()) return { ok: false, erreur: "pas_connecte" };
+    try {
+      const { data, error } = await sb().rpc("carte_papamoula_acheter", { p_rayon: rayon, p_article: article });
+      if (error) return { ok: false, erreur: "reseau" };
+      if (data && data.ok) { cache.push({ rayon, article }); soldeConnu = data.solde; }
+      return data || { ok: false, erreur: "reseau" };
+    } catch (e) { return { ok: false, erreur: "reseau" }; }
+  }
+  const possede = (rayon, article) => cache.some((a) => a.rayon === rayon && a.article === article);
+  const format = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  // un message clair pour chaque refus
+  function messageErreur(r) {
+    const e = (r && r.erreur) || "";
+    if (e === "pas_assez") return "Pas assez de papamoula : il t'en faut " + format(r.prix) + " (tu en as " + format(r.solde) + ").";
+    if (e === "pas_connecte") return "Connecte-toi avec Twitch pour utiliser tes papamoula.";
+    if (e === "deja_achete") return "Tu as déjà cet article !";
+    if (e.startsWith("streamelements") || e.startsWith("retrait")) return "StreamElements ne répond pas, réessaie dans un moment.";
+    return "Oups, l'achat n'a pas marché. Réessaie !";
+  }
+  return { solde, achats, acheter, possede, format, messageErreur, connecte, get dernierSolde() { return soldeConnu; }, get lu() { return lu; } };
+})();
