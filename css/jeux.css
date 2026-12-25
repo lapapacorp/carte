@@ -763,15 +763,3 @@ img.piece { height: 1.15em; width: 1.15em; vertical-align: -0.22em; margin: 0 0.
 .ava-rayon { border: 1px solid rgba(255,217,102,0.35); background: rgba(20,32,54,0.75); color: #e8eef8; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 0.85em; cursor: pointer; }
 .ava-rayon small { opacity: 0.65; margin-left: 2px; }
 .ava-rayon.actif { background: #ffd966; color: #1a2440; border-color: #ffd966; font-weight: 700; }
-
-/* 💸 papamoula */
-.bouton-pm { border: none; border-radius: 999px; padding: 6px 12px; font: inherit; font-weight: 800; cursor: pointer; color: #fff; background: linear-gradient(135deg, #a64bd8, #e85aa8); box-shadow: 0 2px 0 #6a2a8a; }
-.bouton-pm:disabled { opacity: 0.6; cursor: default; }
-.ava-prix { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
-.ava-bourse-pm { color: #f0a8e8; }
-.ava-article.ava-exclusif { border: 1px solid #e85aa8; background: linear-gradient(160deg, rgba(90,30,110,0.85), rgba(20,32,54,0.85)); box-shadow: 0 0 12px rgba(232,90,168,0.35); }
-.ava-badge-pm { font-size: 0.68em; font-weight: 800; color: #ffd0f0; letter-spacing: 0.02em; }
-.peche-pm { margin-left: 4px; }
-.peche-ligne.peche-exclusif { background: linear-gradient(90deg, rgba(110,40,130,0.55), rgba(0,0,0,0)); border-left: 3px solid #e85aa8; }
-.bouton-pm::after, .ava-bourse-pm:not(:empty)::after { content: ""; display: inline-block; width: 1.15em; height: 1.15em; margin-left: 4px; vertical-align: -0.2em; background: url("../img/papamoula.png") center / contain no-repeat; }
-.bouton-pm-solde { color: #f0a8e8; margin-left: 10px; } .bouton-pm-solde::after { content: ""; display: inline-block; width: 1.1em; height: 1.1em; margin-left: 4px; vertical-align: -0.2em; background: url("../img/papamoula.png") center / contain no-repeat; }

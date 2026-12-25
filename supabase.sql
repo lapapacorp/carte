@@ -16,7 +16,7 @@ create table if not exists public.carte_jeux (
 insert into public.carte_jeux (id, nom, sens, score_min, score_max) values
   ('runner',        'Runner des neiges',         'desc', 0,   100000),
   ('esquive',       'Esquive les boules',        'desc', 0,   3600),
-  ('traineau',      'Traîneau volant',           'desc', 0,   2000),
+  ('traineau',      'Renne volant',              'desc', 0,   2000),
   ('reflexe',       'Réflexe étoilé',            'asc',  120, 3000),
   ('cadeaux',       'Attrape-cadeaux',           'desc', 0,   20000),
   ('lutins',        'Tape-lutins',               'desc', 0,   2000),
@@ -27,7 +27,26 @@ insert into public.carte_jeux (id, nom, sens, score_min, score_max) values
   ('memory_moyen',  'Memory des fêtes – Moyen',  'asc',  8,   3600),
   ('memory_expert', 'Memory des fêtes – Expert', 'asc',  15,  3600),
   ('darwin',        'Darwin et les saucisses',   'desc', 0,   200000),
-  ('invaders',      'L''invasion des emotes',    'desc', 0,   500000)
+  ('invaders',      'L''invasion des emotes',    'desc', 0,   500000),
+  -- v2 (nouvelles règles, scores remis à zéro ; les anciens restent en souvenir)
+  ('runner2',       'Runner des neiges (v2)',    'desc', 0,   100000),
+  ('lutins2',       'Tape-lutins (v2)',          'desc', 0,   3000),
+  ('casse2',        'Casse-boules (v2)',         'desc', 0,   1000000),
+  ('casse3',        'Casse-boules (v3)',         'desc', 0,   3000000),
+  -- nouveaux jeux
+  ('emote',         'L''emote commune',          'asc',  10,  3600),
+  ('confettis',     'Pluie de confettis',        'desc', 0,   50000),
+  ('peche',         'Papapêche (plus grosse prise, kg)', 'desc', 0, 400),
+  ('sudoku',        'Papa-doku (niveau atteint)', 'desc', 0,  1000),
+  ('chacun6',       'Chacun chez soi – Petit',   'asc',  2,   3600),
+  ('chacun7',       'Chacun chez soi – Moyen',   'asc',  3,   3600),
+  ('chacun8',       'Chacun chez soi – Difficile', 'asc', 4,  3600),
+  ('chacun9',       'Chacun chez soi – Géant',   'asc',  5,   3600),
+  ('aventure',      'Chacun chez soi – Aventure (niveau × 1000 + étoiles)', 'desc', 0, 200600),
+  ('demineur_facile',    'Démineur – Facile',    'asc',  2,   3600),
+  ('demineur_moyen',     'Démineur – Moyen',     'asc',  4,   3600),
+  ('demineur_difficile', 'Démineur – Difficile', 'asc',  8,   3600),
+  ('demineur_expert',    'Démineur – Expert',    'asc',  12,  3600)
 on conflict (id) do update
   set nom = excluded.nom, sens = excluded.sens,
       score_min = excluded.score_min, score_max = excluded.score_max;
@@ -125,3 +144,236 @@ grant execute on function public.carte_enregistrer_score(text, numeric) to authe
 
 -- 🧹 Pour supprimer un score louche (à lancer à la main) :
 -- delete from public.carte_records where pseudo = 'PseudoDuTricheur' and jeu = 'runner';
+
+-- =====================================================================
+-- 🎣 PAPAPÊCHE : la sauvegarde de chaque joueur (pièces, matériel, carnet)
+-- =====================================================================
+create table if not exists public.carte_peche (
+  user_id  uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  donnees  jsonb not null,
+  maj      timestamptz not null default now(),
+  -- garde-fou anti-triche grossière : pas plus de 10 millions de pièces
+  constraint carte_peche_pieces_ok check (coalesce((donnees->>'pieces')::numeric, 0) between 0 and 10000000)
+);
+alter table public.carte_peche enable row level security;
+drop policy if exists "carte_peche lire la sienne"   on public.carte_peche;
+drop policy if exists "carte_peche creer la sienne"  on public.carte_peche;
+drop policy if exists "carte_peche modifier la sienne" on public.carte_peche;
+create policy "carte_peche lire la sienne"     on public.carte_peche for select using (auth.uid() = user_id);
+create policy "carte_peche creer la sienne"    on public.carte_peche for insert with check (auth.uid() = user_id);
+create policy "carte_peche modifier la sienne" on public.carte_peche for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- =====================================================================
+-- 🔒 Les testeurs : qui peut jouer aux jeux en version test (Papapêche…)
+-- Ajoute un pseudo Twitch (en minuscules ou pas, peu importe) dans la table
+-- « carte_testeurs » via le Table Editor de Supabase : la personne entre
+-- directement dès qu'elle est connectée avec Twitch.
+-- La liste reste privée : personne ne peut la lire depuis le site,
+-- on peut seulement demander « est-ce que MOI je suis testeur ? ».
+-- =====================================================================
+create table if not exists public.carte_testeurs (
+  pseudo text primary key,
+  note   text,
+  ajoute timestamptz not null default now()
+);
+alter table public.carte_testeurs enable row level security;
+-- (aucune règle de lecture : la table n'est pas lisible depuis le site)
+
+-- (la fonction carte_est_testeur est définie plus bas, avec les VIP)
+
+insert into public.carte_testeurs (pseudo, note) values ('papajoue', 'le patron') on conflict do nothing;
+
+-- =====================================================================
+-- ⭐ SUBS & 💎 VIP de la chaîne Papajoue
+-- Juste après la connexion Twitch, le site envoie le « jeton » prêté par Twitch
+-- à la fonction carte_verifier_statut. Supabase le montre à Twitch (extension http)
+-- pour vérifier : 1) que c'est bien la bonne personne, 2) si elle est abonnée.
+-- Quand c'est le streamer qui se connecte (bouton « mettre à jour les VIP »),
+-- la fonction récupère aussi la liste de ses VIP.
+-- Le jeton n'est JAMAIS enregistré.
+-- =====================================================================
+create extension if not exists http with schema extensions;
+
+create table if not exists public.carte_statuts (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  twitch_id  text,
+  pseudo     text,
+  sub        boolean not null default false,
+  sub_niveau text,
+  maj        timestamptz not null default now()
+);
+alter table public.carte_statuts enable row level security;
+drop policy if exists "carte_statuts lire le sien" on public.carte_statuts;
+create policy "carte_statuts lire le sien" on public.carte_statuts for select using (auth.uid() = user_id);
+
+create table if not exists public.carte_vips (
+  twitch_id text primary key,
+  pseudo    text,
+  maj       timestamptz not null default now()
+);
+alter table public.carte_vips enable row level security;
+-- (aucune règle de lecture : la liste des VIP reste privée)
+
+-- petit outil : un appel GET à l'API Twitch (réservé aux fonctions ci-dessous)
+create or replace function public.carte_twitch_get(p_url text, p_token text, p_client text)
+returns extensions.http_response
+language sql
+security definer
+set search_path = public, extensions
+as $$
+  select extensions.http((
+    'GET', p_url,
+    array[extensions.http_header('Authorization', 'Bearer ' || p_token), extensions.http_header('Client-Id', p_client)],
+    null, null
+  )::extensions.http_request);
+$$;
+revoke all on function public.carte_twitch_get(text, text, text) from public, anon, authenticated;
+
+create or replace function public.carte_verifier_statut(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid     uuid := auth.uid();
+  v_twitch  text;
+  r         extensions.http_response;
+  v         jsonb;
+  d         jsonb;
+  v_client  text;
+  v_login   text;
+  v_user    text;
+  v_scopes  jsonb;
+  v_chaine  text;
+  v_sub     boolean := false;
+  v_niveau  text;
+  v_vip     boolean;
+  v_nb      int := 0;
+  v_curseur text;
+  v_ok      boolean := true;
+begin
+  if v_uid is null or p_token is null or length(p_token) < 10 then
+    return jsonb_build_object('ok', false, 'raison', 'pas connecté');
+  end if;
+  select coalesce(raw_user_meta_data->>'provider_id', raw_user_meta_data->>'sub') into v_twitch
+  from auth.users where id = v_uid;
+
+  -- 1) le jeton est-il valable, et appartient-il bien à la personne connectée ?
+  r := extensions.http(('GET', 'https://id.twitch.tv/oauth2/validate',
+        array[extensions.http_header('Authorization', 'OAuth ' || p_token)], null, null)::extensions.http_request);
+  if r.status <> 200 then return jsonb_build_object('ok', false, 'raison', 'jeton refusé'); end if;
+  v := r.content::jsonb;
+  v_client := v->>'client_id';
+  v_login  := lower(v->>'login');
+  v_user   := v->>'user_id';
+  v_scopes := coalesce(v->'scopes', '[]'::jsonb);
+  if v_user is distinct from v_twitch then return jsonb_build_object('ok', false, 'raison', 'mauvais compte'); end if;
+
+  -- 2) l'identifiant Twitch de la chaîne Papajoue
+  if v_login = 'papajoue' then
+    v_chaine := v_user;
+  else
+    r := public.carte_twitch_get('https://api.twitch.tv/helix/users?login=papajoue', p_token, v_client);
+    if r.status = 200 then v_chaine := (r.content::jsonb)->'data'->0->>'id'; end if;
+  end if;
+
+  -- 3) abonné ? (200 = oui, 404 = non)
+  if v_scopes ? 'user:read:subscriptions' and v_chaine is not null and v_user <> v_chaine then
+    r := public.carte_twitch_get('https://api.twitch.tv/helix/subscriptions/user?broadcaster_id=' || v_chaine || '&user_id=' || v_user, p_token, v_client);
+    if r.status = 200 then
+      v_sub := true;
+      v_niveau := (r.content::jsonb)->'data'->0->>'tier';
+    end if;
+  end if;
+  insert into public.carte_statuts (user_id, twitch_id, pseudo, sub, sub_niveau, maj)
+  values (v_uid, v_user, v_login, v_sub, v_niveau, now())
+  on conflict (user_id) do update set twitch_id = excluded.twitch_id, pseudo = excluded.pseudo,
+    sub = excluded.sub, sub_niveau = excluded.sub_niveau, maj = now();
+
+  -- 4) le streamer : on remet à jour la liste de ses VIP (seulement si tout s'est bien passé)
+  if v_login = 'papajoue' and v_scopes ? 'channel:read:vips' then
+    loop
+      r := public.carte_twitch_get('https://api.twitch.tv/helix/channels/vips?first=100&broadcaster_id=' || v_user
+            || coalesce('&after=' || v_curseur, ''), p_token, v_client);
+      if r.status <> 200 then v_ok := false; exit; end if;
+      d := r.content::jsonb;
+      insert into public.carte_vips (twitch_id, pseudo, maj)
+      select e->>'user_id', e->>'user_login', now() from jsonb_array_elements(d->'data') e
+      on conflict (twitch_id) do update set pseudo = excluded.pseudo, maj = now();
+      v_nb := v_nb + jsonb_array_length(d->'data');
+      v_curseur := nullif(d->'pagination'->>'cursor', '');
+      exit when v_curseur is null;
+    end loop;
+    -- ceux qui ne sont plus VIP sortent de la liste
+    if v_ok then delete from public.carte_vips where maj < now(); end if;
+  end if;
+
+  select exists (select 1 from public.carte_vips where twitch_id = v_user) into v_vip;
+  return jsonb_build_object('ok', true, 'sub', v_sub, 'niveau', v_niveau, 'vip', v_vip,
+    'streamer', v_login = 'papajoue', 'vips', case when v_login = 'papajoue' then v_nb end);
+end;
+$$;
+revoke all on function public.carte_verifier_statut(text) from public, anon;
+grant execute on function public.carte_verifier_statut(text) to authenticated;
+
+-- le statut connu (sans repasser par Twitch), pour les visites suivantes
+create or replace function public.carte_mon_statut()
+returns jsonb
+language sql
+security definer
+set search_path = public
+as $$
+  select jsonb_build_object(
+    'sub', coalesce((select s.sub from public.carte_statuts s where s.user_id = auth.uid()), false),
+    'vip', exists (select 1 from public.carte_vips v join auth.users u on u.id = auth.uid()
+                   where v.twitch_id = coalesce(u.raw_user_meta_data->>'provider_id', u.raw_user_meta_data->>'sub')),
+    'streamer', exists (select 1 from auth.users u where u.id = auth.uid()
+                   and lower(coalesce(u.raw_user_meta_data->>'nickname', u.raw_user_meta_data->>'name', '')) = 'papajoue')
+  );
+$$;
+revoke all on function public.carte_mon_statut() from public, anon;
+grant execute on function public.carte_mon_statut() to authenticated;
+
+-- 🔒 les testeurs = la liste manuelle + tous les VIP + le streamer
+create or replace function public.carte_est_testeur()
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from auth.users u
+    where u.id = auth.uid() and (
+      exists (select 1 from public.carte_testeurs t where lower(t.pseudo) in (
+        lower(coalesce(u.raw_user_meta_data->>'nickname', '')),
+        lower(coalesce(u.raw_user_meta_data->>'name', '')),
+        lower(coalesce(u.raw_user_meta_data->>'preferred_username', '')),
+        lower(coalesce(u.raw_user_meta_data->>'full_name', '')),
+        lower(coalesce(u.raw_user_meta_data->>'slug', ''))))
+      or exists (select 1 from public.carte_vips v
+        where v.twitch_id = coalesce(u.raw_user_meta_data->>'provider_id', u.raw_user_meta_data->>'sub'))
+    )
+  );
+$$;
+revoke all on function public.carte_est_testeur() from public;
+grant execute on function public.carte_est_testeur() to authenticated;
+
+-- =====================================================================
+-- 🧑‍🎨 LES AVATARS : public en lecture (pour afficher les têtes dans les classements),
+-- chacun ne modifie que le sien.
+-- =====================================================================
+create table if not exists public.carte_avatars (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  pseudo  text,
+  avatar  jsonb not null,
+  maj     timestamptz not null default now(),
+  constraint carte_avatars_taille check (length(avatar::text) < 2000)
+);
+alter table public.carte_avatars enable row level security;
+drop policy if exists "carte_avatars lecture publique" on public.carte_avatars;
+drop policy if exists "carte_avatars creer le sien"    on public.carte_avatars;
+drop policy if exists "carte_avatars modifier le sien" on public.carte_avatars;
+create policy "carte_avatars lecture publique" on public.carte_avatars for select using (true);
+create policy "carte_avatars creer le sien"    on public.carte_avatars for insert with check (auth.uid() = user_id);
+create policy "carte_avatars modifier le sien" on public.carte_avatars for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
