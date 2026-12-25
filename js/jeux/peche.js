@@ -551,7 +551,7 @@ JEUX.push({
       if (window.Papamoula && Papamoula.connecte()) {
         const pm = M.el("span", "peche-pieces bouton-pm-solde", Papamoula.dernierSolde === null ? "…" : Papamoula.format(Papamoula.dernierSolde));
         tete.append(pm);
-        if (!afficherPort.lu) { afficherPort.lu = true; Papamoula.solde().then((n) => { pm.textContent = n === null ? "?" : Papamoula.format(n); }); }
+        if (!afficherPort.lu) { afficherPort.lu = true; Papamoula.solde().then((n) => { pm.textContent = n === null ? "?" : Papamoula.format(n); if (n === null) pm.title = Papamoula.raison(); }); }
       }
       const onglets = M.el("div", "peche-onglets");
       [["zones", "🗺️ Zones"], ["sacoche", "🎒 Sacoche"], ["boutique", "🛒 Boutique"], ["carnet", "📖 Carnet"]].forEach(([id, txt]) => {

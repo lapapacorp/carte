@@ -431,7 +431,7 @@ begin
   if v_jwt is null then raise exception 'jeton StreamElements absent'; end if;
   return extensions.http((
     p_methode, 'https://api.streamelements.com/kappa/v2/' || p_chemin,
-    array[extensions.http_header('Authorization', 'Bearer ' || v_jwt), extensions.http_header('Accept', 'application/json')],
+    array[extensions.http_header('Authorization', 'Bearer ' || trim(v_jwt)), extensions.http_header('Accept', 'application/json'), extensions.http_header('User-Agent', 'PapArcade/1.0 (carte Papajoue)')],
     null, null
   )::extensions.http_request);
 end $$;
@@ -462,7 +462,7 @@ declare v_login text := public.carte_pm_login(); v_canal text; r extensions.http
 begin
   if auth.uid() is null or v_login is null then return jsonb_build_object('ok', false, 'erreur', 'pas_connecte'); end if;
   select valeur into v_canal from public.carte_secrets where cle = 'streamelements_canal';
-  r := public.carte_se('GET', 'points/' || v_canal || '/' || v_login);
+  r := public.carte_se('GET', 'points/' || trim(v_canal) || '/' || v_login);
   if r.status = 404 then return jsonb_build_object('ok', true, 'solde', 0, 'login', v_login); end if;
   if r.status <> 200 then return jsonb_build_object('ok', false, 'erreur', 'streamelements_' || r.status); end if;
   return jsonb_build_object('ok', true, 'solde', coalesce((r.content::jsonb->>'points')::bigint, 0), 'login', v_login);
@@ -489,11 +489,11 @@ begin
     return jsonb_build_object('ok', false, 'erreur', 'deja_achete');
   end if;
   select valeur into v_canal from public.carte_secrets where cle = 'streamelements_canal';
-  r := public.carte_se('GET', 'points/' || v_canal || '/' || v_login);
+  r := public.carte_se('GET', 'points/' || trim(v_canal) || '/' || v_login);
   if r.status <> 200 then return jsonb_build_object('ok', false, 'erreur', 'streamelements_' || r.status); end if;
   v_solde := coalesce((r.content::jsonb->>'points')::bigint, 0);
   if v_solde < v_prix then return jsonb_build_object('ok', false, 'erreur', 'pas_assez', 'solde', v_solde, 'prix', v_prix); end if;
-  r := public.carte_se('PUT', 'points/' || v_canal || '/' || v_login || '/' || (-v_prix)::text);
+  r := public.carte_se('PUT', 'points/' || trim(v_canal) || '/' || v_login || '/' || (-v_prix)::text);
   if r.status <> 200 then return jsonb_build_object('ok', false, 'erreur', 'retrait_refuse_' || r.status); end if;
   insert into public.carte_pm_achats (user_id, login, rayon, article, prix) values (v_uid, v_login, p_rayon, p_article, v_prix);
   return jsonb_build_object('ok', true, 'solde', v_solde - v_prix, 'prix', v_prix);

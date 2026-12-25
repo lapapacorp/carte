@@ -6,7 +6,7 @@
 //   Papamoula.possede(rayon, id)     → true / false (d'après la dernière lecture)
 //   Papamoula.format(n)              → « 1 250 000 »
 window.Papamoula = (function () {
-  let cache = [], soldeConnu = null, lu = false;
+  let cache = [], soldeConnu = null, lu = false, derniereErreur = "";
   const sb = () => window.CarteSession && window.CarteSession.sb;
   const connecte = () => !!(window.CarteSession && window.CarteSession.utilisateur && window.CarteSession.utilisateur());
 
@@ -14,7 +14,9 @@ window.Papamoula = (function () {
     if (!sb() || !connecte()) return null;
     try {
       const { data, error } = await sb().rpc("carte_papamoula_solde");
-      if (error || !data || !data.ok) return null;
+      if (error) { derniereErreur = error.message || "erreur"; console.warn("papamoula", error); return null; }
+      if (!data || !data.ok) { derniereErreur = (data && data.erreur) || "inconnue"; return null; }
+      derniereErreur = "";
       soldeConnu = data.solde;
       return data.solde;
     } catch (e) { return null; }
@@ -47,5 +49,16 @@ window.Papamoula = (function () {
     if (e.startsWith("streamelements") || e.startsWith("retrait")) return "StreamElements ne répond pas, réessaie dans un moment.";
     return "Oups, l'achat n'a pas marché. Réessaie !";
   }
-  return { solde, achats, acheter, possede, format, messageErreur, connecte, get dernierSolde() { return soldeConnu; }, get lu() { return lu; } };
+  // pourquoi le solde n'a pas pu être lu (pour l'afficher)
+  function raison() {
+    const e = derniereErreur;
+    if (!e) return "";
+    if (/streamelements_401|streamelements_403/.test(e)) return "StreamElements refuse le jeton (JWT)";
+    if (/streamelements_404/.test(e)) return "ID de compte StreamElements introuvable";
+    if (/jeton StreamElements absent/.test(e)) return "jeton StreamElements pas encore enregistré";
+    if (/does not exist|introuvable|function/.test(e)) return "le SQL n'est pas à jour dans Supabase";
+    if (e === "pas_connecte") return "connecte-toi avec Twitch";
+    return e;
+  }
+  return { solde, achats, acheter, raison, possede, format, messageErreur, connecte, get dernierSolde() { return soldeConnu; }, get lu() { return lu; } };
 })();

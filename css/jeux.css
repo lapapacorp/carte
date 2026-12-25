@@ -775,3 +775,4 @@ img.piece { height: 1.15em; width: 1.15em; vertical-align: -0.22em; margin: 0 0.
 .peche-ligne.peche-exclusif { background: linear-gradient(90deg, rgba(110,40,130,0.55), rgba(0,0,0,0)); border-left: 3px solid #e85aa8; }
 .bouton-pm::after, .ava-bourse-pm:not(:empty)::after { content: ""; display: inline-block; width: 1.15em; height: 1.15em; margin-left: 4px; vertical-align: -0.2em; background: url("../img/papamoula.png") center / contain no-repeat; }
 .bouton-pm-solde { color: #f0a8e8; margin-left: 10px; } .bouton-pm-solde::after { content: ""; display: inline-block; width: 1.1em; height: 1.1em; margin-left: 4px; vertical-align: -0.2em; background: url("../img/papamoula.png") center / contain no-repeat; }
+.ava-bourse-pm.ava-pm-erreur { color: #ff9a9a; font-size: 0.8em; } .ava-bourse-pm.ava-pm-erreur::after { display: none; }

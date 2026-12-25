@@ -170,7 +170,11 @@ window.EditeurAvatar = function (zone) {
     }
   }
   function majBourse(n) { bourse.textContent = "Tes pièces : " + n + " 🪙"; }
-  function majPM(n) { soldePM = n; boursePM.textContent = n === null ? "" : "Tes papamoula : " + Papamoula.format(n); }
+  function majPM(n) {
+    soldePM = n;
+    boursePM.classList.toggle("ava-pm-erreur", n === null);
+    boursePM.textContent = n === null ? "Papamoula : solde illisible" + (Papamoula.raison() ? " (" + Papamoula.raison() + ")" : "") : "Tes papamoula : " + Papamoula.format(n);
+  }
 
   (async () => {
     if (!A.existe()) { const enLigne = await A.recupererEnLigne(); if (enLigne) cfg = enLigne; else A.enregistrer(cfg); }
@@ -180,6 +184,7 @@ window.EditeurAvatar = function (zone) {
       majBourse(d.pieces || 0);
     }
     if (window.Papamoula && Papamoula.connecte()) { await Papamoula.achats(); majPM(await Papamoula.solde()); }
+    else if (window.Papamoula) boursePM.textContent = "Connecte-toi avec Twitch pour voir tes papamoula";
     afficher();
   })();
   afficher();
