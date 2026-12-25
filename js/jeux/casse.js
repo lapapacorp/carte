@@ -14,7 +14,7 @@ JEUX.push({
     const ctrl = M.controleHorizontal(p, cv, W / 2, 760);
     const RAQ = { h: 12, y: H - 26 }, LARGEUR_BASE = 84;
     let largeur = LARGEUR_BASE, tempsTaille = 0;
-    let score = 0, vies = 3, niveau = 1, boules = [], balles = [], bonus = [], tirs = [], eclats = [], attente = 0.8, annonce = 1.5;
+    let score = 0, vies = 3, niveau = 1, boules = [], balles = [], bonus = [], tirs = [], eclats = [], attente = 2.4, annonce = 1.5, go = 0, dernierChiffre = 4;
     // Les effets en cours (en secondes) + l'aimant (nombre de rattrapages) + le filet
     const E = { laser: 0, metal: 0, feu: 0, ralenti: 0, turbo: 0, inverse: 0, etoile: 0 };
     let aimant = 0, filet = false, recharge = 0, darwin = null, message = null;
@@ -69,12 +69,12 @@ JEUX.push({
     const largeurActuelle = () => E.etoile > 0 ? W * 0.82 : largeur;
     const facteurVitesse = () => (E.ralenti > 0 ? 0.6 : 1) * (E.turbo > 0 ? 1.45 : 1);
     function vitesseBalle() { return 300 + (niveau - 1) * 35; }
-    function balleSurRaquette() { balles = [{ x: ctrl.x, y: RAQ.y - 10, vx: 0, vy: 0, r: 7, colle: true }]; attente = 0.8; }
+    function balleSurRaquette() { balles = [{ x: ctrl.x, y: RAQ.y - 10, vx: 0, vy: 0, r: 7, colle: true }]; attente = 2.4; dernierChiffre = 4; }
     function lancerBalle(b, angle) {
       const v = vitesseBalle();
       b.vx = Math.sin(angle) * v;
       b.vy = -Math.cos(angle) * v;
-      b.colle = false; b.aimantee = false;
+      b.colle = false; b.aimantee = false; b.douce = false;
     }
     function points(x) { score += E.etoile > 0 ? x * 2 : x; }
     function tirerBonus() {
@@ -163,15 +163,23 @@ JEUX.push({
       if (attente > 0) {
         attente -= dt;
         balles.forEach((b) => { b.x = ctrl.x; b.y = RAQ.y - 10; });
-        if (attente <= 0) balles.forEach((b) => lancerBalle(b, M.hasard(-0.5, 0.5)));
+        // ⏱ 3, 2, 1… GO ! (un bip par chiffre)
+        const chiffre = Math.ceil(attente / 0.8);
+        if (chiffre !== dernierChiffre && chiffre > 0) { dernierChiffre = chiffre; M.son("clic"); }
+        if (attente <= 0) {
+          // départ presque droit et un peu plus lent jusqu'au premier retour sur la raquette
+          balles.forEach((b) => { lancerBalle(b, M.hasard(-0.3, 0.3)); b.douce = true; });
+          go = 0.7; M.son("niveau");
+        }
       } else {
         const f = facteurVitesse();
         for (let k = 0; k < 3; k++) {
           const d = dt / 3 * f;
           for (const b of balles) {
             if (b.aimantee) { b.x = ctrl.x + b.dx; b.y = RAQ.y - b.r - 1; continue; }
-            b.x += b.vx * d;
-            b.y += b.vy * d;
+            const dd = b.douce ? d * 0.65 : d;
+            b.x += b.vx * dd;
+            b.y += b.vy * dd;
             if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx); }
             if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx); }
             if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); }
@@ -372,6 +380,17 @@ JEUX.push({
       }
       if (balles.some((b) => b.aimantee)) M.texte(ctx, "🧲 touche pour relancer", W / 2, RAQ.y - 22, 12, "#F8BBD0");
       if (annonce > 0) { annonce -= dt; M.annonce(ctx, "Niveau " + niveau, annonce, W, H + 100); }
+      // le compte à rebours
+      if (attente > 0 || go > 0) {
+        const enGo = attente <= 0, frac = enGo ? 1 - go / 0.7 : 1 - (attente % 0.8) / 0.8;
+        const txt = enGo ? "GO !" : String(Math.ceil(attente / 0.8));
+        if (enGo) go -= dt;
+        ctx.save();
+        ctx.globalAlpha = enGo ? Math.max(0, go / 0.7) : 1 - Math.max(0, frac - 0.7) / 0.3;
+        ctx.shadowColor = "rgba(0,0,0,0.7)"; ctx.shadowBlur = 10;
+        M.texte(ctx, txt, W / 2, 262, Math.round((enGo ? 46 : 58) * (1.25 - 0.25 * Math.min(1, frac * 3))), enGo ? "#A5D6A7" : C.or);
+        ctx.restore();
+      }
     });
     return p.arreter;
   }
