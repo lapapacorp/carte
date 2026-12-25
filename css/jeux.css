@@ -858,3 +858,4 @@ img.piece { height: 1.15em; width: 1.15em; vertical-align: -0.22em; margin: 0 0.
   .monnayeur .insert-coin { display: none; }
   .manette { transform: scale(0.8); }
 }
+.cc-info-fixe { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; min-height: 1.4em; }
