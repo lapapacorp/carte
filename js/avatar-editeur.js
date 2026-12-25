@@ -81,7 +81,7 @@ window.EditeurAvatar = function (zone) {
 
   function afficher() {
     onglets.innerHTML = "";
-    [["corps", "🧍 Corps"], ["tete", "🙂 Tête"], ["tenue", "👕 Tenue"], ["boutique", "🛍️ Boutique"]].forEach(([id, nom]) => {
+    [["corps", "🧍 Corps"], ["tete", "🙂 Tête"], ["tenue", "👕 Tenue"], ["boutique", "🛍️ Boutique"], ["borne", "🕹️ Borne"]].forEach(([id, nom]) => {
       const b = M.el("button", "ava-onglet" + (onglet === id ? " actif" : ""), nom);
       b.type = "button";
       b.onclick = () => { onglet = id; M.son("clic"); afficher(); };
@@ -105,6 +105,39 @@ window.EditeurAvatar = function (zone) {
       A.RAYONS.forEach((R) => { if (A.BOUTIQUE.some((x) => x.type === R.type && possede(x.id))) { titre(R.nom); equipement(R.type, R.aucun); } });
       if (!A.BOUTIQUE.some((x) => possede(x.id))) contenu.append(M.el("div", "ava-vide", "Rien pour l'instant : va voir la boutique 🛍️"));
       if (cfg.complet) contenu.append(M.el("div", "ava-info", "🦸 Ta tenue complète remplace le haut et le bas."));
+    } else if (onglet === "borne") {
+      // 🕹️ les skins de la borne d'arcade (papamoula)
+      const SB = window.SkinsBorne;
+      contenu.append(M.el("div", "ava-info", "Habille ta borne d'arcade ! Elle change dans tous les jeux, sur cet appareil. Les skins ✨ s'achètent en papamoula."));
+      const liste = M.el("div", "skin-liste");
+      SB.SKINS.forEach((sk) => {
+        const carte = M.el("div", "skin-carte" + (sk.pm ? " ava-exclusif" : ""));
+        const mini = M.el("div", "borne skin-mini" + (sk.id ? " skin-" + sk.id : ""));
+        const fr = M.el("div", "borne-fronton", "PAP'ARCADE"); const ec = M.el("div", "borne-ecran"); mini.append(fr, ec);
+        carte.append(mini, M.el("strong", null, sk.nom));
+        const a = !sk.pm || (window.Papamoula && Papamoula.possede("borne", sk.id));
+        const actions = M.el("div", "ava-prix");
+        if (a) {
+          const b = M.el("button", "bouton-secondaire", SB.actuel() === sk.id ? "✓ Ta borne" : "La choisir"); b.type = "button";
+          b.onclick = () => { SB.choisir(sk.id); M.son("clic"); afficher(); };
+          actions.append(b);
+        } else if (window.Papamoula && Papamoula.connecte()) {
+          const lib = Papamoula.format(sk.pm);
+          const b = M.el("button", "bouton-pm", lib); b.type = "button";
+          b.onclick = async () => {
+            if (b.dataset.sur !== "1") { b.dataset.sur = "1"; b.textContent = "Confirmer ?"; setTimeout(() => { b.dataset.sur = ""; b.textContent = lib; }, 3000); return; }
+            b.disabled = true; b.textContent = "…";
+            const r = await Papamoula.acheter("borne", sk.id);
+            if (!r.ok) { M.son("aie"); etat.textContent = Papamoula.messageErreur(r); b.disabled = false; b.dataset.sur = ""; b.textContent = lib; return; }
+            M.son("bonus"); majPM(r.solde); SB.choisir(sk.id); afficher();
+            if (M.feter) M.feter({ grand: sk.pm >= 300000 });
+          };
+          actions.append(b);
+        } else actions.append(M.el("small", "ava-info", "Connecte-toi avec Twitch"));
+        carte.append(actions);
+        liste.append(carte);
+      });
+      contenu.append(liste);
     } else {
       contenu.append(M.el("div", "ava-info", "Les pièces 🪙 se gagnent dans les jeux. Les papamoula (PM) se gagnent en regardant les lives de Papajoue : 60 par heure ! Les articles ✨ exclusifs ne s'achètent qu'en papamoula."));
       // les rayons de la boutique
@@ -183,7 +216,7 @@ window.EditeurAvatar = function (zone) {
       achats = (d.achats && d.achats.avatar) || [];
       majBourse(d.pieces || 0);
     }
-    if (window.Papamoula && Papamoula.connecte()) { await Papamoula.achats(); majPM(await Papamoula.solde()); }
+    if (window.Papamoula && Papamoula.connecte()) { await Papamoula.achats(); majPM(await Papamoula.solde()); if (window.SkinsBorne) SkinsBorne.verifier(); }
     else if (window.Papamoula) boursePM.textContent = "Connecte-toi avec Twitch pour voir tes papamoula";
     afficher();
   })();

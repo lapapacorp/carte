@@ -76,7 +76,18 @@ JEUX.push({
       { id: "cristal", nom: "Bouchon de cristal", prix: 900 },
       { id: "arcenciel", nom: "Bouchon arc-en-ciel", prix: 0, exclusif: true, pm: 50000 },
       { id: "diamant", nom: "Bouchon en diamant", prix: 0, exclusif: true, pm: 80000 },
-      { id: "couronne", nom: "Bouchon couronné", prix: 0, exclusif: true, pm: 150000 }
+      { id: "couronne", nom: "Bouchon couronné", prix: 0, exclusif: true, pm: 150000 },
+      { id: "coeur", nom: "Bouchon cœur", prix: 0, exclusif: true, pm: 40000 },
+      { id: "bulle", nom: "Bouchon bulle de savon", prix: 0, exclusif: true, pm: 60000 },
+      { id: "lune", nom: "Bouchon lune", prix: 0, exclusif: true, pm: 100000 },
+      { id: "fusee", nom: "Bouchon fusée", prix: 0, exclusif: true, pm: 200000 }
+    ];
+    // 🧵 les couleurs de ligne : pur style, uniquement en papamoula
+    const LIGNES = [
+      { id: "roseneon", nom: "Ligne rose néon", coul: "#ff4fd8", lueur: true, prix: 0, exclusif: true, pm: 40000 },
+      { id: "or", nom: "Ligne en or", coul: "#ffd23a", prix: 0, exclusif: true, pm: 60000 },
+      { id: "lumineuse", nom: "Ligne lumineuse", coul: "#7affff", lueur: true, prix: 0, exclusif: true, pm: 90000 },
+      { id: "arcenciel", nom: "Ligne arc-en-ciel", coul: "#ff8c00", prix: 0, exclusif: true, pm: 120000 }
     ];
     // les poissons qui préfèrent la nuit (plus nombreux quand il fait noir)
     const NOCTURNES = ["silure", "anguille", "sandre", "poissonchat", "chategout", "lotte", "congre", "barbeau", "carpe", "brochet"];
@@ -358,7 +369,7 @@ JEUX.push({
       let change = false;
       const ajoute = (cle, id) => { save[cle] = save[cle] || []; if (!save[cle].includes(id)) { save[cle].push(id); change = true; } };
       liste.forEach((a) => {
-        const cle = { "peche-canne": "cannes", "peche-fil": "fils", "peche-hamecon": "hamecons", "peche-equipement": "equipements", "peche-bouchon": "bouchons", "peche-zone": "zones" }[a.rayon];
+        const cle = { "peche-canne": "cannes", "peche-fil": "fils", "peche-hamecon": "hamecons", "peche-equipement": "equipements", "peche-bouchon": "bouchons", "peche-zone": "zones", "peche-ligne": "lignes" }[a.rayon];
         if (cle) ajoute(cle, a.article);
       });
       if (change) { sauver(); if (!enJournee) afficherPort(); }
@@ -499,6 +510,17 @@ JEUX.push({
           ligne.append(boutonPM("peche-bouchon", x, () => { (save.bouchons = save.bouchons || []).push(x.id); save.bouchon = x.id; }));
         }
         if (x.exclusif) ligne.classList.add("peche-exclusif");
+        contenu.append(ligne);
+      });
+      contenu.append(M.el("div", "peche-carnet-zone", "🧵 Couleurs de ligne (exclusif papamoula)"));
+      LIGNES.forEach((x) => {
+        const ligne = M.el("div", "peche-ligne peche-exclusif");
+        const pastille = M.el("span", "peche-ico peche-pastille"); pastille.style.background = x.id === "arcenciel" ? "linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982)" : x.coul; if (x.lueur) pastille.style.boxShadow = "0 0 8px " + x.coul;
+        ligne.append(pastille, M.el("span", "peche-nom", x.nom), M.el("small", "peche-detail", "✨ Exclusif papamoula · la ligne reste or puis rouge quand elle va casser"));
+        const possede = (save.lignes || []).includes(x.id), actuel = save.ligne === x.id;
+        if (actuel) ligne.append(bouton("✔ Sur ta canne", "bouton-secondaire", () => { save.ligne = ""; M.son("clic"); sauver(); afficherPort(); }));
+        else if (possede) ligne.append(bouton("La mettre", "bouton-secondaire", () => { save.ligne = x.id; M.son("clic"); sauver(); afficherPort(); }));
+        else ligne.append(boutonPM("peche-ligne", x, () => { (save.lignes = save.lignes || []).push(x.id); save.ligne = x.id; }));
         contenu.append(ligne);
       });
       EMPLACEMENTS.forEach((E) => {
@@ -905,7 +927,7 @@ JEUX.push({
       const id = save.bouchon || "classique", im = M.image("img/peche/bouchons/" + id + ".webp");
       const t = 46 * kb;
       // les bouchons ronds (canard, citrouille…) flottent plus haut que les bouchons à quille
-      enfonce = Math.max(0.05, enfonce - (0.3 - ({ canard: 0.16, citrouille: 0.2, champignon: 0.1, etoile: 0.22, diamant: 0.25, arcenciel: 0.2, couronne: 0.22 }[id] ?? 0.3)));
+      enfonce = Math.max(0.05, enfonce - (0.3 - ({ canard: 0.16, citrouille: 0.2, champignon: 0.1, etoile: 0.22, diamant: 0.25, arcenciel: 0.2, couronne: 0.22, coeur: 0.22, bulle: 0.15, lune: 0.2, fusee: 0.3 }[id] ?? 0.3)));
       if (!im.complete || !im.naturalWidth) {     // secours : le vieux bouchon rouge et blanc
         if (enfonce < 0.6) M.rond(ctx, bx, by, 6 * kb, "#e74c3c");
         M.rond(ctx, bx, by - 5 * kb, 4 * kb, C.blanc);
@@ -1107,10 +1129,17 @@ JEUX.push({
 
       if (enLigne) {
         const tension = combat ? Math.min(1, combat.tension) : 0.1;
-        ctx.strokeStyle = tension > 0.85 ? "#ff6b6b" : tension > 0.6 ? C.or : "rgba(255,255,255,0.85)";
-        ctx.lineWidth = 1 + tension * 1.5;
+        // la couleur de ligne achetée (papamoula) ; l'alerte de tension (or puis rouge) reste prioritaire
+        const lg = LIGNES.find((l) => l.id === save.ligne);
+        let coulLigne = "rgba(255,255,255,0.85)";
+        if (lg && lg.id === "arcenciel") { const gr = ctx.createLinearGradient(bout.x, bout.y, bx, by); ["#e40303", "#ff8c00", "#ffed00", "#008026", "#24408e", "#732982"].forEach((c, k) => gr.addColorStop(k / 5, c)); coulLigne = gr; }
+        else if (lg) coulLigne = lg.coul;
+        ctx.strokeStyle = tension > 0.85 ? "#ff6b6b" : tension > 0.6 ? C.or : coulLigne;
+        if (lg && lg.lueur && tension <= 0.6) { ctx.shadowColor = lg.coul; ctx.shadowBlur = 8; }
+        ctx.lineWidth = 1 + tension * 1.5 + (lg ? 0.5 : 0);
         ctx.beginPath(); ctx.moveTo(bout.x, bout.y);
         ctx.quadraticCurveTo((bout.x + bx) / 2, Math.max(bout.y, by) + (1 - tension) * 30, bx, by); ctx.stroke();
+        ctx.shadowBlur = 0;
         if (etat === "combat" && combat) {
           // l'ombre du poisson sous l'eau (+ la flèche de sa fuite, sauf pour les objets)
           const fy = by + 16 * kb + Math.sin(t * 6) * 2 * (combat.f.dechet ? 0.2 : 1);

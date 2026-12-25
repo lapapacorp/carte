@@ -776,3 +776,49 @@ img.piece { height: 1.15em; width: 1.15em; vertical-align: -0.22em; margin: 0 0.
 .bouton-pm::after, .ava-bourse-pm:not(:empty)::after { content: ""; display: inline-block; width: 1.15em; height: 1.15em; margin-left: 4px; vertical-align: -0.2em; background: url("../img/papamoula.png") center / contain no-repeat; }
 .bouton-pm-solde { color: #f0a8e8; margin-left: 10px; } .bouton-pm-solde::after { content: ""; display: inline-block; width: 1.1em; height: 1.1em; margin-left: 4px; vertical-align: -0.2em; background: url("../img/papamoula.png") center / contain no-repeat; }
 .ava-bourse-pm.ava-pm-erreur { color: #ff9a9a; font-size: 0.8em; } .ava-bourse-pm.ava-pm-erreur::after { display: none; }
+.peche-pastille { display: inline-block; width: 26px; height: 8px; border-radius: 4px; margin: 0 8px; }
+
+/* 🕹️ SKINS DE BORNE (boutique papamoula) — la borne prend une classe .skin-xxx */
+.borne.skin-noire { background: linear-gradient(180deg, #16161e, #050507); box-shadow: 0 14px 30px rgba(0,0,0,0.6), inset 0 0 0 3px #ff2fd0, 0 0 24px rgba(255,47,208,0.35); }
+.borne.skin-noire .borne-fronton { background: linear-gradient(90deg, #0c0c12, #1d1d28 50%, #0c0c12); color: #ff4fd8; text-shadow: 0 0 8px #ff4fd8, 0 0 16px #ff4fd8; box-shadow: 0 4px 0 #000, 0 0 18px rgba(0,255,255,0.4); }
+.borne.skin-noire .borne-panneau { background: linear-gradient(180deg, #23232e, #111117); box-shadow: inset 0 2px 0 rgba(0,255,255,0.35); }
+.borne.skin-noire .borne-ecran { box-shadow: inset 0 0 0 4px #000, 0 0 0 3px #00e5ff, 0 0 30px rgba(0,229,255,0.45); }
+
+.borne.skin-licorne { background: linear-gradient(180deg, #ffb3de, #c9b3ff 45%, #a8e6ff); box-shadow: 0 14px 30px rgba(180,90,200,0.45), inset 0 0 0 3px #fff3fb; }
+.borne.skin-licorne .borne-fronton { background: linear-gradient(90deg, #ff9ad0, #ffe066, #8dff8a, #7ad8ff, #c39bff); color: #fff; text-shadow: 0 2px 0 #b0509a, 0 0 10px #fff; box-shadow: 0 4px 0 #b0509a, 0 0 24px rgba(255,255,255,0.8); }
+.borne.skin-licorne .borne-panneau { background: linear-gradient(180deg, #f7c6ec, #c6b6ff); }
+.borne.skin-licorne .borne-ecran { box-shadow: inset 0 0 0 4px #2a1a3a, 0 0 0 3px #fff, 0 0 30px rgba(255,180,230,0.7); }
+
+.borne.skin-bois { background: linear-gradient(90deg, #6b4226, #8a5a34 20%, #6b4226 40%, #7d5230 60%, #6b4226 80%, #8a5a34); box-shadow: 0 14px 30px rgba(60,30,10,0.5), inset 0 0 0 3px #3a2210; }
+.borne.skin-bois .borne-fronton { background: linear-gradient(180deg, #e8c890, #c9a060); color: #4a2a10; text-shadow: 0 2px 0 rgba(255,240,200,0.7); box-shadow: 0 4px 0 #3a2210; }
+.borne.skin-bois .borne-panneau { background: linear-gradient(180deg, #9a6a3a, #6b4226); }
+.borne.skin-bois .borne-ecran { box-shadow: inset 0 0 0 4px #1a0f08, 0 0 0 3px #3a2210, 0 0 20px rgba(255,200,120,0.25); }
+
+.borne.skin-synthwave { background: linear-gradient(180deg, #2a0a4a, #5a1a7a 55%, #ff5a8a); box-shadow: 0 14px 30px rgba(90,20,120,0.6), inset 0 0 0 3px #ff9a3a; }
+.borne.skin-synthwave .borne-fronton { background: linear-gradient(180deg, #ffd23a, #ff5a8a 60%, #8a2aa8); color: #2a0a4a; text-shadow: 0 2px 0 #ffe9a8; box-shadow: 0 4px 0 #1a0530, 0 0 24px rgba(255,90,138,0.6); }
+.borne.skin-synthwave .borne-panneau { background: repeating-linear-gradient(90deg, rgba(255,90,200,0.25) 0 1px, transparent 1px 22px), linear-gradient(180deg, #3a0a5a, #1a0530); }
+.borne.skin-synthwave .borne-ecran { box-shadow: inset 0 0 0 4px #000, 0 0 0 3px #ff5a8a, 0 0 30px rgba(255,90,138,0.55); }
+
+.borne.skin-givree { background: linear-gradient(180deg, #e8f6ff, #a8d8f8 60%, #6ab0e0); box-shadow: 0 14px 30px rgba(60,120,180,0.45), inset 0 0 0 3px #ffffff; }
+.borne.skin-givree .borne-fronton { background: linear-gradient(90deg, #ffffff, #cfeaff 50%, #ffffff); color: #2a6aa0; text-shadow: 0 2px 0 #fff; box-shadow: 0 4px 0 #6ab0e0, 0 0 24px rgba(255,255,255,0.9); }
+.borne.skin-givree .borne-panneau { background: linear-gradient(180deg, #cfeaff, #8ac4ec); }
+
+.borne.skin-doree { background: linear-gradient(180deg, #ffe58a, #d4a62a 50%, #9a6f10); box-shadow: 0 14px 30px rgba(120,80,0,0.55), inset 0 0 0 3px #fff3b0, 0 0 28px rgba(255,210,60,0.45); }
+.borne.skin-doree .borne-fronton { background: linear-gradient(90deg, #9a6f10, #ffe066 50%, #9a6f10); color: #3a2400; text-shadow: 0 2px 0 #fff3b0; box-shadow: 0 4px 0 #6a4a08, 0 0 30px rgba(255,220,80,0.8); }
+.borne.skin-doree .borne-panneau { background: linear-gradient(180deg, #f2c94c, #b8861a); }
+.borne.skin-doree .borne-ecran { box-shadow: inset 0 0 0 4px #1a1000, 0 0 0 3px #ffe066, 0 0 30px rgba(255,220,80,0.55); }
+
+.borne.skin-bonbon { background: repeating-linear-gradient(135deg, #ff7aa8 0 18px, #ffffff 18px 36px); box-shadow: 0 14px 30px rgba(200,60,110,0.45), inset 0 0 0 3px #d03a6a; }
+.borne.skin-bonbon .borne-fronton { background: linear-gradient(90deg, #8dffc8, #ffb3de 50%, #8dffc8); color: #b02a5a; text-shadow: 0 2px 0 #fff; box-shadow: 0 4px 0 #d03a6a; }
+.borne.skin-bonbon .borne-panneau { background: linear-gradient(180deg, #ffd0e4, #ff9ac4); }
+
+/* l'aperçu des skins dans « Mon avatar » */
+.skin-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.skin-carte { border-radius: 12px; padding: 8px; background: rgba(20,32,54,0.75); border: 1px solid rgba(255,217,102,0.25); text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.skin-carte.ava-exclusif { border-color: #e85aa8; }
+.skin-mini { width: 100%; height: 78px; margin: 0; padding: 0 8px 6px; border-radius: 10px 10px 6px 6px; }
+.skin-mini::before, .skin-mini::after { display: none; }
+.skin-mini .borne-fronton { margin: 0 -8px 6px; padding: 5px; font-size: 0.5em; letter-spacing: 1px; gap: 4px; border-radius: 10px 10px 0 0; }
+.skin-mini .borne-ecran { height: 30px; padding: 0; border-radius: 6px; }
+.skin-mini .borne-ecran::after { inset: 0; border-radius: 6px; }
+.borne-fronton { position: relative; } .borne-version { position: absolute; right: 12px; bottom: 3px; font-size: 0.42em; letter-spacing: 1px; opacity: 0.75; }
