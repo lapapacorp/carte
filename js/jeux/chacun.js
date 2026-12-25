@@ -411,7 +411,7 @@ JEUX.push({
     const v = variante || this.variantes[0], N = v.n;
     const g = K.generer(N);
     const boite = M.el("div", "jeu-dom chacun");
-    const info = M.el("div", "jeu-info", "⏱ 0,0 s");
+    const info = M.el("div", "jeu-info cc-info-fixe", "⏱ 0,0 s");
     boite.append(info);
     zone.appendChild(boite);
     let debut = null;

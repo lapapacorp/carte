@@ -56,7 +56,29 @@ JEUX.push({
       return { n, w, k, m, N, tech, boss: mini ? "mini" : grand ? "grand" : null, defi };
     }
     const memo = {};
+    // 📈 dans chaque moitié de monde, les niveaux (hors boss) sont rangés du plus facile au plus dur,
+    // d'après la difficulté MESURÉE de leur grille : plus de « niveau 5 » plus dur que le 7 !
+    const ordres = {};
+    const durete = (r) => r.niveau * 100 + (r.dures || 0) * 8 + (r.etapes || 0) * 0.3;
+    function emplacement(n) {
+      const f = fiche(n);
+      if (f.boss) return n;
+      const deb = f.k < 10 ? 1 : 11, fin = f.k < 10 ? 9 : 19, cle = f.w + ":" + deb;
+      if (!ordres[cle]) {
+        const ns = []; for (let k = deb; k <= fin; k++) ns.push(f.w * 20 + k);
+        const tri = ns.map((m) => { const G = brouillon(m); return { m, N: G.fiche.N, s: durete(G.r) }; }).sort((a, b) => a.N - b.N || a.s - b.s);
+        ordres[cle] = {}; ns.forEach((m, i) => { ordres[cle][m] = tri[i].m; });
+      }
+      return ordres[cle][n];
+    }
+    const servis = {};
     function grilleDu(n) {
+      if (servis[n]) return servis[n];
+      const B = brouillon(emplacement(n)), f = fiche(n);
+      servis[n] = Object.assign({}, B, { fiche: Object.assign({}, B.fiche, { n, k: f.k }) });
+      return servis[n];
+    }
+    function brouillon(n) {
       if (memo[n]) return memo[n];
       const f = fiche(n);
       const essais = f.N >= 10 ? 5 : f.N >= 9 ? 25 : f.N <= 6 ? 600 : 150; // les petites grilles se fabriquent en un éclair : on cherche longtemps la bonne difficulté
@@ -284,7 +306,7 @@ JEUX.push({
       if (f.boss) boite.append(M.el("div", "av-alerte", "💥 Boss : aucune erreur permise, et deux emotes qui se gênent comptent aussi !" + (f.defi ? " " + NOM_DEFI[f.defi] : "")));
       // ❤️ les vies : une emote posée là où il n'y en a pas = une vie en moins (le boss n'en a qu'une)
       let vies = f.boss ? 1 : 3;
-      const info = M.el("div", "jeu-info", "⏱ 0,0 s");
+      const info = M.el("div", "jeu-info cc-info-fixe", "⏱ 0,0 s");
       const outils = M.el("div", "av-outils");
       boite.append(info, outils);
       let aide = false, debut = performance.now(), fini = false;
