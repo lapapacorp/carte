@@ -377,3 +377,241 @@ drop policy if exists "carte_avatars modifier le sien" on public.carte_avatars;
 create policy "carte_avatars lecture publique" on public.carte_avatars for select using (true);
 create policy "carte_avatars creer le sien"    on public.carte_avatars for insert with check (auth.uid() = user_id);
 create policy "carte_avatars modifier le sien" on public.carte_avatars for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- =====================================================================
+-- 💸 PAPAMOULA : la monnaie du bot StreamElements de Papajoue
+-- Le jeton secret StreamElements (JWT) est rangé dans une table que PERSONNE
+-- ne peut lire depuis le site : seules les fonctions ci-dessous s'en servent.
+-- Le prix de chaque article est fixé ICI (côté serveur) : le site ne peut pas tricher.
+-- =====================================================================
+create table if not exists public.carte_secrets (
+  cle    text primary key,
+  valeur text not null
+);
+alter table public.carte_secrets enable row level security;     -- aucune règle = aucune lecture depuis le site
+revoke all on table public.carte_secrets from anon, authenticated;
+
+-- le catalogue : prix en papamoula, et « exclusif » = on ne peut l'acheter qu'en papamoula
+create table if not exists public.carte_pm_articles (
+  rayon    text not null,          -- 'avatar' ou 'peche-canne', 'peche-fil', 'peche-hamecon', 'peche-equipement', 'peche-bouchon', 'peche-zone'
+  article  text not null,
+  prix     bigint not null check (prix > 0),
+  exclusif boolean not null default false,
+  primary key (rayon, article)
+);
+alter table public.carte_pm_articles enable row level security;
+drop policy if exists "carte_pm_articles lecture" on public.carte_pm_articles;
+create policy "carte_pm_articles lecture" on public.carte_pm_articles for select using (true);
+
+-- ce que chacun a acheté en papamoula (une seule fois par article)
+create table if not exists public.carte_pm_achats (
+  id       bigserial primary key,
+  user_id  uuid not null references auth.users(id) on delete cascade,
+  login    text not null,
+  rayon    text not null,
+  article  text not null,
+  prix     bigint not null,
+  quand    timestamptz not null default now(),
+  unique (user_id, rayon, article)
+);
+alter table public.carte_pm_achats enable row level security;
+drop policy if exists "carte_pm_achats lire les siens" on public.carte_pm_achats;
+create policy "carte_pm_achats lire les siens" on public.carte_pm_achats for select using (auth.uid() = user_id);
+
+-- appel à l'API StreamElements avec le jeton secret (interdit au site)
+create or replace function public.carte_se(p_methode text, p_chemin text)
+returns extensions.http_response
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare v_jwt text;
+begin
+  select valeur into v_jwt from public.carte_secrets where cle = 'streamelements_jwt';
+  if v_jwt is null then raise exception 'jeton StreamElements absent'; end if;
+  return extensions.http((
+    p_methode, 'https://api.streamelements.com/kappa/v2/' || p_chemin,
+    array[extensions.http_header('Authorization', 'Bearer ' || v_jwt), extensions.http_header('Accept', 'application/json')],
+    null, null
+  )::extensions.http_request);
+end $$;
+revoke all on function public.carte_se(text, text) from public, anon, authenticated;
+
+-- le pseudo Twitch (login) de la personne connectée
+create or replace function public.carte_pm_login()
+returns text
+language sql
+security definer
+set search_path = public
+as $$
+  select lower(coalesce(
+    (select s.pseudo from public.carte_statuts s where s.user_id = auth.uid()),
+    (select coalesce(u.raw_user_meta_data->>'slug', u.raw_user_meta_data->>'nickname', u.raw_user_meta_data->>'name') from auth.users u where u.id = auth.uid())
+  ));
+$$;
+revoke all on function public.carte_pm_login() from public, anon, authenticated;
+
+-- 💸 mon solde de papamoula
+create or replace function public.carte_papamoula_solde()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare v_login text := public.carte_pm_login(); v_canal text; r extensions.http_response;
+begin
+  if auth.uid() is null or v_login is null then return jsonb_build_object('ok', false, 'erreur', 'pas_connecte'); end if;
+  select valeur into v_canal from public.carte_secrets where cle = 'streamelements_canal';
+  r := public.carte_se('GET', 'points/' || v_canal || '/' || v_login);
+  if r.status = 404 then return jsonb_build_object('ok', true, 'solde', 0, 'login', v_login); end if;
+  if r.status <> 200 then return jsonb_build_object('ok', false, 'erreur', 'streamelements_' || r.status); end if;
+  return jsonb_build_object('ok', true, 'solde', coalesce((r.content::jsonb->>'points')::bigint, 0), 'login', v_login);
+end $$;
+revoke all on function public.carte_papamoula_solde() from public, anon;
+grant execute on function public.carte_papamoula_solde() to authenticated;
+
+-- 🛍️ acheter un article en papamoula : on vérifie le solde, on retire les points chez StreamElements, on note l'achat
+create or replace function public.carte_papamoula_acheter(p_rayon text, p_article text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid uuid := auth.uid(); v_login text := public.carte_pm_login(); v_canal text;
+  v_prix bigint; v_solde bigint; r extensions.http_response;
+begin
+  if v_uid is null or v_login is null then return jsonb_build_object('ok', false, 'erreur', 'pas_connecte'); end if;
+  select prix into v_prix from public.carte_pm_articles where rayon = p_rayon and article = p_article;
+  if v_prix is null then return jsonb_build_object('ok', false, 'erreur', 'article_inconnu'); end if;
+  perform pg_advisory_xact_lock(hashtext('papamoula:' || v_login));   -- deux achats en même temps : l'un attend l'autre
+  if exists (select 1 from public.carte_pm_achats where user_id = v_uid and rayon = p_rayon and article = p_article) then
+    return jsonb_build_object('ok', false, 'erreur', 'deja_achete');
+  end if;
+  select valeur into v_canal from public.carte_secrets where cle = 'streamelements_canal';
+  r := public.carte_se('GET', 'points/' || v_canal || '/' || v_login);
+  if r.status <> 200 then return jsonb_build_object('ok', false, 'erreur', 'streamelements_' || r.status); end if;
+  v_solde := coalesce((r.content::jsonb->>'points')::bigint, 0);
+  if v_solde < v_prix then return jsonb_build_object('ok', false, 'erreur', 'pas_assez', 'solde', v_solde, 'prix', v_prix); end if;
+  r := public.carte_se('PUT', 'points/' || v_canal || '/' || v_login || '/' || (-v_prix)::text);
+  if r.status <> 200 then return jsonb_build_object('ok', false, 'erreur', 'retrait_refuse_' || r.status); end if;
+  insert into public.carte_pm_achats (user_id, login, rayon, article, prix) values (v_uid, v_login, p_rayon, p_article, v_prix);
+  return jsonb_build_object('ok', true, 'solde', v_solde - v_prix, 'prix', v_prix);
+end $$;
+revoke all on function public.carte_papamoula_acheter(text, text) from public, anon;
+grant execute on function public.carte_papamoula_acheter(text, text) to authenticated;
+-- le catalogue (prix en papamoula). Relancer ce bloc remet les prix à jour.
+insert into public.carte_pm_articles (rayon, article, prix, exclusif) values
+  ('avatar', 'casquette', 7500, false),
+  ('avatar', 'bob', 12500, false),
+  ('avatar', 'paille', 17500, false),
+  ('avatar', 'bonnet', 20000, false),
+  ('avatar', 'casque', 30000, false),
+  ('avatar', 'couronne', 125000, false),
+  ('avatar', 'sweat', 10000, false),
+  ('avatar', 'salopette', 15000, false),
+  ('avatar', 'gilet', 25000, false),
+  ('avatar', 'pullnoel', 22500, false),
+  ('avatar', 'costume', 45000, false),
+  ('avatar', 'echarpe', 7500, false),
+  ('avatar', 'noeud', 10000, false),
+  ('avatar', 'bandana', 10000, false),
+  ('avatar', 'chat', 17500, false),
+  ('avatar', 'toque', 20000, false),
+  ('avatar', 'cowboy', 25000, false),
+  ('avatar', 'hautdeforme', 35000, false),
+  ('avatar', 'pirate', 40000, false),
+  ('avatar', 'viking', 45000, false),
+  ('avatar', 'sorcier', 60000, false),
+  ('avatar', 'mariniere', 12500, false),
+  ('avatar', 'carreaux', 15000, false),
+  ('avatar', 'maillot', 17500, false),
+  ('avatar', 'hawaienne', 20000, false),
+  ('avatar', 'doudoune', 25000, false),
+  ('avatar', 'cuir', 35000, false),
+  ('avatar', 'short', 7500, false),
+  ('avatar', 'jogging', 10000, false),
+  ('avatar', 'jean', 12500, false),
+  ('avatar', 'cargo', 15000, false),
+  ('avatar', 'ski', 20000, false),
+  ('avatar', 'kilt', 25000, false),
+  ('avatar', 'lutin', 45000, false),
+  ('avatar', 'plongeur', 50000, false),
+  ('avatar', 'perenoel', 60000, false),
+  ('avatar', 'astronaute', 75000, false),
+  ('avatar', 'chevalier', 90000, false),
+  ('avatar', 'magicien', 100000, false),
+  ('avatar', 'montre', 10000, false),
+  ('avatar', 'gants', 10000, false),
+  ('avatar', 'tasse', 12500, false),
+  ('avatar', 'sucredorge', 12500, false),
+  ('avatar', 'manette', 20000, false),
+  ('avatar', 'lanterne', 25000, false),
+  ('avatar', 'canne', 30000, false),
+  ('avatar', 'epee', 45000, false),
+  ('avatar', 'baguette', 60000, false),
+  ('avatar', 'sacados', 15000, false),
+  ('avatar', 'cape', 40000, false),
+  ('avatar', 'ailes', 75000, false),
+  ('avatar', 'collier', 12500, false),
+  ('avatar', 'medaille', 30000, false),
+  ('avatar', 'aureole', 150000, true),
+  ('avatar', 'dragon', 300000, true),
+  ('avatar', 'diademe', 400000, true),
+  ('avatar', 'papajoue', 100000, true),
+  ('avatar', 'armuredor', 800000, true),
+  ('avatar', 'sceptre', 200000, true),
+  ('avatar', 'epeefeu', 450000, true),
+  ('avatar', 'hermine', 250000, true),
+  ('avatar', 'angeailes', 350000, true),
+  ('avatar', 'dragonailes', 600000, true),
+  ('avatar', 'bebedragon', 750000, true),
+  ('avatar', 'darwin', 1000000, true),
+  ('peche-canne', 'branche', 3000, false),
+  ('peche-canne', 'bambou', 10000, false),
+  ('peche-canne', 'fibre', 30000, false),
+  ('peche-canne', 'carbone', 90000, false),
+  ('peche-canne', 'mer', 275000, false),
+  ('peche-canne', 'legende', 750000, false),
+  ('peche-canne', 'papajoue', 1200000, true),
+  ('peche-fil', 'nylon18', 4000, false),
+  ('peche-fil', 'nylon25', 15000, false),
+  ('peche-fil', 'nylon35', 45000, false),
+  ('peche-fil', 'tresse', 125000, false),
+  ('peche-fil', 'acier', 300000, false),
+  ('peche-fil', 'legende', 650000, false),
+  ('peche-hamecon', 'petit', 2500, false),
+  ('peche-hamecon', 'moyen', 7500, false),
+  ('peche-hamecon', 'gros', 25000, false),
+  ('peche-hamecon', 'triple', 60000, false),
+  ('peche-hamecon', 'mer', 150000, false),
+  ('peche-hamecon', 'legende', 600000, false),
+  ('peche-equipement', 'montre', 75000, false),
+  ('peche-equipement', 'cire', 60000, false),
+  ('peche-bouchon', 'fluo', 12500, false),
+  ('peche-bouchon', 'citrouille', 12500, false),
+  ('peche-bouchon', 'sucredorge', 15000, false),
+  ('peche-bouchon', 'champignon', 15000, false),
+  ('peche-bouchon', 'canard', 17500, false),
+  ('peche-bouchon', 'plumepaon', 22500, false),
+  ('peche-bouchon', 'etoile', 30000, false),
+  ('peche-bouchon', 'cristal', 45000, false),
+  ('peche-bouchon', 'arcenciel', 50000, true),
+  ('peche-bouchon', 'diamant', 80000, true),
+  ('peche-bouchon', 'couronne', 150000, true),
+  ('peche-zone', 'etang', 12500, false),
+  ('peche-zone', 'jardin', 25000, false),
+  ('peche-zone', 'riviere', 40000, false),
+  ('peche-zone', 'lac', 100000, false),
+  ('peche-zone', 'egouts', 150000, false),
+  ('peche-zone', 'plage', 200000, false),
+  ('peche-zone', 'grotte', 350000, false),
+  ('peche-zone', 'large', 450000, false),
+  ('peche-zone', 'glace', 750000, false)
+on conflict (rayon, article) do update set prix = excluded.prix, exclusif = excluded.exclusif;
+
+-- ⚠️ À FAIRE UNE SEULE FOIS, À LA MAIN, dans l'éditeur SQL de Supabase (ne le mets JAMAIS dans le site) :
+--   remplace les deux textes entre guillemets par ton ID de compte et ton jeton JWT StreamElements,
+--   puis lance seulement ces deux lignes (retire les deux tirets du début de chaque ligne).
+-- insert into public.carte_secrets (cle, valeur) values ('streamelements_canal', 'TON_ID_DE_COMPTE') on conflict (cle) do update set valeur = excluded.valeur;
+-- insert into public.carte_secrets (cle, valeur) values ('streamelements_jwt', 'TON_JETON_JWT') on conflict (cle) do update set valeur = excluded.valeur;

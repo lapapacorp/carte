@@ -73,8 +73,24 @@ window.Avatar = (() => {
     { id: "cape", type: "dos", nom: "Cape de héros", prix: 800 },
     { id: "ailes", type: "dos", nom: "Ailes de fée", prix: 1500 },
     { id: "collier", type: "accessoire", nom: "Collier de fleurs", prix: 250 },
-    { id: "medaille", type: "accessoire", nom: "Médaille d'or", prix: 600 }
+    { id: "medaille", type: "accessoire", nom: "Médaille d'or", prix: 600 },
+    // 💸 les EXCLUSIFS : uniquement en papamoula (la monnaie du bot StreamElements), très rares
+    { id: "aureole", type: "chapeau", nom: "Auréole dorée", pm: 150000 },
+    { id: "dragon", type: "chapeau", nom: "Casque de dragon", pm: 300000 },
+    { id: "diademe", type: "chapeau", nom: "Couronne de diamants", pm: 400000 },
+    { id: "papajoue", type: "complet", nom: "Sweat officiel Papajoue", pm: 100000 },
+    { id: "armuredor", type: "complet", nom: "Armure dorée légendaire", pm: 800000 },
+    { id: "sceptre", type: "main", nom: "Sceptre royal", pm: 200000 },
+    { id: "epeefeu", type: "main", nom: "Épée de feu", pm: 450000 },
+    { id: "hermine", type: "dos", nom: "Cape royale d'hermine", pm: 250000 },
+    { id: "angeailes", type: "dos", nom: "Ailes d'ange", pm: 350000 },
+    { id: "dragonailes", type: "dos", nom: "Ailes de dragon", pm: 600000 },
+    { id: "bebedragon", type: "compagnon", nom: "Bébé dragon", pm: 750000 },
+    { id: "darwin", type: "compagnon", nom: "Darwin, le chien de Papa", pm: 1000000 }
   ];
+  // 💸 les articles normaux s'achètent aussi en papamoula : 1 pièce = 50 papamoula
+  const TAUX_PM = 50;
+  BOUTIQUE.forEach((x) => { x.exclusif = !x.prix; if (!x.pm) x.pm = x.prix * TAUX_PM; });
   // les rayons de la boutique (un onglet chacun) ; « aucun » = le choix pour l'enlever
   const RAYONS = [
     { type: "chapeau", nom: "🎩 Chapeaux", aucun: "Sans chapeau" },
@@ -83,12 +99,13 @@ window.Avatar = (() => {
     { type: "complet", nom: "🦸 Tenues complètes", aucun: "Aucune" },
     { type: "main", nom: "🪄 Dans la main", aucun: "Main libre" },
     { type: "dos", nom: "🎒 Dans le dos", aucun: "Rien" },
-    { type: "accessoire", nom: "🧣 Au cou", aucun: "Aucun" }
+    { type: "accessoire", nom: "🧣 Au cou", aucun: "Aucun" },
+    { type: "compagnon", nom: "🐾 Compagnon", aucun: "Personne" }
   ];
 
   const DEFAUT = {
     peau: PEAUX[2], coiffure: "court", cheveux: CHEVEUX_COUL[1], yeux: YEUX[0], lunettes: "", barbe: "",
-    haut: TENUES[1], bas: PANTALONS[0], morpho: "moyen", bouche: "content", chapeau: "", tenue: "", accessoire: "", jambes: "", complet: "", main: "", dos: ""
+    haut: TENUES[1], bas: PANTALONS[0], morpho: "moyen", bouche: "content", chapeau: "", tenue: "", accessoire: "", jambes: "", complet: "", main: "", dos: "", compagnon: ""
   };
   const CLE = "carte-avatar";
   function charger() {
@@ -130,7 +147,7 @@ window.Avatar = (() => {
     const chev = cfg.cheveux, cO = teinte(chev, -0.28), cOO = teinte(chev, -0.5), cC = teinte(chev, 0.28);
     let haut = cfg.haut, bas = cfg.bas;
     // une tenue complète remplace le haut ET le bas
-    const COMPLETS = { perenoel: ["#c0392b", "#c0392b"], lutin: ["#2e8b57", "#c0392b"], chevalier: ["#a8b0bc", "#8a929e"], magicien: ["#5a3d9a", "#5a3d9a"], astronaute: ["#e8ecf2", "#e8ecf2"], plongeur: ["#1d2530", "#1d2530"] };
+    const COMPLETS = { perenoel: ["#c0392b", "#c0392b"], lutin: ["#2e8b57", "#c0392b"], chevalier: ["#a8b0bc", "#8a929e"], magicien: ["#5a3d9a", "#5a3d9a"], astronaute: ["#e8ecf2", "#e8ecf2"], plongeur: ["#1d2530", "#1d2530"], papajoue: ["#7fc8f8", "#2d4a7a"], armuredor: ["#e8b42a", "#c9961a"] };
     const CP = COMPLETS[cfg.complet] ? cfg.complet : "";
     const TN = CP ? "" : cfg.tenue, JB = CP ? "" : cfg.jambes;
     const HAUTS = { hawaienne: "#2f7fd0", mariniere: "#f4f1ea", cuir: "#23232b", doudoune: "#e8742a", carreaux: "#b8302a", maillot: "#2457c8" };
@@ -154,6 +171,14 @@ window.Avatar = (() => {
       if (lg) { bloc(9, 13 + y0, 22, lg, cO, cOO); P(10, 13 + y0, 2, lg, cOO); }
     }
     // --- ce qu'on porte dans le dos, DERRIÈRE le corps (vu de face) ---
+    // ailes d'ange et de dragon (exclusifs) : de grandes ailes derrière
+    const grandesAiles = (c1, c2, c3) => [[1, 1], [31, -1]].forEach(([x, sens]) => {
+      for (let r = 0; r < 22; r++) { const w = Math.min(9, r < 8 ? 2 + r : 25 - r); if (w <= 0) continue; P(sens > 0 ? x + 9 - w : x, yT - 14 + r, w, 1, r % 3 === 0 ? c2 : c1); }
+      for (let k = 0; k < 4; k++) P(sens > 0 ? x + 7 - k * 2 : x + 1 + k * 2, yT - 12 + k * 4, 1, 10 - k * 2, c3);
+    });
+    if (cfg.dos === "angeailes" && face) grandesAiles("#ffffff", "#e4ecf8", "#c8d4e8");
+    if (cfg.dos === "dragonailes" && face) grandesAiles("#c0392b", "#a02a20", "#4a0a08");
+    if (cfg.dos === "hermine" && face) { bloc(9, yT + 2, 22, 11 + jambe, "#a01a20", "#5a0a10"); P(9, yT + 2, 2, 11 + jambe, "#7a1018"); }
     if (cfg.dos === "ailes") {
       [[2, 1], [31, -1]].forEach(([x, sens]) => {
         const xx = (k) => sens > 0 ? x + k : x + 7 - k;
@@ -216,6 +241,11 @@ window.Avatar = (() => {
       P(12, yT + 8, 16, 1, "#e8b42a");
     }
     if (CP === "astronaute") { P(12, yT + 9, 16, 2, "#9aa3b0"); P(13, yT - 1, 14, 2, "#9aa3b0"); if (face) { bloc(16, yT + 2, 8, 5, "#3a4a6a", "#1f2a40"); P(17, yT + 3, 1, 1, "#e74c3c"); P(19, yT + 3, 1, 1, "#2ecc71"); P(21, yT + 3, 1, 1, "#3a8dde"); P(17, yT + 5, 6, 1, "#9aa3b0"); } else bloc(14, yT + 1, 12, 9, "#c9ced6", "#7a8290"); }
+    if (CP === "papajoue") { P(14, yT + 10, 12, 1, hO); if (face) { P(16, yT + 2, 2, 8, "#ffffff"); P(18, yT + 2, 4, 1, "#ffffff"); P(21, yT + 3, 1, 3, "#ffffff"); P(18, yT + 5, 4, 1, "#ffffff"); P(13, yT - 1, 14, 2, hO); } else { bloc(13, yT - 3, 14, 5, haut, hOO); P(16, yT + 3, 8, 6, "#ffffff"); P(17, yT + 4, 6, 4, haut); P(18, yT + 5, 3, 1, "#ffffff"); } }
+    if (CP === "armuredor") { [4, 8].forEach((y) => P(12, yT + y, 16, 1, "#9a6f10")); P(13, yT + 1, 14, 1, "#fff0a8"); P(14, yJ + 1, 4, 1, "#fff0a8"); P(22, yJ + 1, 4, 1, "#fff0a8"); bloc(8, yT, 5, 3, "#ffd966", "#9a6f10"); bloc(27, yT, 5, 3, "#ffd966", "#9a6f10"); if (face) { bloc(18, yT + 5, 4, 3, "#d0302a", "#7a1010"); P(18, yT + 5, 1, 1, "#ff9a9a"); } if (Math.sin((t || 0) * 3) > 0.7) P(15, yT + 2, 1, 1, "#ffffff"); }
+    if (!face && cfg.dos === "hermine") { bloc(10, yT, 20, 12 + jambe, "#a01a20", "#5a0a10"); P(10, yT + 10 + jambe, 20, 2, "#f4f1ea"); for (let k = 0; k < 5; k++) P(12 + k * 4, yT + 10 + jambe, 1, 1, "#1a1a1a"); }
+    if (cfg.dos === "hermine") { P(12, yT - 1, 16, 3, "#f4f1ea"); for (let k = 0; k < 4; k++) P(13 + k * 4, yT, 1, 1, "#1a1a1a"); }
+    if (!face && (cfg.dos === "angeailes" || cfg.dos === "dragonailes")) grandesAiles(...(cfg.dos === "angeailes" ? ["#ffffff", "#e4ecf8", "#c8d4e8"] : ["#c0392b", "#a02a20", "#4a0a08"]));
     if (CP === "plongeur") { P(12, yT, 1, 13, "#2a8fd0"); P(27, yT, 1, 13, "#2a8fd0"); if (face) P(19, yT, 1, 10, "#7a8290"); else { bloc(15, yT, 10, 12, "#e8c02a", "#9a7a10"); P(16, yT + 1, 2, 10, "#f5d96a"); P(18, yT - 2, 4, 2, "#5a5a66"); } }
     // dans le dos, vu de dos : par-dessus le corps
     if (!face && cfg.dos === "cape") { bloc(10, yT, 20, 12 + jambe, "#b8302a", "#6a1410"); P(10, yT, 3, 12 + jambe, "#8a2018"); P(25, yT + 1, 1, 10 + jambe, "#d4483c"); }
@@ -230,7 +260,7 @@ window.Avatar = (() => {
       bloc(28, yT + 1, 3, 3, haut, hOO);
     } else { bloc(28, yT + 1, 3, 10, haut, hOO); P(30, yT + 1, 1, 10, hC); bloc(28, yT + 11, 3, 2, peau, pL); }
     if (TN === "mariniere") { [3, 6, 9].forEach((y) => { P(9, yT + y, 3, 1, "#2a4f9a"); if (!coucou) P(28, yT + y, 3, 1, "#2a4f9a"); }); }
-    const gant = cfg.main === "gants" ? "#c0392b" : CP === "astronaute" || CP === "chevalier" ? "#c9ced6" : null;
+    const gant = cfg.main === "gants" ? "#c0392b" : CP === "armuredor" ? "#ffd966" : CP === "astronaute" || CP === "chevalier" ? "#c9ced6" : null;
     if (gant) { bloc(9, yT + 11, 3, 2, gant, teinte(gant, -0.5)); if (!coucou) bloc(28, yT + 11, 3, 2, gant, teinte(gant, -0.5)); }
     // l'objet tenu dans la main (celle de gauche à l'écran : l'autre fait coucou)
     const m = cfg.main, xm = 10, ym = yT + 12;
@@ -242,6 +272,25 @@ window.Avatar = (() => {
     if (m === "tasse") { bloc(xm - 6, ym - 4, 5, 5, "#f4f1ea", "#8a8a96"); P(xm - 6, ym - 4, 5, 1, "#6b3a1e"); P(xm - 5, ym - 4, 1, 1, "#ffffff"); P(xm - 5, ym - 7, 1, 2, "rgba(255,255,255,0.55)"); P(xm - 3, ym - 8, 1, 3, "rgba(255,255,255,0.45)"); }
     if (m === "sucredorge") { for (let k = 0; k < 12; k++) P(xm - 4, ym - 10 + k, 2, 1, (k >> 1) % 2 ? "#f4f1ea" : "#d0302a"); P(xm - 3, ym - 12, 3, 2, "#d0302a"); P(xm, ym - 11, 2, 2, "#f4f1ea"); P(xm + 1, ym - 9, 1, 1, "#d0302a"); }
     if (m === "lanterne") { P(xm, ym + 1, 1, 2, "#3a3a46"); bloc(xm - 2, ym + 3, 5, 6, "#ffd966", "#6a4a10"); P(xm - 1, ym + 4, 3, 4, "#fff3b0"); P(xm - 2, ym + 2, 5, 1, "#6a4a10"); }
+    if (m === "sceptre") { P(xm - 3, ym - 13, 2, 15, "#e8b42a"); P(xm - 3, ym - 13, 1, 15, "#fff0a8"); bloc(xm - 5, ym - 18, 6, 5, "#e8b42a", "#9a6f10"); P(xm - 4, ym - 17, 4, 3, "#d0302a"); P(xm - 4, ym - 17, 1, 1, "#ff9a9a"); if (Math.sin((t || 0) * 4) > 0.5) { P(xm - 7, ym - 19, 1, 1, "#ffffff"); P(xm, ym - 20, 1, 1, "#fff3b0"); } }
+    if (m === "epeefeu") {
+      const f = Math.floor((t || 0) * 10) % 3;
+      P(xm - 4, ym - 15, 2, 13, "#ffb347"); P(xm - 4, ym - 15, 1, 13, "#fff3b0"); P(xm - 6, ym - 2, 6, 1, "#5a3b28"); P(xm - 4, ym - 1, 2, 2, "#3a2418");
+      for (let k = 0; k < 7; k++) { P(xm - 6 + ((k + f) % 3), ym - 16 + k * 2, 1, 2, k % 2 ? "#ff6b3a" : "#ffd23a"); P(xm - 1 - ((k + f) % 2), ym - 15 + k * 2, 1, 1, "#ff6b3a"); }
+    }
+    // 🐾 le compagnon, assis à côté (à droite de l'écran)
+    const cmp = cfg.compagnon;
+    if (cmp === "darwin" || cmp === "bebedragon") {
+      const b = yJ + jambe + 3, qu = Math.sin((t || 0) * 8) > 0 ? 0 : 1;
+      const corps = cmp === "darwin" ? "#1a1a1a" : "#3f9a4a", ctr = cmp === "darwin" ? "#000000" : "#1f5a2a", ventre = cmp === "darwin" ? "#f4f1ea" : "#e8d87a";
+      P(31 - qu, b - 5, 1, 3, corps); P(30 - qu, b - 3, 1, 1, cmp === "darwin" ? "#f4f1ea" : "#e8c02a");         // la queue qui remue
+      bloc(32, b - 7, 6, 6, corps, ctr); P(35, b - 7, 3, 5, ventre);                                                // le corps
+      P(35, b - 2, 1, 2, ventre); P(37, b - 2, 1, 2, ventre);                                                       // les pattes
+      bloc(33, b - 12, 5, 4, corps, ctr); P(36, b - 10, 3, 2, ventre); P(38, b - 10, 1, 1, "#000000");           // la tête et le museau
+      P(35, b - 11, 1, 1, cmp === "darwin" ? "#c07a2a" : "#ffe066");                                              // l'œil
+      if (cmp === "darwin") { P(33, b - 13, 2, 3, corps); P(34, b - 12, 2, 1, "#f4f1ea"); P(37, b - 8, 1, 2, "#f08aa0"); }
+      else { P(33, b - 14, 1, 2, "#f4ecd8"); P(36, b - 14, 1, 2, "#f4ecd8"); bloc(30, b - 9, 2, 3, "#5ab86a", ctr); P(37, b - 8, 1, 1, "#ff9a5a"); }
+    }
     // collier et médaille
     if (cfg.accessoire === "collier") { const cc = ["#f19aa7", "#ffd966", "#c39bff", "#8dff8a"]; for (let k = 0; k < 8; k++) P(13 + k * 2, yT + (k === 0 || k === 7 ? 0 : k === 1 || k === 6 ? 1 : 2), 2, 2, cc[k % 4]); }
     if (cfg.accessoire === "medaille" && face) { P(17, yT, 1, 4, "#3a8dde"); P(22, yT, 1, 4, "#3a8dde"); P(18, yT + 3, 4, 1, "#3a8dde"); bloc(18, yT + 4, 4, 4, "#e8b42a", "#9a6f10"); P(19, yT + 5, 1, 1, "#fff3b0"); }
@@ -322,11 +371,14 @@ window.Avatar = (() => {
       bloc(5, 9 + y0, 30, 2, "#4a2f80", "#2a1850"); P(11, 6 + y0, 18, 2, "#e8b42a");
       [[15, 4], [21, 1], [19, 6]].forEach(([x, y]) => { P(x, y + y0, 1, 1, "#ffd966"); P(x - 1, y + 1 + y0, 3, 1, "#ffd966"); P(x, y + 2 + y0, 1, 1, "#ffd966"); });
     }
+    if (ch === "aureole") { const lum = Math.sin((t || 0) * 3) > 0 ? "#fff3b0" : "#ffe066"; P(13, -2 + y0, 14, 1, lum); P(12, -1 + y0, 1, 2, lum); P(27, -1 + y0, 1, 2, lum); P(13, 1 + y0, 14, 1, "#e8b42a"); P(14, -1 + y0, 12, 2, "rgba(255,240,160,0.25)"); }
+    if (ch === "dragon") { bloc(9, 3 + y0, 22, 9, "#3f9a4a", "#1f5a2a", true); P(9, 3 + y0, 4, 9, "#2f7a3a"); P(12, 6 + y0, 2, 2, "#ffe066"); P(26, 6 + y0, 2, 2, "#ffe066"); P(12, 7 + y0, 1, 1, "#1a1a1a"); P(27, 7 + y0, 1, 1, "#1a1a1a"); [15, 19, 23].forEach((x, k) => P(x, 1 + y0 - (k === 1 ? 1 : 0), 2, 2 + (k === 1 ? 1 : 0), "#2a7a3a")); P(8, 0 + y0, 2, 4, "#f4ecd8"); P(30, 0 + y0, 2, 4, "#f4ecd8"); for (let k = 0; k < 10; k++) P(10 + k * 2, 12 + y0, 1, 1, "#f4f1ea"); }
+    if (ch === "diademe") { bloc(11, 4 + y0, 18, 4, "#d8e4f0", "#7a8aa0"); [11, 15, 19, 23, 27].forEach((x, k) => { P(x, (k === 2 ? -1 : 1) + y0, 2, k === 2 ? 5 : 3, "#d8e4f0"); P(x, (k === 2 ? 0 : 2) + y0, 2, 1, "#5ab0ff"); }); P(18, 4 + y0, 4, 3, "#3a8dde"); P(18, 4 + y0, 1, 1, "#ffffff"); P(13, 5 + y0, 2, 2, "#5ab0ff"); P(25, 5 + y0, 2, 2, "#5ab0ff"); if (Math.sin((t || 0) * 5) > 0.6) P(24, 0 + y0, 1, 1, "#ffffff"); }
     // --- le bras qui fait coucou, à côté de la tête ---
     if (coucou) {
       const yb = yT - 10 + (haut2 ? 0 : 1), xb = haut2 ? 33 : 32;
       bloc(xb, yb, 3, 11, haut, hOO); P(xb + 2, yb, 1, 11, hC);
-      const mainC = cfg.main === "gants" ? "#c0392b" : CP === "astronaute" || CP === "chevalier" ? "#c9ced6" : peau;
+      const mainC = cfg.main === "gants" ? "#c0392b" : CP === "armuredor" ? "#ffd966" : CP === "astronaute" || CP === "chevalier" ? "#c9ced6" : peau;
       bloc(xb - (haut2 ? 0 : 1), yb - 4, 4, 4, mainC, mainC === peau ? pL : teinte(mainC, -0.5)); P(xb + (haut2 ? 3 : -1), yb - 5, 1, 2, mainC);
     }
   }
@@ -409,7 +461,7 @@ window.Avatar = (() => {
   }
 
   return {
-    PEAUX, CHEVEUX_COUL, YEUX, TENUES, PANTALONS, COIFFURES, LUNETTES, BARBES, MORPHOS, BOUCHES, BOUTIQUE, RAYONS, DEFAUT,
+    PEAUX, CHEVEUX_COUL, YEUX, TENUES, PANTALONS, COIFFURES, LUNETTES, BARBES, MORPHOS, BOUCHES, BOUTIQUE, RAYONS, TAUX_PM, DEFAUT,
     charger, existe, enregistrer, recupererEnLigne, deCesJoueurs, nettoyer, dessiner, tete, canevas
   };
 })();

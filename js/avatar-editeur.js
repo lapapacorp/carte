@@ -25,7 +25,9 @@ window.EditeurAvatar = function (zone) {
   tourner.onclick = () => { vue = vue === "face" ? "dos" : "face"; tourner.textContent = vue === "face" ? "🔄 Voir de dos" : "🔄 Voir de face"; M.son("clic"); };
   const etat = M.el("div", "ava-etat", "");
   const bourse = M.el("div", "ava-bourse", "");
-  gauche.append(cv, tourner, bourse, etat);
+  const boursePM = M.el("div", "ava-bourse ava-bourse-pm", "");
+  gauche.append(cv, tourner, bourse, boursePM, etat);
+  let soldePM = null;
 
   // --- les réglages ---
   const droite = M.el("div", "ava-droite");
@@ -70,7 +72,7 @@ window.EditeurAvatar = function (zone) {
     });
     contenu.append(l);
   }
-  const possede = (id) => achats.includes(id);
+  const possede = (id) => achats.includes(id) || (window.Papamoula && Papamoula.possede("avatar", id));
   function equipement(type, aucun) {
     const objets = A.BOUTIQUE.filter((x) => x.type === type && possede(x.id));
     if (!objets.length) { contenu.append(M.el("div", "ava-vide", "Rien pour l'instant : va voir la boutique 🛍️")); return; }
@@ -104,7 +106,7 @@ window.EditeurAvatar = function (zone) {
       if (!A.BOUTIQUE.some((x) => possede(x.id))) contenu.append(M.el("div", "ava-vide", "Rien pour l'instant : va voir la boutique 🛍️"));
       if (cfg.complet) contenu.append(M.el("div", "ava-info", "🦸 Ta tenue complète remplace le haut et le bas."));
     } else {
-      contenu.append(M.el("div", "ava-info", "Les pièces 🪙 se gagnent dans les jeux (Papa-doku, l'Aventure, Papapêche…). Bientôt : payer aussi en papamoula !"));
+      contenu.append(M.el("div", "ava-info", "Les pièces 🪙 se gagnent dans les jeux. Les papamoula (PM) se gagnent en regardant les lives de Papajoue : 60 par heure ! Les articles ✨ exclusifs ne s'achètent qu'en papamoula."));
       // les rayons de la boutique
       const rayons = M.el("div", "ava-rayons");
       A.RAYONS.forEach((R) => {
@@ -127,30 +129,48 @@ window.EditeurAvatar = function (zone) {
         carte.onpointerenter = () => { essayage = essai; };
         carte.onpointerleave = () => { essayage = null; };
         carte.append(icone, M.el("strong", null, x.nom));
-        const b = M.el("button", possede(x.id) ? "bouton-secondaire" : "bouton-principal");
-        b.type = "button";
+        if (x.exclusif) { carte.classList.add("ava-exclusif"); carte.append(M.el("div", "ava-badge-pm", "✨ Exclusif papamoula")); }
+        const actions = M.el("div", "ava-prix");
         if (possede(x.id)) {
-          b.textContent = cfg[x.type] === x.id ? "✓ Porté" : "Porter";
+          const b = M.el("button", "bouton-secondaire", cfg[x.type] === x.id ? "✓ Porté" : "Porter"); b.type = "button";
           b.onclick = () => changer(x.type, cfg[x.type] === x.id ? "" : x.id);
+          actions.append(b);
         } else {
-          b.textContent = x.prix + " 🪙";
-          b.onclick = async () => {
-            b.disabled = true;
-            const r = window.Bourse ? await Bourse.acheter("avatar", x.id, x.prix) : false;
-            if (!r) { M.son("aie"); etat.textContent = "Pas assez de pièces pour " + x.nom + " !"; b.disabled = false; return; }
-            achats = (r.achats && r.achats.avatar) || achats.concat(x.id);
-            M.son("bonus");
-            majBourse(r.pieces);
-            changer(x.type, x.id);
-          };
+          // en pièces (sauf les exclusifs)
+          if (!x.exclusif) {
+            const b = M.el("button", "bouton-principal", x.prix + " 🪙"); b.type = "button";
+            b.onclick = async () => {
+              b.disabled = true;
+              const r = window.Bourse ? await Bourse.acheter("avatar", x.id, x.prix) : false;
+              if (!r) { M.son("aie"); etat.textContent = "Pas assez de pièces pour " + x.nom + " !"; b.disabled = false; return; }
+              achats = (r.achats && r.achats.avatar) || achats.concat(x.id);
+              M.son("bonus"); majBourse(r.pieces); changer(x.type, x.id);
+            };
+            actions.append(b);
+          }
+          // en papamoula (si on est connecté avec Twitch)
+          if (window.Papamoula && Papamoula.connecte()) {
+            const b = M.el("button", "bouton-pm", Papamoula.format(x.pm)); b.type = "button";
+            b.title = Papamoula.format(x.pm) + " papamoula";
+            b.onclick = async () => {
+              if (b.dataset.sur !== "1") { b.dataset.sur = "1"; b.textContent = "Confirmer ?"; setTimeout(() => { b.dataset.sur = ""; b.textContent = Papamoula.format(x.pm); }, 3000); return; }
+              b.disabled = true; b.textContent = "…";
+              const r = await Papamoula.acheter("avatar", x.id);
+              if (!r.ok) { M.son("aie"); etat.textContent = Papamoula.messageErreur(r); b.disabled = false; b.dataset.sur = ""; b.textContent = Papamoula.format(x.pm); return; }
+              M.son("bonus"); majPM(r.solde); changer(x.type, x.id);
+              if (M.feter && x.exclusif) M.feter({ grand: x.pm >= 500000 });
+            };
+            actions.append(b);
+          } else if (x.exclusif) actions.append(M.el("small", "ava-info", "Connecte-toi avec Twitch pour l'acheter"));
         }
-        carte.append(b);
+        carte.append(actions);
         grille.append(carte);
       });
       contenu.append(grille);
     }
   }
   function majBourse(n) { bourse.textContent = "Tes pièces : " + n + " 🪙"; }
+  function majPM(n) { soldePM = n; boursePM.textContent = n === null ? "" : "Tes papamoula : " + Papamoula.format(n); }
 
   (async () => {
     if (!A.existe()) { const enLigne = await A.recupererEnLigne(); if (enLigne) cfg = enLigne; else A.enregistrer(cfg); }
@@ -159,6 +179,7 @@ window.EditeurAvatar = function (zone) {
       achats = (d.achats && d.achats.avatar) || [];
       majBourse(d.pieces || 0);
     }
+    if (window.Papamoula && Papamoula.connecte()) { await Papamoula.achats(); majPM(await Papamoula.solde()); }
     afficher();
   })();
   afficher();
