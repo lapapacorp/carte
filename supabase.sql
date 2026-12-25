@@ -432,7 +432,8 @@ begin
   return extensions.http((
     p_methode, 'https://api.streamelements.com/kappa/v2/' || p_chemin,
     array[extensions.http_header('Authorization', 'Bearer ' || trim(v_jwt)), extensions.http_header('Accept', 'application/json'), extensions.http_header('User-Agent', 'PapArcade/1.0 (carte Papajoue)')],
-    null, null
+    case when p_methode = 'GET' then null else 'application/json' end,
+    case when p_methode = 'GET' then null else '{}' end
   )::extensions.http_request);
 end $$;
 revoke all on function public.carte_se(text, text) from public, anon, authenticated;
@@ -497,6 +498,8 @@ begin
   if r.status <> 200 then return jsonb_build_object('ok', false, 'erreur', 'retrait_refuse_' || r.status); end if;
   insert into public.carte_pm_achats (user_id, login, rayon, article, prix) values (v_uid, v_login, p_rayon, p_article, v_prix);
   return jsonb_build_object('ok', true, 'solde', v_solde - v_prix, 'prix', v_prix);
+exception when others then
+  return jsonb_build_object('ok', false, 'erreur', 'serveur', 'detail', left(sqlerrm, 160));
 end $$;
 revoke all on function public.carte_papamoula_acheter(text, text) from public, anon;
 grant execute on function public.carte_papamoula_acheter(text, text) to authenticated;

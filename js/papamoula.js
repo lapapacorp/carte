@@ -33,7 +33,7 @@ window.Papamoula = (function () {
     if (!sb() || !connecte()) return { ok: false, erreur: "pas_connecte" };
     try {
       const { data, error } = await sb().rpc("carte_papamoula_acheter", { p_rayon: rayon, p_article: article });
-      if (error) return { ok: false, erreur: "reseau" };
+      if (error) { console.warn("papamoula achat", error); return { ok: false, erreur: "reseau", detail: error.message }; }
       if (data && data.ok) { cache.push({ rayon, article }); soldeConnu = data.solde; }
       return data || { ok: false, erreur: "reseau" };
     } catch (e) { return { ok: false, erreur: "reseau" }; }
@@ -47,7 +47,8 @@ window.Papamoula = (function () {
     if (e === "pas_connecte") return "Connecte-toi avec Twitch pour utiliser tes papamoula.";
     if (e === "deja_achete") return "Tu as déjà cet article !";
     if (e.startsWith("streamelements") || e.startsWith("retrait")) return "StreamElements ne répond pas, réessaie dans un moment.";
-    return "Oups, l'achat n'a pas marché. Réessaie !";
+    if (e === "article_inconnu") return "Cet article n'a pas de prix côté serveur : relance supabase.sql.";
+    return "Oups, l'achat n'a pas marché (" + e + (r && r.detail ? " : " + r.detail : "") + ").";
   }
   // pourquoi le solde n'a pas pu être lu (pour l'afficher)
   function raison() {
