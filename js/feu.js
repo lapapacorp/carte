@@ -12,7 +12,7 @@
   const OVERLAY = Q.get("overlay") === "1", FOND = Q.get("fond") !== "0", TEXTE = Q.get("texte") !== "0";
   const CHAINE = (Q.get("chaine") || "papajoue").toLowerCase(), DEMO = Math.min(20, parseInt(Q.get("demo") || "0", 10) || 0);
   const W = 1344, H = 756, T = 2;                     // taille de la scène et des avatars (pixels × 2)
-  const AH = 64 * T, AW = 40 * T;
+  const AH = 64 * T, AW = 64 * T; // plus large que l'avatar (40) : la place pour les objets penchés en main
   const cv = document.getElementById("scene"), ctx = cv.getContext("2d");
   cv.width = W; cv.height = H;
   if (OVERLAY) document.body.classList.add("overlay");

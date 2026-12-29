@@ -197,14 +197,18 @@ window.Avatar = (() => {
     if (!calque) { const c = document.createElement("canvas"); c.width = GW; c.height = GH + 8; calque = c.getContext("2d", { willReadFrequently: true }); }
     calque.clearRect(0, 0, GW, GH + 8); return calque;
   }
+  // l'objet penché a son propre calque, plus large que l'avatar : sinon le bout de l'épée sort du cadre et disparaît
+  const MARGE = 12, tamponObjet = document.createElement("canvas");
+  tamponObjet.width = GW + 2 * MARGE; tamponObjet.height = GH;
+  const go = tamponObjet.getContext("2d");
   function pencherObjet(g, px, py, a) {
     const W2 = GW, H2 = GH + 8, d = calque.getImageData(0, 0, W2, H2).data, co = Math.cos(a), si = Math.sin(a);
-    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+    for (let y = 0; y < H2; y++) for (let x = -MARGE; x < W2; x++) {
       // pixel d'arrivée (x, y) : d'où vient-il avant la rotation ?
       const dx = x + 0.5 - px, dy = y + 0.5 - py, sx = Math.floor(px + dx * co + dy * si), sy = Math.floor(py - dx * si + dy * co);
       if (sx < 0 || sy < 0 || sx >= W2 || sy >= H2) continue;
       const i = (sy * W2 + sx) * 4; if (d[i + 3] < 20) continue;
-      g.fillStyle = "rgba(" + d[i] + "," + d[i + 1] + "," + d[i + 2] + "," + (d[i + 3] / 255) + ")"; g.fillRect(x, y, 1, 1);
+      go.fillStyle = "rgba(" + d[i] + "," + d[i + 1] + "," + d[i + 2] + "," + (d[i + 3] / 255) + ")"; go.fillRect(x + MARGE, y + 4, 1, 1);
     }
   }
   function peindre(g, cfg, vue, t, salut) {
@@ -391,8 +395,9 @@ window.Avatar = (() => {
     if (m === "sceptre") { P(xm - 3, ym - 13, 2, 15, "#e8b42a"); P(xm - 3, ym - 13, 1, 15, "#fff0a8"); bloc(xm - 5, ym - 18, 6, 5, "#e8b42a", "#9a6f10"); P(xm - 4, ym - 17, 4, 3, "#d0302a"); P(xm - 4, ym - 17, 1, 1, "#ff9a9a"); if (Math.sin((t || 0) * 4) > 0.5) { P(xm - 7, ym - 19, 1, 1, "#ffffff"); P(xm, ym - 20, 1, 1, "#fff3b0"); } }
     if (m === "epeefeu") {
       const f = Math.floor((t || 0) * 10) % 3;
-      P(xm - 4, ym - 15, 2, 13, "#ffb347"); P(xm - 4, ym - 15, 1, 13, "#fff3b0"); P(xm - 6, ym - 2, 6, 1, "#5a3b28"); P(xm - 4, ym - 1, 2, 2, "#3a2418");
-      for (let k = 0; k < 7; k++) { P(xm - 6 + ((k + f) % 3), ym - 16 + k * 2, 1, 2, k % 2 ? "#ff6b3a" : "#ffd23a"); P(xm - 1 - ((k + f) % 2), ym - 15 + k * 2, 1, 1, "#ff6b3a"); }
+      // un peu plus grande (≈ +10 %) : lame de 15, garde de 7
+      P(xm - 4, ym - 17, 2, 15, "#ffb347"); P(xm - 4, ym - 17, 1, 15, "#fff3b0"); P(xm - 3, ym - 18, 1, 1, "#ffd23a"); P(xm - 7, ym - 2, 7, 1, "#5a3b28"); P(xm - 7, ym - 2, 1, 1, "#e8b42a"); P(xm - 1, ym - 2, 1, 1, "#e8b42a"); P(xm - 4, ym - 1, 2, 2, "#3a2418");
+      for (let k = 0; k < 8; k++) { P(xm - 6 + ((k + f) % 3), ym - 18 + k * 2, 1, 2, k % 2 ? "#ff6b3a" : "#ffd23a"); P(xm - 1 - ((k + f) % 2), ym - 17 + k * 2, 1, 1, "#ff6b3a"); }
     }
     if (m === "ballon") { for (let k = 0; k < 14; k++) P(xm - 2 - (k > 7 ? 1 : 0), ym - 1 - k, 1, 1, "#e8e8f0"); bloc(xm - 8, ym - 24, 8, 7, "#e74c3c", "#8a1a10", true); P(xm - 7, ym - 23, 2, 2, "#ff9a9a"); P(xm - 5, ym - 17, 2, 1, "#8a1a10"); }
     if (m === "parapluie") { P(xm - 2, ym - 18, 1, 19, "#5a3b28"); P(xm - 1, ym, 2, 1, "#5a3b28"); for (let r = 0; r < 6; r++) { const w = 6 + r * 3; P(xm - 2 - Math.floor(w / 2), ym - 24 + r, w, 1, r % 2 ? "#ffd23a" : "#ffe066"); } for (let k = 0; k < 4; k++) P(xm - 10 + k * 5, ym - 18, 3, 1, "#c09a10"); P(xm - 2, ym - 25, 1, 1, "#5a3b28"); }
@@ -406,7 +411,7 @@ window.Avatar = (() => {
       for (let x = 0; x < 8; x++) P(xm - 3 - x, ym - 22 + ond(x), 1, 7, "#7cc4f0");
       [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [1, 0], [2, 0], [2, 1], [1, 2], [5, 0], [5, 1], [5, 2], [5, 3], [4, 4], [3, 3]].forEach(([x, y]) => P(xm - 10 + x, ym - 21 + y + ond(7 - x), 1, 1, "#1a3a6a")); }
     if (m === "sabrelaser") { const c = ["#5affff", "#ff5ad0", "#8dff5a"][Math.floor((t || 0) * 0.5) % 3], v = Math.sin((t || 0) * 20) > 0 ? 0.35 : 0.22; P(xm - 3, ym - 3, 2, 4, "#5a5a66"); P(xm - 4, ym - 3, 4, 1, "#2b2b33"); P(xm - 5, ym - 21, 4, 18, "rgba(255,255,255," + v + ")"); P(xm - 4, ym - 21, 2, 18, c); P(xm - 4, ym - 21, 1, 18, "#ffffff"); }
-    if (penche) { cible = g; pencherObjet(g, xm - 1, ym, -0.17); } // ≈ 10° vers l'extérieur, autour de la main
+    if (penche) { cible = g; pencherObjet(g, xm - 1, ym, -0.35); } // ≈ 20° vers l'extérieur, autour de la main
     if (cfg.accessoire === "bandanacou" && face) { P(14, yT, 12, 2, "#c0392b"); for (let r = 0; r < 4; r++) P(16 + r, yT + 2 + r, 8 - r * 2, 1, "#c0392b"); P(16, yT, 1, 1, "#f4f1ea"); P(21, yT + 1, 1, 1, "#f4f1ea"); P(19, yT + 3, 1, 1, "#f4f1ea"); }
     if (cfg.accessoire === "casquecou") { P(12, yT, 16, 1, "#2b2b33"); bloc(11, yT - 1, 3, 3, "#e74c3c", "#7a1010"); bloc(26, yT - 1, 3, 3, "#e74c3c", "#7a1010"); }
     if (cfg.accessoire === "noeudpap" && face) { P(15, yT, 4, 3, "#d0302a"); P(21, yT, 4, 3, "#d0302a"); P(19, yT, 2, 3, "#8a1010"); P(15, yT, 1, 1, "#ff6a5a"); P(24, yT + 2, 1, 1, "#8a1010"); }
@@ -666,7 +671,7 @@ window.Avatar = (() => {
   }
   function rendre(cfg, vue, t, salut) {
     cfg = cfg || DEFAUT;
-    gt.clearRect(0, 0, GW, GH);
+    gt.clearRect(0, 0, GW, GH); go.clearRect(0, 0, GW + 2 * MARGE, GH);
     const tein = cfg.teinture;
     const c = tein ? Object.assign({}, cfg, { cheveux: TEMOIN }) : cfg;
     gt.save(); gt.translate(0, 4); peindre(gt, c, vue || "face", t || 0, salut); gt.restore();
@@ -721,6 +726,7 @@ window.Avatar = (() => {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(tampon, Math.round((o.x || 0) - (GW / 2) * taille), Math.round((o.y || 0) - GH * taille), GW * taille, GH * taille);
+    ctx.drawImage(tamponObjet, Math.round((o.x || 0) - (GW / 2 + MARGE) * taille), Math.round((o.y || 0) - GH * taille), (GW + 2 * MARGE) * taille, GH * taille); // l'objet en main, par-dessus
     ctx.restore();
   }
   // juste la tête (pour les classements) : un carré de 28 × 28
