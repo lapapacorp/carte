@@ -36,14 +36,14 @@ window.EditeurAvatar = function (zone) {
   droite.append(onglets, contenu);
   boite.append(gauche, droite);
 
-  function changer(cle, val) {
+  function changer(cle, val, sansRedessin) {
     cfg[cle] = val;
     salutJusqua = t + 1.6; // il fait coucou quand on le change
-    M.son("clic");
+    if (!sansRedessin) M.son("clic");
     clearTimeout(minuteur);
     etat.textContent = "…";
     minuteur = setTimeout(async () => { await A.enregistrer(cfg); etat.textContent = "✓ Enregistré"; }, 700);
-    afficher();
+    if (!sansRedessin) afficher();
   }
   function titre(txt) { contenu.append(M.el("div", "ava-titre", txt)); }
   function pastilles(cle, couleurs) {
@@ -57,7 +57,9 @@ window.EditeurAvatar = function (zone) {
     // et une couleur libre
     const libre = M.el("label", "ava-pastille ava-libre", "🎨");
     const inp = M.el("input"); inp.type = "color"; inp.value = cfg[cle];
-    inp.oninput = () => changer(cle, inp.value);
+    // pendant qu'on glisse dans la palette : on change juste la couleur (sans tout redessiner, sinon la palette se ferme)
+    inp.oninput = () => changer(cle, inp.value, true);
+    inp.onchange = () => changer(cle, inp.value);
     libre.append(inp);
     l.append(libre);
     contenu.append(l);

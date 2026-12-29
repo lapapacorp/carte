@@ -33,6 +33,8 @@
     .pop-vol { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 6px; display: none; z-index: 8; }
     .pop-vol input { width: 110px; accent-color: #FFD966; background: rgba(10,14,30,0.9); border-radius: 999px; padding: 6px 8px; }
     .reglage-son:hover .pop-vol, .reglage-son:focus-within .pop-vol { display: block; }
+    /* un seul réglage ouvert à la fois : celui sous la souris l'emporte */
+    .bandeau:hover .reglage-son:not(:hover) .pop-vol { display: none; }
     .mini { border: 0; background: rgba(255,255,255,0.12); color: #fff; border-radius: 8px; padding: 3px 7px; font-size: 15px; cursor: pointer; }
     .mini:hover { background: rgba(255,255,255,0.25); }
     /* 📻 la radio façon Winamp (habillage dessiné par Gemini, zones cliquables par-dessus) */
@@ -101,9 +103,9 @@
   <div id="bulle-clic" hidden></div>
   <div id="info-connexion" hidden>Connecte-toi avec Twitch sur <a href="index.html">la Pap'arcade</a> pour t'asseoir au coin du feu avec ton avatar 🔥</div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=20261229n"></script>
-  <script src="js/avatar.js?v=20261229n"></script>
-  <script src="js/feu-radio-liste.js?v=20261229n"></script>
-  <script src="js/feu.js?v=20261229n"></script>
+  <script src="js/config.js?v=20261229o"></script>
+  <script src="js/avatar.js?v=20261229o"></script>
+  <script src="js/feu-radio-liste.js?v=20261229o"></script>
+  <script src="js/feu.js?v=20261229o"></script>
 </body>
 </html>

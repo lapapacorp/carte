@@ -479,12 +479,15 @@ window.Avatar = (() => {
       P(13, 13 + y0, 4, 1, cO); P(23, 13 + y0, 4, 1, cO);           // sourcils
       P(19, 20 + y0, 2, 1, pOO);                                     // nez
       P(11, 20 + y0, 3, 2, "rgba(235,110,110,0.45)"); P(26, 20 + y0, 3, 2, "rgba(235,110,110,0.45)"); // joues
-      if (cfg.bouche === "content") { P(17, 23 + y0, 6, 1, "#8a2f1a"); P(16, 22 + y0, 1, 1, "#8a2f1a"); P(23, 22 + y0, 1, 1, "#8a2f1a"); }
-      else if (cfg.bouche === "emerveille") { P(17, 22 + y0, 6, 3, "#5a1f10"); P(18, 24 + y0, 4, 1, "#f19aa7"); P(17, 22 + y0, 6, 1, "#ffffff"); }
-      else P(17, 23 + y0, 6, 1, "#6a3a2a");
+      const bouche = () => {
+        if (cfg.bouche === "content") { P(17, 23 + y0, 6, 1, "#8a2f1a"); P(16, 22 + y0, 1, 1, "#8a2f1a"); P(23, 22 + y0, 1, 1, "#8a2f1a"); }
+        else if (cfg.bouche === "emerveille") { P(17, 22 + y0, 6, 3, "#5a1f10"); P(18, 24 + y0, 4, 1, "#f19aa7"); P(17, 22 + y0, 6, 1, "#ffffff"); }
+        else P(17, 23 + y0, 6, 1, "#6a3a2a");
+      };
+      bouche();
       const brb = teinte(chev, -0.1), brbO = teinte(chev, -0.4);
-      if (cfg.barbe === "courte") { P(10, 20 + y0, 20, 7, brb); P(12, 27 + y0, 16, 1, brb); P(10, 20 + y0, 2, 7, brbO); P(16, 22 + y0, 8, 3, peau); P(17, 23 + y0, 6, 1, "#8a2f1a"); }
-      if (cfg.barbe === "longue") { P(10, 20 + y0, 20, 8, brb); P(12, 28 + y0, 16, 3, brb); P(15, 31 + y0, 10, 2, brb); P(10, 20 + y0, 2, 8, brbO); P(16, 22 + y0, 8, 3, peau); P(17, 23 + y0, 6, 1, "#8a2f1a"); P(19, 27 + y0, 1, 4, brbO); }
+      if (cfg.barbe === "courte") { P(10, 20 + y0, 20, 7, brb); P(12, 27 + y0, 16, 1, brb); P(10, 20 + y0, 2, 7, brbO); P(15, 21 + y0, 10, 4, peau); bouche(); }
+      if (cfg.barbe === "longue") { P(10, 20 + y0, 20, 8, brb); P(12, 28 + y0, 16, 3, brb); P(15, 31 + y0, 10, 2, brb); P(10, 20 + y0, 2, 8, brbO); P(15, 21 + y0, 10, 4, peau); bouche(); P(19, 27 + y0, 1, 4, brbO); }
       if (cfg.barbe === "moustache") { P(15, 21 + y0, 10, 2, brb); P(14, 22 + y0, 1, 2, brb); P(25, 22 + y0, 1, 2, brb); P(15, 21 + y0, 10, 1, teinte(chev, 0.15)); }
       if (cfg.lunettes) {
         const c = "#1f1a24";
@@ -584,8 +587,26 @@ window.Avatar = (() => {
     if (ch === "antennes") { P(10, 8 + y0, 20, 1, "#5ab86a"); [12, 26].forEach((x, k) => { P(x + (k ? 1 : 0), 1 + y0, 1, 7, "#5ab86a"); bloc(x - 1 + (k ? 1 : 0), -2 + y0, 3, 3, "#8dff8a", "#3a8a3a", true); }); }
     if (ch === "ours") { bloc(10, 2 + y0, 20, 9, "#8a5a3a", "#4a2a10", true); bloc(9, 0 + y0, 5, 5, "#8a5a3a", "#4a2a10", true); bloc(26, 0 + y0, 5, 5, "#8a5a3a", "#4a2a10", true); P(10, 1 + y0, 3, 3, "#d8a878"); P(27, 1 + y0, 3, 3, "#d8a878"); P(10, 9 + y0, 20, 2, "#6a4020"); }
     if (ch === "casqueneon") { const g = Math.sin((t || 0) * 4) > 0 ? "#3affff" : "#b84aff"; P(10, 3 + y0, 20, 2, "#2b2b33"); P(12, 2 + y0, 16, 1, g); bloc(7, 9 + y0, 4, 7, "#2b2b33", "#111116"); bloc(29, 9 + y0, 4, 7, "#2b2b33", "#111116"); P(8, 10 + y0, 2, 5, g); P(30, 10 + y0, 2, 5, g); P(31, 16 + y0, 1, 4, "#2b2b33"); P(28, 19 + y0, 3, 1, "#2b2b33"); }
-    if (ch === "cornelicorne") { P(10, 8 + y0, 20, 1, "#ff9ad0"); for (let r = 0; r < 8; r++) P(19 + (r > 4 ? 0 : 0), 7 + y0 - r, r > 5 ? 1 : 2, 1, ["#ff9ad0", "#ffe066", "#a8e6ff", "#c39bff"][r % 4]); if (Math.sin((t || 0) * 5) > 0.6) P(22, -1 + y0, 1, 1, "#ffffff"); }
-    if (ch === "cornesdiable") { P(10, 8 + y0, 20, 1, "#7a1010"); [[12, -1], [26, 1]].forEach(([x, d]) => { P(x, 5 + y0, 3, 3, "#d0302a"); P(x + (d < 0 ? 0 : 1), 3 + y0, 2, 2, "#d0302a"); P(x + (d < 0 ? -1 : 2), 2 + y0, 1, 1, "#e8401a"); }); }
+    if (ch === "cornelicorne") { P(10, 8 + y0, 20, 1, "#ff9ad0");
+      // les petites oreilles de licorne sur le serre-tête
+      [[11, 1], [26, -1]].forEach(([x, d]) => { P(x, 5 + y0, 3, 3, "#ffffff"); P(x + (d > 0 ? 0 : 1), 3 + y0, 2, 2, "#ffffff"); P(x + (d > 0 ? 0 : 2), 2 + y0, 1, 1, "#ffffff"); P(x + 1, 5 + y0, 1, 2, "#ffb6d9"); P(x + (d > 0 ? 0 : 1), 4 + y0, 1, 1, "#ffb6d9"); P(x + (d > 0 ? -1 : 3), 4 + y0, 1, 4, "#d8c8e8"); }); for (let r = 0; r < 8; r++) P(19 + (r > 4 ? 0 : 0), 7 + y0 - r, r > 5 ? 1 : 2, 1, ["#ff9ad0", "#ffe066", "#a8e6ff", "#c39bff"][r % 4]); if (Math.sin((t || 0) * 5) > 0.6) P(22, -1 + y0, 1, 1, "#ffffff"); }
+    if (ch === "cornesdiable") {
+      // 😈 des cornes qui rougeoient, clignotent, avec des petites flammes qui dansent au bout
+      const tt = t || 0, lum = Math.sin(tt * 6) > 0.2, f = Math.floor(tt * 10) % 3;
+      const c1 = lum ? "#ff3a2a" : "#b01818", c2 = lum ? "#ff8a3a" : "#d0302a";
+      P(10, 8 + y0, 20, 1, "#5a0a0a");
+      [[11, -1], [26, 1]].forEach(([x, d]) => {
+        // une vraie corne recourbée : large à la base, fine au bout, qui part vers l'extérieur
+        [[0, 4], [0, 4], [0, 4], [-1, 3], [-1, 3], [-2, 3], [-2, 2], [-3, 2], [-3, 1]].forEach(([o, w], r) => {
+          const xx = d < 0 ? x + o : x + 3 - o - w + 1; P(xx, 8 + y0 - r, w, 1, r % 3 === 1 ? c2 : c1); P(d < 0 ? xx : xx + w - 1, 8 + y0 - r, 1, 1, "#5a0a0a");
+        });
+        P(x + (d < 0 ? 1 : 2), 6 + y0, 1, 1, "#ffb0a0");
+        // la petite flamme
+        const fx = x + (d < 0 ? -3 : 5), fy = -1 + y0;
+        P(fx - (f === 1 ? 1 : 0), fy - 1, 2, 2, "#ff8a1a"); P(fx, fy - 3 - (f === 2 ? 1 : 0), 1, 2, "#ffd23a"); if (f === 0) P(fx + d, fy - 4, 1, 1, "#fff3b0");
+      });
+      if (lum) { P(11, 1 + y0, 1, 1, "rgba(255,120,60,0.6)"); P(28, 1 + y0, 1, 1, "rgba(255,120,60,0.6)"); }
+    }
     if (ch === "chat") { P(10, 8 + y0, 20, 1, "#e66fa0"); [11, 24].forEach((x) => { bloc(x, 3 + y0, 5, 5, "#e66fa0", "#9a3a6a"); P(x + 1, 1 + y0, 3, 2, "#e66fa0"); P(x + 2, 0 + y0, 1, 1, "#e66fa0"); P(x + 1, 4 + y0, 3, 3, "#f9c3d8"); }); }
     if (ch === "toque") { bloc(11, -3 + y0, 18, 10, "#f7f7fa", "#b8b8c4", true); bloc(9, -1 + y0, 6, 6, "#f7f7fa", "#b8b8c4", true); bloc(25, -1 + y0, 6, 6, "#f7f7fa", "#b8b8c4", true); bloc(12, 6 + y0, 16, 4, "#f7f7fa", "#b8b8c4"); P(12, 7 + y0, 16, 1, "#dcdce6"); P(14, -2 + y0, 3, 2, "#ffffff"); }
     if (ch === "cowboy") { bloc(12, 1 + y0, 16, 8, "#9a6a3a", "#4a2a10", true); P(18, 1 + y0, 4, 2, "#7a4a26"); bloc(4, 9 + y0, 32, 2, "#8a5a2b", "#4a2a10"); P(3, 7 + y0, 2, 2, "#8a5a2b"); P(35, 7 + y0, 2, 2, "#8a5a2b"); P(12, 7 + y0, 16, 1, "#3a2010"); P(13, 2 + y0, 3, 4, "#b07a48"); }
