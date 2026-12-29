@@ -22,7 +22,7 @@
   const fond = new Image(); fond.src = "img/feu/campement.webp";
   const sprites = {};
   const sprite = (nom) => { if (!sprites[nom]) { sprites[nom] = new Image(); sprites[nom].src = "img/sprites/" + nom + ".webp"; } const i = sprites[nom]; return i.complete && i.naturalWidth ? i : null; };
-  const FEU = { x: 672, y: 522, rx: 108, ry: 58 }; // la zone des flammes où l'on ne marche pas (on peut toucher les cailloux)
+  const FEU = { x: 672, y: 522, rx: 108, ry: 58, ryH: 20 }; // la zone des flammes où l'on ne marche pas (on peut toucher les cailloux)
   const TENTE = { x: 262, y: 428 };
   // les places assises : x, y (= les hanches), dos = on le voit de dos (devant le feu)
   const SIEGES = [
@@ -32,7 +32,11 @@
   const hasard = (a, b) => a + Math.random() * (b - a);
   const choisir = (l) => l[Math.floor(Math.random() * l.length)];
   const hache = (s) => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
-  const dansFeu = (x, y) => { const dx = (x - FEU.x) / FEU.rx, dy = (y - FEU.y) / FEU.ry; return dx * dx + dy * dy < 1; };
+  // derrière le feu (en haut) on peut venir beaucoup plus près : les flammes cachent moins
+  const ryDe = (y) => (y < FEU.y ? FEU.ryH : FEU.ry);
+  const dansFeu = (x, y) => { const dx = (x - FEU.x) / FEU.rx, dy = (y - FEU.y) / ryDe(y); return dx * dx + dy * dy < 1; };
+  const angleFeu = (x, y) => Math.atan2((y - FEU.y) / ryDe(y), (x - FEU.x) / FEU.rx);
+  const bordFeu = (a, k) => ({ x: FEU.x + Math.cos(a) * FEU.rx * k, y: FEU.y + Math.sin(a) * (Math.sin(a) < 0 ? FEU.ryH : FEU.ry) * k });
   function pointLibre() {
     for (let k = 0; k < 40; k++) {
       const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
@@ -122,7 +126,7 @@
       } else {
         let nx = c.x + (dx / d) * v, ny = c.y + (dy / d) * v;
         // 🔥 on contourne le feu au lieu de marcher dedans
-        if (dansFeu(nx, ny)) { const a = Math.atan2((ny - FEU.y) / FEU.ry, (nx - FEU.x) / FEU.rx); const sgn = (dx * Math.sin(a) - dy * Math.cos(a)) > 0 ? -1 : 1; const a2 = a + sgn * 0.06; nx = FEU.x + Math.cos(a2) * FEU.rx * 1.02; ny = FEU.y + Math.sin(a2) * FEU.ry * 1.02; }
+        if (dansFeu(nx, ny)) { const a = angleFeu(nx, ny); const sgn = (dx * Math.sin(a) - dy * Math.cos(a)) > 0 ? -1 : 1; const b = bordFeu(a + sgn * 0.06, 1.02); nx = b.x; ny = b.y; }
         c.x = nx; c.y = ny;
       }
       return;
@@ -137,7 +141,7 @@
   // prix en papamoula (le serveur a le dernier mot : table carte_pm_articles, rayon « feu »)
   const ACTIONS = {
     coucou: { e: "👋", nom: "Coucou", prix: 0 }, coeur: { e: "❤️", nom: "Cœurs", prix: 0 }, danse: { e: "💃", nom: "Danse", prix: 0 },
-    pfc: { e: "✊", nom: "Pierre-feuille-ciseaux", prix: 0 }, tente: { e: "⛺", nom: "Se cacher", prix: 0 },
+    pfc: { e: "✊", nom: "Pierre-feuille-ciseaux", prix: 0 }, tente: { e: "⛺", nom: "Sieste dans la tente", prix: 0, cache: true },
     confettis: { e: "🎉", nom: "Confettis", prix: 10 }, prout: { e: "💨", nom: "Prout", prix: 20 },
     feu: { e: "🎆", nom: "Feu d'artifice", prix: 30 }, chamallow: { e: "🍡", nom: "Chamallow", prix: 50 }
   };
@@ -162,8 +166,8 @@
     if (nom === "tente") { if (c.cuit) manger(c); allerVers(c, TENTE.x, TENTE.y, (x) => { x.etat = "cache"; x.minuteur = hasard(8, 14); }); }
     if (nom === "chamallow") {
       if (c.cuit) return;
-      const a = Math.atan2((c.y - FEU.y) / FEU.ry, (c.x - FEU.x) / FEU.rx);
-      allerVers(c, FEU.x + Math.cos(a) * FEU.rx * 1.02, FEU.y + Math.sin(a) * FEU.ry * 1.02, (x) => { x.etat = "grille"; x.cuisson = 0; x.dos = x.y > FEU.y + 10; x.sens = x.x < FEU.x ? 1 : -1; });
+      const b = bordFeu(angleFeu(c.x, c.y), 1.02);
+      allerVers(c, b.x, b.y, (x) => { x.etat = "grille"; x.cuisson = 0; x.dos = x.y > FEU.y + 10; x.sens = x.x < FEU.x ? 1 : -1; });
     }
   }
   function manger(c) { if (!c || !c.cuit) return; dire(c, c.cuit === "brule" ? "Croustillant… 😬" : "Miam ! 😋", 2.5); c.cuit = null; c.etat = "debout"; c.minuteur = 2; fermerPanneau(c); }
@@ -263,6 +267,12 @@
     const c = campeurs.get(ev.id);
     if (ev.t === "action") lancerAction(c, ev.action);
     if (ev.t === "manger") manger(c);
+    if (ev.t === "aller" && c && !occupe(c)) { allerVers(c, +ev.x, +ev.y, (x) => { x.etat = "debout"; x.minuteur = hasard(8, 14); }); }
+    if (ev.t === "assoir" && c && !occupe(c)) {
+      const st = SIEGES[ev.s];
+      if (st && (!st.pris || st.pris === c.id)) { allerVers(c, st.x, st.y + 2, (x) => { if (st.pris && st.pris !== x.id) { x.etat = "debout"; x.minuteur = 3; return; } st.pris = x.id; x.siege = st; x.etat = "assis"; x.minuteur = hasard(25, 50); x.x = st.x; x.y = st.y; }); }
+      else dire(c, "C'est pris ! 😅", 2);
+    }
     if (ev.t === "offrir") offrir(c, ev.a);
     if (ev.t === "pfc-invite") pfcInviter(ev.id, ev.a, ev.partie);
     if (ev.t === "pfc-reponse") pfcReponse(ev.id, ev.partie, ev.ok);
@@ -319,12 +329,43 @@
   const LISTE = (window.RADIO_FEU || []).slice().sort(() => Math.random() - 0.5);
   const radio = new Audio(); radio.preload = "auto";
   let piste = -1;
+  const mmss = (s) => (isFinite(s) ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") : "-:--");
   function majRadio() {
     radio.volume = reglage.volume;
-    const p = LISTE[piste], el = document.getElementById("radio-titre"), b = document.getElementById("radio-lecture");
-    if (el) el.textContent = p ? "♪ " + p.titre + " — " + p.auteur : "📻 Radio du feu de camp";
-    if (b) b.textContent = reglage.musique && !radio.paused ? "⏸" : "▶";
+    const p = LISTE[piste], el = document.getElementById("radio-titre");
+    if (el) { const txt = p ? (piste + 1) + ". " + p.auteur + " — " + p.titre + " (" + mmss(radio.duration) + ")" : "📻 Radio du feu de camp · appuie sur ▶"; if (el.textContent !== txt) el.textContent = txt; }
+    const lit = !radio.paused;
+    ["radio-lecture", "radio-pause"].forEach((id, k) => { const b = document.getElementById(id); if (b) b.classList.toggle("actif", k ? (!lit && piste >= 0) : lit); });
   }
+  radio.addEventListener("loadedmetadata", majRadio);
+  // l'écran de gauche : le temps et un petit égaliseur qui suit vraiment la musique
+  let analyseur = null, freq = null;
+  function brancherAnalyseur() {
+    if (analyseur) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const src = audio.createMediaElementSource(radio); analyseur = audio.createAnalyser(); analyseur.fftSize = 64;
+      src.connect(analyseur); analyseur.connect(audio.destination); freq = new Uint8Array(analyseur.frequencyBinCount);
+      if (audio.state === "suspended") audio.resume();
+    } catch (e) { analyseur = null; }
+  }
+  const ecranR = document.getElementById("radio-ecran"), ecr = ecranR && ecranR.getContext("2d");
+  function dessinerRadio(t) {
+    const barre = document.getElementById("radio-barre");
+    if (barre) barre.style.width = (radio.duration ? (radio.currentTime / radio.duration) * 100 : 0) + "%";
+    if (!ecr) return;
+    const w = ecranR.width, h = ecranR.height; ecr.fillStyle = "#020602"; ecr.fillRect(0, 0, w, h);
+    ecr.fillStyle = "#7dff6a"; ecr.font = "700 46px 'Courier New', monospace"; ecr.textAlign = "right"; ecr.textBaseline = "top";
+    ecr.fillText(radio.paused && piste < 0 ? "--:--" : mmss(radio.currentTime), w - 10, 8);
+    if (!radio.paused) { ecr.font = "700 16px monospace"; ecr.textAlign = "left"; ecr.fillText("▶", 10, 18); }
+    if (analyseur && !radio.paused) analyseur.getByteFrequencyData(freq);
+    for (let k = 0; k < 14; k++) {
+      const v = analyseur && freq && !radio.paused ? freq[k + 1] / 255 : radio.paused ? 0.04 : 0.2 + 0.6 * Math.abs(Math.sin(t * 3 + k));
+      const bh = Math.max(3, v * 56), x = 10 + k * 20;
+      for (let y = 0; y < bh; y += 5) { ecr.fillStyle = y > 40 ? "#ff5a3a" : y > 26 ? "#ffd23a" : "#4ad84a"; ecr.fillRect(x, h - 8 - y - 4, 15, 4); }
+    }
+  }
+  function precedente() { if (!LISTE.length) return; if (radio.currentTime > 4) { radio.currentTime = 0; return; } piste = (piste - 2 + LISTE.length) % LISTE.length; suivante(); }
   function suivante() {
     if (!LISTE.length) return;
     piste = (piste + 1) % LISTE.length; radio.src = LISTE[piste].fichier;
@@ -334,15 +375,14 @@
   radio.addEventListener("ended", suivante);
   radio.addEventListener("play", majRadio); radio.addEventListener("pause", majRadio);
   function lecture() {
-    reglage.musique = !(reglage.musique && !radio.paused); garderReglages();
-    if (piste < 0) suivante();
-    if (reglage.musique) radio.play().catch(() => {}); else radio.pause();
+    reglage.musique = true; garderReglages(); brancherAnalyseur();
+    if (piste < 0) suivante(); else radio.play().catch(() => {});
     majRadio();
   }
   function demarrerSons() {
     if (demarre) return; demarre = true;
     majAmbiance();
-    if (reglage.musique) { if (piste < 0) suivante(); else radio.play().catch(() => {}); }
+    if (reglage.musique) { brancherAnalyseur(); if (piste < 0) suivante(); else radio.play().catch(() => {}); }
     const a = document.getElementById("activer-son"); if (a) a.hidden = true;
   }
   // les navigateurs attendent un premier clic avant de jouer du son (OBS, lui, joue tout de suite)
@@ -352,9 +392,14 @@
     const maj = () => { if (bS) bS.textContent = reglage.sons ? "🔊" : "🔇"; if (bA) bA.textContent = reglage.ambiance ? "🌲" : "🚫"; if (bS) bS.title = reglage.sons ? "Couper les bruitages" : "Remettre les bruitages"; if (bA) bA.title = reglage.ambiance ? "Couper l'ambiance (feu, forêt, vent)" : "Remettre l'ambiance"; };
     if (bS) bS.onclick = () => { reglage.sons = !reglage.sons; garderReglages(); maj(); };
     if (bA) bA.onclick = () => { reglage.ambiance = !reglage.ambiance; garderReglages(); majAmbiance(); maj(); };
-    const bL = document.getElementById("radio-lecture"), bN = document.getElementById("radio-suivante"), v = document.getElementById("radio-volume");
-    if (bL) bL.onclick = () => { demarrerSons(); lecture(); };
-    if (bN) bN.onclick = () => { demarrerSons(); if (!reglage.musique) { reglage.musique = true; garderReglages(); } suivante(); };
+    const $ = (id) => document.getElementById(id), v = $("radio-volume");
+    const allume = () => { demarrerSons(); brancherAnalyseur(); if (!reglage.musique) { reglage.musique = true; garderReglages(); } };
+    if ($("radio-lecture")) $("radio-lecture").onclick = () => { demarrerSons(); lecture(); };
+    if ($("radio-pause")) $("radio-pause").onclick = () => { reglage.musique = false; garderReglages(); radio.pause(); majRadio(); };
+    if ($("radio-stop")) $("radio-stop").onclick = () => { reglage.musique = false; garderReglages(); radio.pause(); radio.currentTime = 0; majRadio(); };
+    if ($("radio-suivante")) $("radio-suivante").onclick = () => { allume(); suivante(); };
+    if ($("radio-prec")) $("radio-prec").onclick = () => { allume(); precedente(); };
+    if ($("radio-progres")) $("radio-progres").onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); if (radio.duration) radio.currentTime = ((e.clientX - r.left) / r.width) * radio.duration; };
     if (v) { v.value = Math.round(reglage.volume * 100); v.oninput = () => { reglage.volume = v.value / 100; garderReglages(); majRadio(); }; }
     maj(); majRadio();
   }
@@ -482,11 +527,66 @@
     }
   }
 
+  // ---------- 🌿 le décor qui vit : arbres, nuages, eau, lanternes, lucioles, feuilles ----------
+  const nuages = Array.from({ length: 5 }, (_, k) => ({ x: k * 300 + hasard(0, 200), y: hasard(55, 150), l: hasard(120, 220), v: hasard(4, 9) }));
+  const rides = [], lucioles = Array.from({ length: 14 }, () => ({ x: hasard(250, 1100), y: hasard(300, 470), a: hasard(0, 6), v: hasard(0.4, 1) }));
+  const feuilles = [];
+  const LANTERNES = [{ x: 394, y: 316, r: 70 }, { x: 757, y: 462, r: 46 }];
+  function balancerArbres(t) {
+    // les cimes des arbres (à gauche et à droite) bougent un peu, ligne par ligne, comme sous le vent
+    [[0, 330], [1010, 334]].forEach(([x0, w]) => {
+      for (let y = 0; y < 300; y += 3) {
+        const k = 1 - y / 300, off = Math.sin(t * 1.1 + y * 0.035 + x0) * 1.8 * k + Math.sin(t * 2.3 + y * 0.11) * 0.6 * k;
+        ctx.drawImage(fond, x0, y, w, 3, x0 + off, y, w, 3);
+      }
+    });
+  }
+  function animerDecor(dt, t) {
+    nuages.forEach((n) => { n.x += n.v * dt; if (n.x - n.l > W) { n.x = -n.l * 1.2; n.y = hasard(55, 150); } });
+    if (Math.random() < dt * 2.2) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()); rides.push({ x: 670 + Math.cos(a) * 300 * r, y: 285 + Math.sin(a) * 42 * r, l: hasard(8, 26), t: 0, vie: hasard(1.4, 2.6) }); }
+    for (let i = rides.length - 1; i >= 0; i--) { rides[i].t += dt; if (rides[i].t > rides[i].vie) rides.splice(i, 1); }
+    lucioles.forEach((f) => { f.a += dt * f.v; f.x += Math.cos(f.a) * 8 * dt; f.y += Math.sin(f.a * 1.3) * 6 * dt; });
+    if (Math.random() < dt * 0.5) { const g = Math.random() < 0.5; feuilles.push({ x: g ? hasard(30, 300) : hasard(1040, 1320), y: hasard(80, 250), vx: hasard(-15, 15), vy: hasard(18, 34), r: hasard(0, 6), t: 0, c: Math.random() < 0.5 ? "#d9822b" : "#7fa046" }); }
+    for (let i = feuilles.length - 1; i >= 0; i--) { const f = feuilles[i]; f.t += dt; f.x += (f.vx + Math.sin(f.t * 2) * 20) * dt; f.y += f.vy * dt; f.r += dt * 2; if (f.y > H + 10) feuilles.splice(i, 1); }
+  }
+  function dessinerDecorFond(t) {
+    // ☁️ les nuages
+    ctx.save();
+    nuages.forEach((n) => { ctx.fillStyle = "rgba(150,170,210,0.16)"; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.ellipse(n.x + (k - 2) * n.l * 0.2, n.y + Math.abs(k - 2) * 4, n.l * 0.22, 16 - Math.abs(k - 2) * 3, 0, 0, Math.PI * 2); ctx.fill(); } });
+    // 💧 les petits traits sur l'étang
+    rides.forEach((r) => { const k = Math.sin((r.t / r.vie) * Math.PI); ctx.strokeStyle = "rgba(210,225,255," + (0.45 * k) + ")"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(r.x - r.l / 2, r.y); ctx.lineTo(r.x + r.l / 2, r.y); ctx.stroke(); });
+    // le reflet de la lune qui scintille
+    for (let k = 0; k < 4; k++) { const a = 0.25 + 0.25 * Math.sin(t * 3 + k * 1.7); ctx.fillStyle = "rgba(255,255,230," + a + ")"; ctx.fillRect(780 + k * 9 + Math.sin(t + k) * 4, 288 + k * 7, 14, 2); }
+    ctx.restore();
+  }
+  function dessinerDecorDevant(t) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    // 🏮 les deux lanternes
+    LANTERNES.forEach((l, k) => { const f = 0.85 + 0.1 * Math.sin(t * 6 + k * 2) + 0.05 * Math.sin(t * 15.3 + k); const g = ctx.createRadialGradient(l.x, l.y, 2, l.x, l.y, l.r * f); g.addColorStop(0, "rgba(255,210,120,0.45)"); g.addColorStop(1, "rgba(255,170,60,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(l.x, l.y, l.r * f, 0, Math.PI * 2); ctx.fill(); });
+    // ✨ les lucioles
+    lucioles.forEach((f, k) => { const a = Math.max(0, Math.sin(t * 2 + k * 1.3)); if (a < 0.05) return; ctx.fillStyle = "rgba(210,255,120," + a * 0.9 + ")"; ctx.beginPath(); ctx.arc(f.x, f.y, 2.2, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "rgba(210,255,120," + a * 0.2 + ")"; ctx.beginPath(); ctx.arc(f.x, f.y, 7, 0, Math.PI * 2); ctx.fill(); });
+    ctx.restore();
+    // 🍂 les feuilles qui tombent
+    feuilles.forEach((f) => { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.r); ctx.fillStyle = f.c; ctx.beginPath(); ctx.ellipse(0, 0, 5, 2.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); });
+    // 🌿 les feuillages du premier plan, dans les coins du bas, qui se balancent
+    [[-10, H + 10, 1], [W + 10, H + 10, -1]].forEach(([x, y, sgn], k) => {
+      for (let i = 0; i < 7; i++) {
+        const a = sgn * (-0.6 - i * 0.16) + Math.sin(t * 1.4 + i + k) * 0.06;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+        ctx.fillStyle = i % 2 ? "#14301c" : "#1b3d22"; ctx.beginPath(); ctx.ellipse(0, -70 - i * 6, 14, 78 - i * 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    });
+  }
+
   let tScene = 0, dernierT = performance.now();
   function boucle(now) {
     const dt = Math.min(0.05, (now - dernierT) / 1000); dernierT = now; tScene += dt;
     ctx.clearRect(0, 0, W, H);
-    if (FOND && fond.complete && fond.naturalWidth) ctx.drawImage(fond, 0, 0, W, H);
+    const fondPret = FOND && fond.complete && fond.naturalWidth;
+    if (fondPret) { ctx.drawImage(fond, 0, 0, W, H); balancerArbres(tScene); }
+    animerDecor(dt, tScene);
+    if (fondPret) dessinerDecorFond(tScene);
     animerFlammes(dt); animerEffets(dt); animerParties(dt);
     campeurs.forEach((c) => avancer(c, dt));
     if (FOND) dessinerFeu(tScene);
@@ -495,6 +595,8 @@
     ordre.forEach(dessinerCampeur);
     ordre.forEach((c) => { if (c.bulle && c.etat !== "cache" && c.haut != null) dessinerBulle(c.x, c.haut - 18, c.bulle.txt, c.bulle.t); }); // les bulles passent devant les pseudos
     dessinerEffets();
+    if (fondPret) dessinerDecorDevant(tScene);
+    if (!OVERLAY) dessinerRadio(tScene);
     requestAnimationFrame(boucle);
   }
   requestAnimationFrame(boucle);
@@ -557,7 +659,7 @@
     diffuser({ t: "action", id: moi.id, action: nom });
   }
   if (barre) {
-    Object.keys(ACTIONS).forEach((nom) => {
+    Object.keys(ACTIONS).filter((n) => !ACTIONS[n].cache).forEach((nom) => {
       const a = ACTIONS[nom], b = document.createElement("button"); b.type = "button"; b.className = "bouton-action";
       b.innerHTML = '<span class="e">' + a.e + "</span>" + a.nom + (a.prix ? ' <span class="prix">' + a.prix + " PM</span>" : "");
       b.addEventListener("click", () => cliquerAction(nom));
@@ -566,10 +668,28 @@
     const s = document.createElement("span"); s.id = "solde-pm"; barre.append(s);
   }
   function pointEcran(ev) { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) }; }
+  const bulleClic = document.getElementById("bulle-clic");
+  function proposer(ev, boutons) {
+    if (!bulleClic) return;
+    bulleClic.innerHTML = ""; bulleClic.hidden = false;
+    bulleClic.style.left = Math.min(window.innerWidth - 190, ev.clientX + 8) + "px"; bulleClic.style.top = Math.max(8, ev.clientY - 50) + "px";
+    boutons.forEach(([txt, fn]) => { const b = document.createElement("button"); b.type = "button"; b.className = "bouton-action"; b.textContent = txt; b.onclick = (e) => { e.stopPropagation(); bulleClic.hidden = true; fn(); }; bulleClic.append(b); });
+  }
   cv.addEventListener("click", (ev) => {
+    if (bulleClic) bulleClic.hidden = true;
     if (!moi) return;
     const p = pointEcran(ev);
-    if (Math.abs(p.x - moi.x) < 45 && p.y < moi.y + 20 && p.y > moi.y - AH - 20) barre.classList.toggle("ouvert");
+    if (Math.abs(p.x - moi.x) < 45 && p.y < moi.y + 20 && p.y > moi.y - AH - 20) { barre.classList.toggle("ouvert"); return; }
+    if (moi.etat === "cache" || occupe(moi)) return;
+    // ⛺ la tente
+    if (p.x > 130 && p.x < 360 && p.y > 270 && p.y < 445) { proposer(ev, [["💤 Faire une sieste dans la tente", () => diffuser({ t: "action", id: moi.id, action: "tente" })]]); return; }
+    // 🪵 un rondin ou un caillou pour s'asseoir
+    let best = -1, d0 = 60;
+    SIEGES.forEach((st, k) => { const d = Math.hypot(p.x - st.x, (p.y - (st.y - 10)) * 1.4); if (d < d0) { d0 = d; best = k; } });
+    if (best >= 0) { const st = SIEGES[best]; proposer(ev, [[st.pris && st.pris !== moi.id ? "🪵 Place prise…" : "🪵 S'asseoir ici", () => { if (!st.pris || st.pris === moi.id) diffuser({ t: "assoir", id: moi.id, s: best }); }]]); return; }
+    // 🚶 le sol de la plage
+    const dx = (p.x - 672) / 360, dy = (p.y - 565) / 140;
+    if (dx * dx + dy * dy < 1 && p.y > 440 && !dansFeu(p.x, p.y)) { proposer(ev, [["🚶 Aller ici", () => diffuser({ t: "aller", id: moi.id, x: Math.round(p.x), y: Math.round(p.y) })]]); return; }
   });
 
   // ---------- le temps réel (Supabase) ----------

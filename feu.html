@@ -26,11 +26,26 @@
     #panneau .titre { font-weight: 800; margin-bottom: 8px; text-align: center; }
     #panneau .choix { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-height: 40vh; overflow: auto; }
     #toast { position: fixed; top: 54px; left: 50%; transform: translateX(-50%); background: #c0392b; padding: 8px 14px; border-radius: 12px; font-weight: 700; font-size: 14px; z-index: 6; }
+    #bulle-clic { position: fixed; z-index: 7; display: flex; flex-direction: column; gap: 4px; background: rgba(16,22,44,0.95); border: 2px solid #FFD966; border-radius: 12px; padding: 6px; }
     .mini { border: 0; background: rgba(255,255,255,0.12); color: #fff; border-radius: 8px; padding: 3px 7px; font-size: 15px; cursor: pointer; }
     .mini:hover { background: rgba(255,255,255,0.25); }
-    #radio { position: fixed; left: 10px; top: 10px; display: flex; align-items: center; gap: 6px; background: rgba(10,14,30,0.7); padding: 5px 10px; border-radius: 999px; font-size: 13px; max-width: 46vw; backdrop-filter: blur(4px); }
-    #radio-titre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
-    #radio-volume { width: 70px; accent-color: #FFD966; }
+    /* 📻 la radio façon Winamp (habillage dessiné par Gemini, zones cliquables par-dessus) */
+    #radio { position: fixed; left: 10px; top: 10px; width: min(400px, 46vw); aspect-ratio: 900 / 327; background: url("img/feu/radio.webp") center / 100% 100% no-repeat; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); }
+    #radio-ecran { position: absolute; left: 4.85%; top: 12.7%; width: 25%; height: 30.4%; image-rendering: pixelated; }
+    #radio-titre-boite { position: absolute; left: 38.5%; top: 12.7%; width: 56.5%; height: 30.4%; overflow: hidden; display: flex; align-items: center; }
+    #radio-titre { white-space: nowrap; font: 700 clamp(10px, 1.1vw, 15px) "Courier New", monospace; color: #7dff6a; text-shadow: 0 0 6px rgba(125,255,106,0.6); padding-left: 100%; animation: defile 14s linear infinite; }
+    @keyframes defile { to { transform: translateX(-100%); } }
+    #radio-progres { position: absolute; left: 6.9%; top: 53.6%; width: 86.2%; height: 5%; cursor: pointer; border-radius: 3px; overflow: hidden; }
+    #radio-barre { height: 100%; width: 0; background: linear-gradient(90deg, #ff8a2a, #ffd23a); box-shadow: 0 0 8px #ff9a3a; }
+    .r-btn { position: absolute; top: 79%; width: 8.4%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 0; background: transparent; cursor: pointer; }
+    .r-btn:hover { background: rgba(255,220,140,0.18); box-shadow: 0 0 10px rgba(255,200,100,0.6); }
+    .r-btn:active { background: rgba(0,0,0,0.25); }
+    .r-btn.actif { box-shadow: 0 0 0 2px #ffd23a, 0 0 12px rgba(255,210,58,0.8); }
+    #radio-volume { position: absolute; left: 68.4%; top: 79%; width: 25.6%; transform: translateY(-50%); margin: 0; -webkit-appearance: none; appearance: none; background: transparent; height: 14%; cursor: pointer; }
+    #radio-volume::-webkit-slider-runnable-track { background: transparent; height: 100%; }
+    #radio-volume::-moz-range-track { background: transparent; }
+    #radio-volume::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 26px; margin-top: -2px; border-radius: 3px; background: linear-gradient(#e0b070, #8a5a2a); border: 2px solid #3a2410; }
+    #radio-volume::-moz-range-thumb { width: 9px; height: 22px; border-radius: 3px; background: linear-gradient(#e0b070, #8a5a2a); border: 2px solid #3a2410; }
     #activer-son { position: fixed; right: 12px; top: 12px; background: rgba(10,14,30,0.7); padding: 6px 12px; border-radius: 999px; font-size: 13px; }
     .bandeau { left: auto; right: 10px; transform: none; top: 52px; }
     body.overlay #radio, body.overlay #activer-son, body.overlay .bandeau, body.overlay #actions, body.overlay #info-connexion, body.overlay #panneau, body.overlay #toast { display: none !important; }
@@ -39,16 +54,27 @@
 <body>
   <div class="scene-boite"><canvas id="scene" aria-label="Le campement au coin du feu, avec les avatars des viewers connectés"></canvas></div>
   <div class="bandeau"><span id="compteur">🔥 On allume le feu…</span><button id="btn-sons" class="mini" type="button">🔊</button><button id="btn-ambiance" class="mini" type="button">🌲</button><a href="index.html">← Retour à la Pap'arcade</a></div>
-  <div id="radio"><button id="radio-lecture" class="mini" type="button" title="Lecture / pause">▶</button><button id="radio-suivante" class="mini" type="button" title="Morceau suivant">⏭</button><span id="radio-titre">📻 Radio du feu de camp</span><input id="radio-volume" type="range" min="0" max="100" aria-label="Volume de la musique"></div>
+  <div id="radio" aria-label="La radio du feu de camp">
+    <canvas id="radio-ecran" width="300" height="134"></canvas>
+    <div id="radio-titre-boite"><div id="radio-titre">📻 Radio du feu de camp</div></div>
+    <div id="radio-progres" title="Avancer dans le morceau"><div id="radio-barre"></div></div>
+    <button class="r-btn" id="radio-prec" type="button" title="Morceau précédent" style="left:10.29%"></button>
+    <button class="r-btn" id="radio-lecture" type="button" title="Lecture" style="left:21.4%"></button>
+    <button class="r-btn" id="radio-pause" type="button" title="Pause" style="left:32.5%"></button>
+    <button class="r-btn" id="radio-stop" type="button" title="Stop" style="left:43.55%"></button>
+    <button class="r-btn" id="radio-suivante" type="button" title="Morceau suivant" style="left:54.6%"></button>
+    <input id="radio-volume" type="range" min="0" max="100" aria-label="Volume de la musique">
+  </div>
   <div id="activer-son">🔈 Clique n'importe où pour entendre le feu</div>
   <div id="actions" aria-label="Tes actions au coin du feu"></div>
   <div id="panneau" hidden></div>
   <div id="toast" hidden></div>
+  <div id="bulle-clic" hidden></div>
   <div id="info-connexion" hidden>Connecte-toi avec Twitch sur <a href="index.html">la Pap'arcade</a> pour t'asseoir au coin du feu avec ton avatar 🔥</div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=20261229d"></script>
-  <script src="js/avatar.js?v=20261229d"></script>
-  <script src="js/feu-radio-liste.js?v=20261229d"></script>
-  <script src="js/feu.js?v=20261229d"></script>
+  <script src="js/config.js?v=20261229e"></script>
+  <script src="js/avatar.js?v=20261229e"></script>
+  <script src="js/feu-radio-liste.js?v=20261229e"></script>
+  <script src="js/feu.js?v=20261229e"></script>
 </body>
 </html>
