@@ -22,7 +22,7 @@
   const fond = new Image(); fond.src = "img/feu/campement.webp";
   const sprites = {};
   const sprite = (nom) => { if (!sprites[nom]) { sprites[nom] = new Image(); sprites[nom].src = "img/sprites/" + nom + ".webp"; } const i = sprites[nom]; return i.complete && i.naturalWidth ? i : null; };
-  const FEU = { x: 672, y: 522, rx: 142, ry: 80 }; // la zone du feu où l'on ne marche pas (les pieds restent dehors)
+  const FEU = { x: 672, y: 522, rx: 108, ry: 58 }; // la zone des flammes où l'on ne marche pas (on peut toucher les cailloux)
   const TENTE = { x: 262, y: 428 };
   // les places assises : x, y (= les hanches), dos = on le voit de dos (devant le feu)
   const SIEGES = [
@@ -163,7 +163,7 @@
     if (nom === "chamallow") {
       if (c.cuit) return;
       const a = Math.atan2((c.y - FEU.y) / FEU.ry, (c.x - FEU.x) / FEU.rx);
-      allerVers(c, FEU.x + Math.cos(a) * FEU.rx * 1.03, FEU.y + Math.sin(a) * FEU.ry * 1.04, (x) => { x.etat = "grille"; x.cuisson = 0; x.dos = x.y > FEU.y + 10; x.sens = x.x < FEU.x ? 1 : -1; });
+      allerVers(c, FEU.x + Math.cos(a) * FEU.rx * 1.02, FEU.y + Math.sin(a) * FEU.ry * 1.02, (x) => { x.etat = "grille"; x.cuisson = 0; x.dos = x.y > FEU.y + 10; x.sens = x.x < FEU.x ? 1 : -1; });
     }
   }
   function manger(c) { if (!c || !c.cuit) return; dire(c, c.cuit === "brule" ? "Croustillant… 😬" : "Miam ! 😋", 2.5); c.cuit = null; c.etat = "debout"; c.minuteur = 2; fermerPanneau(c); }
@@ -184,8 +184,9 @@
   function pfcInviter(de, a, partie) {
     const A1 = campeurs.get(de), B1 = campeurs.get(a);
     if (!A1 || !B1 || A1 === B1 || parties[partie]) return;
-    parties[partie] = { a: de, b: a, etat: "invite", choix: {}, t: 0 };
+    parties[partie] = { a: de, b: a, etat: "invite", choix: {}, t: 0, manche: 1, score: { [de]: 0, [a]: 0 } };
     dire(A1, "✊✋✌️ " + B1.pseudo + ", une partie ?", 6);
+    if (B1 === moi || OVERLAY) son("ding");
     if (B1 === moi) panneauInvitation(partie, A1);
     if (B1.demo) setTimeout(() => appliquer({ t: "pfc-reponse", id: a, partie, ok: Math.random() < 0.85 }), 1500);
   }
@@ -198,34 +199,54 @@
     if (dansFeu(mx - 50, my) || dansFeu(mx + 50, my)) my = Math.min(690, FEU.y + FEU.ry + 40);
     [A1, B1].forEach((c, k) => { allerVers(c, mx + (k ? 48 : -48), my, (x) => {
       x.etat = "pfc"; x.sens = k ? -1 : 1; x.dos = false;
-      if (x.demo) setTimeout(() => appliquer({ t: "pfc-choix", id: x.id, partie, choix: choisir(Object.keys(PFC)) }), hasard(1200, 3000));
+      if (x.demo) choixDemo(x, partie);
     }); });
     dire(B1, "C'est parti ! 💪", 2);
     if (A1 === moi || B1 === moi) setTimeout(() => panneauPfc(partie), 1600);
   }
-  function pfcChoix(id, partie, choix) {
+  function choixDemo(x, partie) { const m = parties[partie] && parties[partie].manche; setTimeout(() => appliquer({ t: "pfc-choix", id: x.id, partie, manche: m, choix: choisir(Object.keys(PFC)) }), hasard(1200, 3000)); }
+  function pfcChoix(id, partie, choix, manche) {
     const P = parties[partie]; if (!P || P.etat !== "jeu" || !PFC[choix] || (id !== P.a && id !== P.b) || P.choix[id]) return;
+    if (manche != null && manche !== P.manche) return;
     P.choix[id] = choix;
     dire(campeurs.get(id), "🤫 C'est choisi !", 2);
     if (P.choix[P.a] && P.choix[P.b]) pfcResultat(partie);
   }
+  // ✊✋✌️ en 2 manches gagnantes : une égalité se rejoue, et à 1-1 on fait la revanche
   function pfcResultat(partie) {
-    const P = parties[partie]; if (!P || P.etat === "fin") return;
-    P.etat = "fin";
-    [P.a, P.b].forEach((id) => { if (!P.choix[id]) P.choix[id] = Object.keys(PFC)[hache(partie + id) % 3]; }); // trop lent : choix au hasard (le même pour tous)
+    const P = parties[partie]; if (!P || P.etat !== "jeu") return;
+    P.etat = "revele";
+    [P.a, P.b].forEach((id) => { if (!P.choix[id]) P.choix[id] = Object.keys(PFC)[hache(partie + id + P.manche) % 3]; }); // trop lent : choix au hasard (le même pour tous)
     const A1 = campeurs.get(P.a), B1 = campeurs.get(P.b), ca = P.choix[P.a], cb = P.choix[P.b];
     const bat = { pierre: "ciseaux", feuille: "pierre", ciseaux: "feuille" };
     dire(A1, PFC[ca], 2.2); dire(B1, PFC[cb], 2.2);
     fermerPanneau();
     setTimeout(() => {
-      if (ca === cb) { dire(A1, "🤝 Égalité !", 3); dire(B1, "🤝 Égalité !", 3); }
+      if (!parties[partie]) return;
+      let fin = false;
+      if (ca === cb) { dire(A1, "🤝 Égalité, on rejoue !", 2.2); dire(B1, "🤝 Égalité !", 2.2); }
       else {
-        const g = bat[ca] === cb ? A1 : B1, p2 = g === A1 ? B1 : A1;
-        dire(g, "🏆 Gagné !", 3.5); dire(p2, "😵 Perdu…", 3.5);
-        if (g) for (let k = 0; k < 24; k++) { const a = hasard(-Math.PI, 0), v = hasard(120, 260); effets.push({ type: "confetti", x: g.x, y: g.y - 130, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: 1.8, t: 0, coul: ["#ffd23a", "#ff5a7a", "#5ad1ff"][k % 3], rot: 0 }); }
+        const g = bat[ca] === cb ? A1 : B1, gid = g === A1 ? P.a : P.b;
+        P.score[gid]++;
+        const sa = P.score[P.a], sbb = P.score[P.b], txt = Math.max(sa, sbb) + "-" + Math.min(sa, sbb);
+        if (P.score[gid] >= 2) {
+          fin = true; const p2 = g === A1 ? B1 : A1;
+          dire(g, "🏆 Gagné " + txt + " !", 4); dire(p2, "😵 Perdu " + txt + "…", 4); son("ding");
+          if (g) for (let k = 0; k < 30; k++) { const a = hasard(-Math.PI, 0), v = hasard(120, 260); effets.push({ type: "confetti", x: g.x, y: g.y - 130, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: 1.8, t: 0, coul: ["#ffd23a", "#ff5a7a", "#5ad1ff"][k % 3], rot: 0 }); }
+        } else {
+          dire(g, "Manche pour moi ! " + (sa === 1 && sbb === 1 ? "1-1, revanche !" : txt), 2.4);
+          dire(g === A1 ? B1 : A1, sa === 1 && sbb === 1 ? "Revanche ! 😤" : "Grr… 😤", 2.4);
+        }
       }
-      [A1, B1].forEach((c) => { if (c) { c.etat = "debout"; c.minuteur = 3; } });
-      delete parties[partie];
+      if (fin) { [A1, B1].forEach((c) => { if (c) { c.etat = "debout"; c.minuteur = 3; } }); delete parties[partie]; return; }
+      // manche suivante
+      setTimeout(() => {
+        if (!parties[partie]) return;
+        P.manche++; P.choix = {}; P.etat = "jeu"; P.t = 0;
+        dire(A1, "Manche " + P.manche + " !", 1.6);
+        if (A1 === moi || B1 === moi) panneauPfc(partie);
+        [A1, B1].forEach((c) => { if (c && c.demo) choixDemo(c, partie); });
+      }, 1200);
     }, 2300);
   }
   function animerParties(dt) {
@@ -245,25 +266,43 @@
     if (ev.t === "offrir") offrir(c, ev.a);
     if (ev.t === "pfc-invite") pfcInviter(ev.id, ev.a, ev.partie);
     if (ev.t === "pfc-reponse") pfcReponse(ev.id, ev.partie, ev.ok);
-    if (ev.t === "pfc-choix") pfcChoix(ev.id, ev.partie, ev.choix);
+    if (ev.t === "pfc-choix") pfcChoix(ev.id, ev.partie, ev.choix, ev.manche);
   }
   function diffuser(ev) {
     if (canal) canal.send({ type: "broadcast", event: "evt", payload: ev });
     else appliquer(ev);
   }
 
-  // ---------- les sons (petits sons fabriqués, sans fichier) ----------
-  let audio = null;
+  // ---------- 🔊 les sons : bruitages, ambiance (feu, forêt, vent) et la radio ----------
+  // réglages gardés sur l'appareil ; dans l'adresse : &sons=0, &ambiance=0, &musique=0 ou 1
+  const prefs = (() => { try { return JSON.parse(localStorage.getItem("feu-sons")) || {}; } catch (e) { return {}; } })();
+  const param = (k, def) => (Q.get(k) === "0" ? false : Q.get(k) === "1" ? true : prefs[k] != null ? prefs[k] : def);
+  const reglage = { sons: param("sons", true), ambiance: param("ambiance", true), musique: param("musique", !OVERLAY), volume: prefs.volume != null ? prefs.volume : 0.5 };
+  const garderReglages = () => { try { localStorage.setItem("feu-sons", JSON.stringify(reglage)); } catch (e) {} };
+  let audio = null, demarre = false;
+  const boucle1 = (src, v) => { const a = new Audio(src); a.loop = true; a.volume = v; a.preload = "auto"; return a; };
+  const AMB = { feu: boucle1("sons/ambiance/feu-crepite.mp3", 0.4), foret: boucle1("sons/ambiance/foret-insectes.mp3", 0.25) };
+  const vent = new Audio("sons/ambiance/vent.mp3"); vent.volume = 0;
+  const PROUTS = [1, 2, 3, 4, 5, 6].map((k) => "sons/sfx/prout" + k + ".mp3");
+  function majAmbiance() {
+    Object.values(AMB).forEach((a) => { if (reglage.ambiance && demarre) a.play().catch(() => {}); else a.pause(); });
+    if (!reglage.ambiance) vent.pause();
+  }
+  // le vent souffle de temps en temps, en montant et en redescendant doucement
+  setInterval(() => {
+    if (!reglage.ambiance || !demarre || !vent.paused) return;
+    vent.currentTime = 0; vent.volume = 0; vent.play().catch(() => {});
+    let t = 0; const id = setInterval(() => { t += 0.1; vent.volume = Math.max(0, Math.min(0.3, Math.sin((t / 14) * Math.PI) * 0.3)); if (t >= 14) { clearInterval(id); vent.pause(); } }, 100);
+  }, 45000);
   function son(nom) {
+    if (!reglage.sons || !demarre) return;
+    if (nom === "prout") { const a = new Audio(choisir(PROUTS)); a.volume = 0.7; a.playbackRate = hasard(0.95, 1.2); a.play().catch(() => {}); return; }
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
       const t0 = audio.currentTime, g = audio.createGain(); g.connect(audio.destination);
-      if (nom === "prout") {
-        const o = audio.createOscillator(), f = audio.createBiquadFilter(); o.type = "sawtooth"; f.type = "lowpass"; f.frequency.value = 420;
-        o.frequency.setValueAtTime(95, t0); o.frequency.linearRampToValueAtTime(62, t0 + 0.55);
-        const lfo = audio.createOscillator(), lg = audio.createGain(); lfo.frequency.value = 28; lg.gain.value = 22; lfo.connect(lg); lg.connect(o.frequency);
-        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
-        o.connect(f); f.connect(g); o.start(t0); lfo.start(t0); o.stop(t0 + 0.62); lfo.stop(t0 + 0.62);
+      if (nom === "ding") {
+        // 🔔 petite notification (invitation à pierre-feuille-ciseaux)
+        [[880, 0], [1320, 0.12]].forEach(([f, d]) => { const o = audio.createOscillator(), gg = audio.createGain(); o.type = "sine"; o.frequency.value = f; gg.gain.setValueAtTime(0.0001, t0 + d); gg.gain.exponentialRampToValueAtTime(0.25, t0 + d + 0.02); gg.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.6); o.connect(gg); gg.connect(audio.destination); o.start(t0 + d); o.stop(t0 + d + 0.65); });
       }
       if (nom === "fusee") {
         const o = audio.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(500, t0); o.frequency.exponentialRampToValueAtTime(1600, t0 + 0.9);
@@ -276,6 +315,50 @@
       }
     } catch (e) { /* pas de son, tant pis */ }
   }
+  // 📻 la radio
+  const LISTE = (window.RADIO_FEU || []).slice().sort(() => Math.random() - 0.5);
+  const radio = new Audio(); radio.preload = "auto";
+  let piste = -1;
+  function majRadio() {
+    radio.volume = reglage.volume;
+    const p = LISTE[piste], el = document.getElementById("radio-titre"), b = document.getElementById("radio-lecture");
+    if (el) el.textContent = p ? "♪ " + p.titre + " — " + p.auteur : "📻 Radio du feu de camp";
+    if (b) b.textContent = reglage.musique && !radio.paused ? "⏸" : "▶";
+  }
+  function suivante() {
+    if (!LISTE.length) return;
+    piste = (piste + 1) % LISTE.length; radio.src = LISTE[piste].fichier;
+    if (reglage.musique && demarre) radio.play().catch(() => {});
+    majRadio();
+  }
+  radio.addEventListener("ended", suivante);
+  radio.addEventListener("play", majRadio); radio.addEventListener("pause", majRadio);
+  function lecture() {
+    reglage.musique = !(reglage.musique && !radio.paused); garderReglages();
+    if (piste < 0) suivante();
+    if (reglage.musique) radio.play().catch(() => {}); else radio.pause();
+    majRadio();
+  }
+  function demarrerSons() {
+    if (demarre) return; demarre = true;
+    majAmbiance();
+    if (reglage.musique) { if (piste < 0) suivante(); else radio.play().catch(() => {}); }
+    const a = document.getElementById("activer-son"); if (a) a.hidden = true;
+  }
+  // les navigateurs attendent un premier clic avant de jouer du son (OBS, lui, joue tout de suite)
+  if (OVERLAY) demarrerSons(); else { ["pointerdown", "keydown"].forEach((ev) => window.addEventListener(ev, demarrerSons, { once: true })); }
+  function boutonsSon() {
+    const bS = document.getElementById("btn-sons"), bA = document.getElementById("btn-ambiance");
+    const maj = () => { if (bS) bS.textContent = reglage.sons ? "🔊" : "🔇"; if (bA) bA.textContent = reglage.ambiance ? "🌲" : "🚫"; if (bS) bS.title = reglage.sons ? "Couper les bruitages" : "Remettre les bruitages"; if (bA) bA.title = reglage.ambiance ? "Couper l'ambiance (feu, forêt, vent)" : "Remettre l'ambiance"; };
+    if (bS) bS.onclick = () => { reglage.sons = !reglage.sons; garderReglages(); maj(); };
+    if (bA) bA.onclick = () => { reglage.ambiance = !reglage.ambiance; garderReglages(); majAmbiance(); maj(); };
+    const bL = document.getElementById("radio-lecture"), bN = document.getElementById("radio-suivante"), v = document.getElementById("radio-volume");
+    if (bL) bL.onclick = () => { demarrerSons(); lecture(); };
+    if (bN) bN.onclick = () => { demarrerSons(); if (!reglage.musique) { reglage.musique = true; garderReglages(); } suivante(); };
+    if (v) { v.value = Math.round(reglage.volume * 100); v.oninput = () => { reglage.volume = v.value / 100; garderReglages(); majRadio(); }; }
+    maj(); majRadio();
+  }
+  boutonsSon();
 
   // ---------- le dessin ----------
   function dessinerFeu(t) {
@@ -343,9 +426,11 @@
     if (c.etat === "grille" || c.cuit) {
       const im = sprite(etapeChamallow(c)) || sprite("chamallow");
       const dy = c.cfg.morpho === "petit" ? 3 : c.cfg.morpho === "grand" ? -2 : 0;
-      const mainY = -AH + (45 + dy) * T, S = 50;
-      if (im) ctx.drawImage(im, 15, mainY - S + 8, S, S);
-      if (c.etat === "grille" && c.cuisson > 3 && Math.random() < 0.3) flammes.push({ x: c.x + (miroir ? -1 : 1) * 52, y: c.y + c.pied + mainY - S + 14, vy: -40, vx: hasard(-8, 8), vie: 0.6, t: 0, r: 2, etincelle: true });
+      const mainX = 19, mainY = -AH + (45 + dy) * T, S = 58, bx = mainX + 30, by = mainY - 25;
+      ctx.strokeStyle = "#8a5a2a"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(mainX - 4, mainY + 4); ctx.lineTo(bx + 2, by - 2); ctx.stroke();      // le bâton qui sort de la main
+      if (im) ctx.drawImage(im, bx - 0.08 * S, by - 0.94 * S, S, S);
+      if (c.etat === "grille" && c.cuisson > 3 && Math.random() < 0.3) flammes.push({ x: c.x + (miroir ? -1 : 1) * (bx + S * 0.4), y: c.y + c.pied + by - S * 0.6, vy: -40, vx: hasard(-8, 8), vie: 0.6, t: 0, r: 2, etincelle: true });
     }
     ctx.restore();
     // le pseudo
@@ -353,7 +438,6 @@
     ctx.font = "700 15px Quicksand, Nunito, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(10,14,30,0.85)";
     ctx.fillStyle = c === moi ? "#FFD966" : "#ffffff";
     ctx.strokeText(c.pseudo, c.x, haut); ctx.fillText(c.pseudo, c.x, haut);
-    if (c.bulle) dessinerBulle(c.x, haut - 18, c.bulle.txt, c.bulle.t);
     c.haut = haut;
   }
   function dessinerBulle(x, y, txt, reste) {
@@ -407,7 +491,9 @@
     campeurs.forEach((c) => avancer(c, dt));
     if (FOND) dessinerFeu(tScene);
     dessinerFlammes();
-    [...campeurs.values()].sort((a, b) => a.y - b.y).forEach(dessinerCampeur);
+    const ordre = [...campeurs.values()].sort((a, b) => a.y - b.y);
+    ordre.forEach(dessinerCampeur);
+    ordre.forEach((c) => { if (c.bulle && c.etat !== "cache" && c.haut != null) dessinerBulle(c.x, c.haut - 18, c.bulle.txt, c.bulle.t); }); // les bulles passent devant les pseudos
     dessinerEffets();
     requestAnimationFrame(boucle);
   }
@@ -441,7 +527,8 @@
   }
   function panneauPfc(partie) {
     if (!parties[partie] || parties[partie].etat !== "jeu") return;
-    ouvrirPanneau("Choisis vite !", Object.keys(PFC).map((k) => [PFC[k] + " " + k[0].toUpperCase() + k.slice(1), () => { diffuser({ t: "pfc-choix", id: moi.id, partie, choix: k }); fermerPanneau(); }]));
+    const P = parties[partie], sc = P.score[P.a] + "-" + P.score[P.b];
+    ouvrirPanneau("Manche " + P.manche + " (" + sc + ") : choisis vite !", Object.keys(PFC).map((k) => [PFC[k] + " " + k[0].toUpperCase() + k.slice(1), () => { diffuser({ t: "pfc-choix", id: moi.id, partie, manche: P.manche, choix: k }); fermerPanneau(); }]));
   }
   async function payer(nom) {
     const prix = ACTIONS[nom].prix;
@@ -545,7 +632,7 @@
         if (n === "pfc" && parPseudo(arg)) { appliquer({ t: "pfc-invite", id: c.id, a: parPseudo(arg).id, partie: "chat" + hache(l) }); return; }
         if ((n === "accepte" || n === "ok") && P) { appliquer({ t: "pfc-reponse", id: c.id, partie: P[0], ok: true }); return; }
         if ((n === "refuse" || n === "non") && P) { appliquer({ t: "pfc-reponse", id: c.id, partie: P[0], ok: false }); return; }
-        if (PFC[n] && J) { appliquer({ t: "pfc-choix", id: c.id, partie: J[0], choix: n }); return; }
+        if (PFC[n] && J) { appliquer({ t: "pfc-choix", id: c.id, partie: J[0], manche: J[1].manche, choix: n }); return; }
         if (n === "manger") { appliquer({ t: "manger", id: c.id }); return; }
         if (n === "offrir" && parPseudo(arg)) { appliquer({ t: "offrir", id: c.id, a: parPseudo(arg).id }); return; }
         // 💸 les actions payantes depuis le chat : seule la page de la personne elle-même paie (une seule fois)
