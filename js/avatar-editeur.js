@@ -72,7 +72,31 @@ window.EditeurAvatar = function (zone) {
     });
     contenu.append(l);
   }
-  const possede = (id) => achats.includes(id) || (window.Papamoula && Papamoula.possede("avatar", id));
+  // 🏆 la couronne des champions : offerte à ceux qui tiennent au moins SEUIL_TOP1 premières places en même temps
+  const SEUIL_TOP1 = 5;
+  let nbTop1 = null;
+  try { nbTop1 = (JSON.parse(localStorage.getItem("carte-top1")) || {}).nb; } catch (e) {}
+  const champion = () => nbTop1 != null && nbTop1 >= SEUIL_TOP1;
+  async function compterTop1() {
+    const S = window.CarteSession, u = S && S.utilisateur && S.utilisateur();
+    if (!S || !S.sb || !u) return;
+    try {
+      const sb = S.sb, ed = window.CONFIG.edition;
+      const { data } = await sb.from("carte_records").select("jeu, score").eq("edition", ed).eq("user_id", u.id);
+      let n = 0;
+      for (const r of data || []) {
+        const jeu = (window.JEUX || []).find((j) => j.id === r.jeu); if (!jeu) continue;
+        const q = sb.from("carte_records").select("user_id", { count: "exact", head: true }).eq("edition", ed).eq("jeu", r.jeu);
+        const { count } = await (jeu.sens === "asc" ? q.lt("score", r.score) : q.gt("score", r.score));
+        if (!count) n++;
+      }
+      nbTop1 = n; localStorage.setItem("carte-top1", JSON.stringify({ nb: n, quand: Date.now() }));
+      if (!champion() && cfg.chapeau === "couronnechampion") changer("chapeau", "");
+      afficher();
+    } catch (e) { /* hors ligne */ }
+  }
+  setTimeout(compterTop1, 300);
+  const possede = (id) => (id === "couronnechampion" ? champion() : achats.includes(id) || (window.Papamoula && Papamoula.possede("avatar", id)));
   function equipement(type, aucun) {
     const objets = A.BOUTIQUE.filter((x) => x.type === type && possede(x.id));
     if (!objets.length) { contenu.append(M.el("div", "ava-vide", "Rien pour l'instant : va voir la boutique 🛍️")); return; }
@@ -89,7 +113,7 @@ window.EditeurAvatar = function (zone) {
     });
     contenu.innerHTML = "";
     if (onglet === "corps") {
-      titre("Morphologie"); choix("morpho", A.MORPHOS);
+      titre("Morphologie"); choix("morpho", A.MORPHOS); titre("Silhouette"); choix("silhouette", A.SILHOUETTES);
       titre("Couleur de peau"); pastilles("peau", A.PEAUX);
     } else if (onglet === "tete") {
       titre("Coiffure"); choix("coiffure", A.COIFFURES);
@@ -163,6 +187,13 @@ window.EditeurAvatar = function (zone) {
         carte.onpointerleave = () => { essayage = null; };
         carte.append(icone, M.el("strong", null, x.nom));
         if (x.exclusif) { carte.classList.add("ava-exclusif"); carte.append(M.el("div", "ava-badge-pm", "✨ Exclusif papamoula")); }
+        if (x.recompense) {
+          carte.classList.add("ava-exclusif"); carte.append(M.el("div", "ava-badge-pm", "🏆 Récompense des champions"));
+          const actions = M.el("div", "ava-prix");
+          if (possede(x.id)) { const b = M.el("button", "bouton-secondaire", cfg[x.type] === x.id ? "✓ Porté" : "Porter"); b.type = "button"; b.onclick = () => changer(x.type, cfg[x.type] === x.id ? "" : x.id); actions.append(b); }
+          else actions.append(M.el("small", "ava-info", "Offerte si tu es 1er dans au moins " + SEUIL_TOP1 + " jeux en même temps" + (nbTop1 != null ? " (toi : " + nbTop1 + ")" : " · connecte-toi avec Twitch")));
+          carte.append(actions); grille.append(carte); return;
+        }
         const actions = M.el("div", "ava-prix");
         if (possede(x.id)) {
           const b = M.el("button", "bouton-secondaire", cfg[x.type] === x.id ? "✓ Porté" : "Porter"); b.type = "button";

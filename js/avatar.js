@@ -30,6 +30,7 @@ window.Avatar = (() => {
     { id: "bonnet", type: "chapeau", nom: "Bonnet de Noël", prix: 400 },
     { id: "casque", type: "chapeau", nom: "Casque de streamer", prix: 600 },
     { id: "couronne", type: "chapeau", nom: "Couronne royale", prix: 2500 },
+    { id: "couronnechampion", type: "chapeau", nom: "Couronne des champions", recompense: "top1" },
     { id: "sweat", type: "tenue", nom: "Sweat à capuche", prix: 200 },
     { id: "salopette", type: "tenue", nom: "Salopette", prix: 300 },
     { id: "gilet", type: "tenue", nom: "Gilet de pêche", prix: 500 },
@@ -138,7 +139,7 @@ window.Avatar = (() => {
   ];
   // 💸 les articles normaux s'achètent aussi en papamoula : 1 pièce = 50 papamoula
   const TAUX_PM = 50;
-  BOUTIQUE.forEach((x) => { x.exclusif = !x.prix; if (!x.pm) x.pm = x.prix * TAUX_PM; });
+  BOUTIQUE.forEach((x) => { if (x.recompense) { x.exclusif = false; x.prix = 0; x.pm = 0; return; } x.exclusif = !x.prix; if (!x.pm) x.pm = x.prix * TAUX_PM; });
   // les rayons de la boutique (un onglet chacun) ; « aucun » = le choix pour l'enlever
   const RAYONS = [
     { type: "chapeau", nom: "🎩 Chapeaux", aucun: "Sans chapeau" },
@@ -522,6 +523,14 @@ window.Avatar = (() => {
     if (ch === "paille") { bloc(12, 0 + y0, 16, 8, "#e0bc55", "#9a7a28", true); bloc(3, 8 + y0, 34, 3, "#ecc964", "#9a7a28"); P(12, 6 + y0, 16, 2, "#b8382e"); P(12, 0 + y0, 4, 6, "#c9a442"); for (let k = 0; k < 6; k++) P(5 + k * 6, 9 + y0, 2, 1, "#c9a442"); }
     if (ch === "bonnet") { bloc(11, 2 + y0, 18, 8, "#c0392b", "#7a1f16", true); bloc(24, -1 + y0, 6, 5, "#c0392b", "#7a1f16"); bloc(29, -3 + y0, 4, 4, "#f4f1ea", "#b8b2a8"); bloc(9, 9 + y0, 22, 3, "#f4f1ea", "#b8b2a8"); P(11, 2 + y0, 4, 7, "#a02e22"); }
     if (ch === "casque") { bloc(9, 4 + y0, 22, 3, "#2b2b33", "#111116", true); bloc(6, 13 + y0, 4, 8, "#2b2b33", "#111116"); bloc(30, 13 + y0, 4, 8, "#2b2b33", "#111116"); P(7, 15 + y0, 2, 4, "#e66fa0"); P(31, 15 + y0, 2, 4, "#e66fa0"); P(7, 7 + y0, 2, 6, "#2b2b33"); P(31, 7 + y0, 2, 6, "#2b2b33"); if (face) { P(31, 21 + y0, 1, 4, "#2b2b33"); P(28, 24 + y0, 4, 1, "#2b2b33"); } }
+    if (ch === "couronnechampion") {
+      // 🏆 la couronne des champions : plus haute, pierres de toutes les couleurs, une étoile qui scintille
+      bloc(10, 1 + y0, 20, 7, "#ffd23a", "#9a6f10");
+      [[10, -4], [14, -2], [18, -6], [23, -2], [27, -4]].forEach(([x, y]) => { bloc(x, y + y0, 3, 6, "#ffd23a", "#9a6f10"); P(x + 1, y - 1 + y0, 1, 1, "#fff3b0"); });
+      P(10, 1 + y0, 20, 1, "#fff3b0"); P(10, 6 + y0, 20, 1, "#c9961a");
+      [[12, "#3a8dde"], [16, "#2ecc71"], [19, "#c0392b"], [23, "#9b59b6"], [26, "#3a8dde"]].forEach(([x, c]) => P(x, 3 + y0, 2, 2, c));
+      P(19, -6 + y0, 1, 1, "#ffffff"); if (Math.sin((t || 0) * 4) > 0.3) { P(17, -7 + y0, 1, 1, "#ffffff"); P(21, -7 + y0, 1, 1, "#ffffff"); P(19, -8 + y0, 1, 1, "#ffffff"); }
+    }
     if (ch === "couronne") { bloc(11, 2 + y0, 18, 6, "#e8b42a", "#9a6f10"); [11, 16, 22, 27].forEach((x, k) => bloc(x + (k > 1 ? -1 : 0), -2 + y0 + (k % 3 ? 0 : 1), 3, 4, "#e8b42a", "#9a6f10")); P(18, 4 + y0, 4, 3, "#c0392b"); P(13, 4 + y0, 2, 2, "#3a8dde"); P(25, 4 + y0, 2, 2, "#3a8dde"); P(11, 2 + y0, 18, 1, "#fde68a"); }
     // le bandana fait le tour de la tête : une bande sur le front, le nœud et les deux pans sur le côté
     if (ch === "bandana") {
@@ -554,14 +563,14 @@ window.Avatar = (() => {
     if (ch === "diademe") { bloc(11, 4 + y0, 18, 4, "#d8e4f0", "#7a8aa0"); [11, 15, 19, 23, 27].forEach((x, k) => { P(x, (k === 2 ? -1 : 1) + y0, 2, k === 2 ? 5 : 3, "#d8e4f0"); P(x, (k === 2 ? 0 : 2) + y0, 2, 1, "#5ab0ff"); }); P(18, 4 + y0, 4, 3, "#3a8dde"); P(18, 4 + y0, 1, 1, "#ffffff"); P(13, 5 + y0, 2, 2, "#5ab0ff"); P(25, 5 + y0, 2, 2, "#5ab0ff"); if (Math.sin((t || 0) * 5) > 0.6) P(24, 0 + y0, 1, 1, "#ffffff"); }
     // 🦜 le perroquet sur l'épaule (à droite de l'écran)
     if (cfg.compagnon === "perroquet") {
-      // 🦜 posé juste à droite du visage, sans rien ajouter sur l'épaule
-      const yP = yT - 1, h = Math.sin((t || 0) * 5) > 0.7 ? 1 : 0, x = 32;
-      P(x + 1, yP - 1, 2, 3, "#2a7ad8");                                     // la queue
+      // 🦜 posé sur l'épaule (à droite de l'écran), devant le bas du visage
+      const yP = yT, h = Math.sin((t || 0) * 5) > 0.7 ? 1 : 0, x = 26;
       bloc(x, yP - 7 + h, 4, 6, "#e83a3a", "#7a1010");                        // le corps
       P(x + 1, yP - 4 + h, 2, 3, "#2a7ad8"); P(x + 1, yP - 2 + h, 2, 1, "#ffd23a"); // l'aile
       bloc(x, yP - 10 + h, 4, 3, "#e83a3a", "#7a1010");                       // la tête
       if (face) { P(x + 4, yP - 9 + h, 1, 2, "#f4e0a0"); P(x + 4, yP - 8 + h, 1, 1, "#3a3a3a"); P(x + 2, yP - 9 + h, 1, 1, "#ffffff"); P(x + 3, yP - 9 + h, 1, 1, "#1a1a1a"); }
       else P(x + 1, yP - 9 + h, 2, 1, "#b02020");
+      P(x + 1, yP, 1, 1, "#3a3a3a"); P(x + 3, yP, 1, 1, "#3a3a3a");          // les pattes, sur l'épaule
     }
     // --- le bras qui fait coucou, à côté de la tête ---
     if (coucou) {

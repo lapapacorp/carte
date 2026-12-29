@@ -4,12 +4,12 @@
 //   ?overlay=1      → pour OBS : pas de boutons, ton avatar n'apparaît pas
 //   &fond=0         → fond transparent (seuls les avatars et le feu)
 //   &chaine=papajoue→ la chaîne Twitch dont on lit le chat (bulles + commandes !coucou, !pfc…)
-//   &texte=1        → les bulles montrent le message du chat (sinon « … »)
+//   &texte=0        → les bulles montrent « … » au lieu du message du chat
 //   &demo=8         → ajoute 8 avatars de démonstration (pour essayer la scène)
 (function () {
   const C = window.CONFIG, A = window.Avatar;
   const Q = new URLSearchParams(location.search);
-  const OVERLAY = Q.get("overlay") === "1", FOND = Q.get("fond") !== "0", TEXTE = Q.get("texte") === "1";
+  const OVERLAY = Q.get("overlay") === "1", FOND = Q.get("fond") !== "0", TEXTE = Q.get("texte") !== "0";
   const CHAINE = (Q.get("chaine") || "papajoue").toLowerCase(), DEMO = Math.min(20, parseInt(Q.get("demo") || "0", 10) || 0);
   const W = 1344, H = 756, T = 2;                     // taille de la scène et des avatars (pixels × 2)
   const AH = 64 * T, AW = 40 * T;
@@ -518,6 +518,7 @@
   }
   demarrer();
 
+  window.FeuCommande = window.FeuCommande || { prendre(id) { const k = "feu-cmd-" + id; try { if (localStorage.getItem(k)) return false; localStorage.setItem(k, Date.now()); setTimeout(() => localStorage.removeItem(k), 60000); } catch (e) {} return true; } };
   // ---------- le chat Twitch (lecture anonyme, comme un spectateur) : bulles et commandes ----------
   // Les actions GRATUITES marchent aussi depuis le chat. Celles en papamoula se paient sur la page.
   function chatTwitch() {
@@ -547,6 +548,8 @@
         if (PFC[n] && J) { appliquer({ t: "pfc-choix", id: c.id, partie: J[0], choix: n }); return; }
         if (n === "manger") { appliquer({ t: "manger", id: c.id }); return; }
         if (n === "offrir" && parPseudo(arg)) { appliquer({ t: "offrir", id: c.id, a: parPseudo(arg).id }); return; }
+        // 💸 les actions payantes depuis le chat : seule la page de la personne elle-même paie (une seule fois)
+        if (ACTIONS[n] && ACTIONS[n].prix) { if (c === moi && window.FeuCommande && FeuCommande.prendre(tags.id || l)) cliquerAction(n); return; }
       }
       if (/<3|❤|💖|💕|😍/.test(msg)) lancerAction(c, "coeur");
       c.bulle = { txt: TEXTE ? msg : "…", t: TEXTE ? 5 : 3.2 };
