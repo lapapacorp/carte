@@ -375,17 +375,20 @@ window.Avatar = (() => {
     // 🐾 le compagnon, assis à côté (à droite de l'écran)
     if (["chatroux", "hibou", "minilicorne", "lapin", "cochondinde"].includes(cfg.compagnon)) {
       const b = yJ + jambe + 3, cp = cfg.compagnon, bat = Math.sin((t || 0) * 6) > 0.85;
-      if (cp === "chatroux") { P(31, b - 6 + (bat ? 1 : 0), 1, 4, "#e8842a"); bloc(32, b - 7, 6, 6, "#e8842a", "#9a4a10"); P(35, b - 6, 2, 5, "#ffd8a8"); bloc(33, b - 12, 5, 5, "#e8842a", "#9a4a10"); P(33, b - 14, 1, 2, "#e8842a"); P(37, b - 14, 1, 2, "#e8842a"); P(34, b - 10, 1, 1, bat ? "#9a4a10" : "#3a8d3a"); P(36, b - 10, 1, 1, bat ? "#9a4a10" : "#3a8d3a"); P(35, b - 9, 1, 1, "#f08aa0"); P(33, b - 11, 1, 1, "#c96a1a"); }
-      if (cp === "hibou") { bloc(32, b - 10, 7, 10, "#8a5a3a", "#4a2a10", true); P(34, b - 6, 3, 4, "#d8b890"); P(33, b - 9, 2, 2, "#ffffff"); P(36, b - 9, 2, 2, "#ffffff"); P(33 + (bat ? 0 : 1), b - 8, 1, 1, "#1a1a1a"); P(36 + (bat ? 0 : 1), b - 8, 1, 1, "#1a1a1a"); P(35, b - 7, 1, 1, "#e8a02a"); P(32, b - 11, 2, 1, "#6a4020"); P(37, b - 11, 2, 1, "#6a4020"); P(34, b, 1, 1, "#e8a02a"); P(36, b, 1, 1, "#e8a02a"); }
+      if (cp === "chatroux") { P(31, b - 6 + (bat ? 1 : 0), 1, 4, "#e8842a"); bloc(32, b - 7, 6, 6, "#e8842a", "#9a4a10"); bloc(33, b - 12, 5, 5, "#e8842a", "#9a4a10"); P(33, b - 14, 1, 2, "#e8842a"); P(37, b - 14, 1, 2, "#e8842a"); P(33, b - 11, 1, 1, "#c96a1a");
+        if (face) { P(35, b - 6, 2, 5, "#ffd8a8"); P(34, b - 10, 1, 1, bat ? "#9a4a10" : "#3a8d3a"); P(36, b - 10, 1, 1, bat ? "#9a4a10" : "#3a8d3a"); P(35, b - 9, 1, 1, "#f08aa0"); }
+        else { P(34, b - 11, 3, 1, "#c96a1a"); P(34, b - 5, 3, 1, "#c96a1a"); } }
+      if (cp === "hibou") { bloc(32, b - 10, 7, 10, "#8a5a3a", "#4a2a10", true); P(32, b - 11, 2, 1, "#6a4020"); P(37, b - 11, 2, 1, "#6a4020"); P(34, b, 1, 1, "#e8a02a"); P(36, b, 1, 1, "#e8a02a");
+        if (face) { P(34, b - 6, 3, 4, "#d8b890"); P(33, b - 9, 2, 2, "#ffffff"); P(36, b - 9, 2, 2, "#ffffff"); P(33 + (bat ? 0 : 1), b - 8, 1, 1, "#1a1a1a"); P(36 + (bat ? 0 : 1), b - 8, 1, 1, "#1a1a1a"); P(35, b - 7, 1, 1, "#e8a02a"); }
+        else { [b - 8, b - 5, b - 2].forEach((y) => P(34, y, 3, 1, "#6a4020")); } }
       if (cp === "minilicorne") {
         // 🦄 petite licorne debout : corps blanc, crinière et queue arc-en-ciel, corne dorée
         const bl = "#ffffff", ct = "#b9a8d8", arc = ["#ff8fc8", "#c39bff", "#8fd8ff", "#9af0b0"];
         bloc(31, b - 7, 6, 4, bl, ct);                                       // le corps
         [31, 33, 35, 36].forEach((x, k) => { P(x + (k > 1 ? 0 : 0), b - 3, 1, 3, bl); P(x, b, 1, 1, "#d8c0f0"); }); // pattes + sabots
         bloc(35, b - 12, 2, 5, bl, ct);                                     // l'encolure
-        bloc(35, b - 14, 4, 3, bl, ct); P(38, b - 12, 2, 2, bl); P(39, b - 12, 1, 2, ct); P(39, b - 11, 1, 1, "#f6b8c8"); // tête + museau
-        P(37, b - 13, 1, 1, "#2a1a3a"); P(38, b - 14, 1, 1, "#2a1a3a");       // l'œil et les cils
-        P(38, b - 12, 1, 1, "#ffc0d0");                                     // la joue
+        bloc(35, b - 14, 4, 3, bl, ct); P(38, b - 12, 2, 2, bl); P(39, b - 12, 1, 2, ct); if (face) P(39, b - 11, 1, 1, "#f6b8c8"); // tête + museau
+        if (face) { P(37, b - 13, 1, 1, "#2a1a3a"); P(38, b - 12, 1, 1, "#ffc0d0"); } // un seul œil (on la voit de profil) et la joue
         P(37, b - 17, 1, 3, "#ffd23a"); P(37, b - 16, 1, 1, "#fff3a0");       // la corne
         P(36, b - 15, 1, 1, ct);                                            // l'oreille
         arc.forEach((c, k) => { P(34, b - 14 + k * 2, 1, 2, c); });          // la crinière
@@ -396,13 +399,14 @@ window.Avatar = (() => {
         const bl = "#ece8e0", ct = "#8a8478", d = bat ? 1 : 0;
         bloc(32, b - 6, 6, 6, bl, ct); P(31, b - 4, 2, 2, "#ffffff");       // corps + pompon
         bloc(34, b - 11, 5, 5, bl, ct);                                     // la tête
-        P(35, b - 15 + d, 1, 4 - d, bl); P(37, b - 15, 1, 4, bl); P(35, b - 14 + d, 1, 2, "#f6a8b8"); P(37, b - 14, 1, 2, "#f6a8b8"); // les oreilles
-        P(37, b - 9, 1, 1, "#2a1a1a"); P(38, b - 8, 1, 1, "#f08aa0"); P(33, b, 2, 1, bl); P(36, b, 2, 1, bl);
+        P(35, b - 15 + d, 1, 4 - d, bl); P(37, b - 15, 1, 4, bl); if (face) { P(35, b - 14 + d, 1, 2, "#f6a8b8"); P(37, b - 14, 1, 2, "#f6a8b8"); } // les oreilles (l'intérieur rose seulement de face)
+        if (face) { P(37, b - 9, 1, 1, "#2a1a1a"); P(38, b - 8, 1, 1, "#f08aa0"); } else P(32, b - 5, 2, 2, "#ffffff");
+        P(33, b, 2, 1, bl); P(36, b, 2, 1, bl);
       }
       if (cp === "cochondinde") {
         const br = "#c98a4a", ct = "#6a3a1a", bl = "#f4ecd8";
         bloc(31, b - 6, 8, 6, br, ct); P(34, b - 5, 3, 5, bl); P(31, b - 5, 2, 2, "#3a2a1a"); // le corps, taches blanche et noire
-        P(37, b - 5, 1, 1, "#1a1a1a"); P(38, b - 3, 1, 1, "#f08aa0"); P(35, b - 7, 2, 1, "#a86a3a"); P(37, b - 7, 1, 1, "#a86a3a"); // œil, nez, oreilles
+        if (face) { P(37, b - 5, 1, 1, "#1a1a1a"); P(38, b - 3, 1, 1, "#f08aa0"); } P(35, b - 7, 2, 1, "#a86a3a"); P(37, b - 7, 1, 1, "#a86a3a"); // œil, nez (de face), oreilles
         P(33, b, 1, 1, "#f0b8a0"); P(37, b, 1, 1, "#f0b8a0"); if (bat) P(39, b - 3, 1, 1, "#ffffff");
       }
     }
@@ -414,8 +418,8 @@ window.Avatar = (() => {
       bloc(32, b - 7, 6, 6, corps, ctr); P(35, b - 7, 3, 5, ventre);                                                // le corps
       P(35, b - 2, 1, 2, ventre); P(37, b - 2, 1, 2, ventre);                                                       // les pattes
       bloc(33, b - 12, 5, 4, corps, ctr); P(36, b - 10, 3, 2, ventre); P(38, b - 10, 1, 1, "#000000");           // la tête et le museau
-      P(35, b - 11, 1, 1, cmp === "darwin" ? "#c07a2a" : "#ffe066");                                              // l'œil
-      if (cmp === "darwin") { P(33, b - 13, 2, 3, corps); P(34, b - 12, 2, 1, "#f4f1ea"); P(37, b - 8, 1, 2, "#f08aa0"); }
+      if (face) P(35, b - 11, 1, 1, cmp === "darwin" ? "#c07a2a" : "#ffe066");                                    // l'œil (pas de dos)
+      if (cmp === "darwin") { P(33, b - 13, 2, 3, corps); if (face) { P(34, b - 12, 2, 1, "#f4f1ea"); P(37, b - 8, 1, 2, "#f08aa0"); } }
       else { P(33, b - 14, 1, 2, "#f4ecd8"); P(36, b - 14, 1, 2, "#f4ecd8"); bloc(30, b - 9, 2, 3, "#5ab86a", ctr); P(37, b - 8, 1, 1, "#ff9a5a"); }
     }
     // collier et médaille
@@ -550,14 +554,14 @@ window.Avatar = (() => {
     if (ch === "diademe") { bloc(11, 4 + y0, 18, 4, "#d8e4f0", "#7a8aa0"); [11, 15, 19, 23, 27].forEach((x, k) => { P(x, (k === 2 ? -1 : 1) + y0, 2, k === 2 ? 5 : 3, "#d8e4f0"); P(x, (k === 2 ? 0 : 2) + y0, 2, 1, "#5ab0ff"); }); P(18, 4 + y0, 4, 3, "#3a8dde"); P(18, 4 + y0, 1, 1, "#ffffff"); P(13, 5 + y0, 2, 2, "#5ab0ff"); P(25, 5 + y0, 2, 2, "#5ab0ff"); if (Math.sin((t || 0) * 5) > 0.6) P(24, 0 + y0, 1, 1, "#ffffff"); }
     // 🦜 le perroquet sur l'épaule (à droite de l'écran)
     if (cfg.compagnon === "perroquet") {
-      const yP = yT + 1, h = Math.sin((t || 0) * 5) > 0.7 ? 1 : 0;
-      P(31, yP - 1, 2, 4, "#2a7ad8"); P(32, yP + 2, 1, 2, "#1a5aa8");              // la queue qui pend
-      bloc(30, yP - 7 + h, 4, 6, "#e83a3a", "#7a1010");                         // le corps
-      P(31, yP - 4 + h, 2, 3, "#2a7ad8"); P(31, yP - 2 + h, 2, 1, "#ffd23a");     // l'aile bleue et jaune
-      bloc(30, yP - 10 + h, 4, 3, "#e83a3a", "#7a1010");                        // la tête
-      P(34, yP - 9 + h, 1, 2, "#f4e0a0"); P(34, yP - 8 + h, 1, 1, "#3a3a3a");     // le bec
-      P(32, yP - 9 + h, 1, 1, "#ffffff"); P(33, yP - 9 + h, 1, 1, "#1a1a1a");     // l'œil
-      P(31, yP, 1, 1, "#3a3a3a"); P(33, yP, 1, 1, "#3a3a3a");                    // les pattes
+      // 🦜 posé juste à droite du visage, sans rien ajouter sur l'épaule
+      const yP = yT - 1, h = Math.sin((t || 0) * 5) > 0.7 ? 1 : 0, x = 32;
+      P(x + 1, yP - 1, 2, 3, "#2a7ad8");                                     // la queue
+      bloc(x, yP - 7 + h, 4, 6, "#e83a3a", "#7a1010");                        // le corps
+      P(x + 1, yP - 4 + h, 2, 3, "#2a7ad8"); P(x + 1, yP - 2 + h, 2, 1, "#ffd23a"); // l'aile
+      bloc(x, yP - 10 + h, 4, 3, "#e83a3a", "#7a1010");                       // la tête
+      if (face) { P(x + 4, yP - 9 + h, 1, 2, "#f4e0a0"); P(x + 4, yP - 8 + h, 1, 1, "#3a3a3a"); P(x + 2, yP - 9 + h, 1, 1, "#ffffff"); P(x + 3, yP - 9 + h, 1, 1, "#1a1a1a"); }
+      else P(x + 1, yP - 9 + h, 2, 1, "#b02020");
     }
     // --- le bras qui fait coucou, à côté de la tête ---
     if (coucou) {

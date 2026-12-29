@@ -20,17 +20,25 @@
     .bouton-action .e { font-size: 18px; }
     #info-connexion { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); background: rgba(10,14,30,0.8); padding: 10px 16px; border-radius: 14px; font-size: 14px; text-align: center; }
     #info-connexion a { color: #FFD966; }
-    body.overlay .bandeau, body.overlay #actions, body.overlay #info-connexion { display: none !important; }
+    .bouton-action .prix { font-size: 11px; background: #FFD966; color: #1c2440; border-radius: 999px; padding: 1px 6px; }
+    #solde-pm { align-self: center; font-size: 13px; color: #FFD966; padding: 0 6px; }
+    #panneau { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: rgba(16,22,44,0.95); border: 2px solid #FFD966; border-radius: 16px; padding: 10px 12px; max-width: 92vw; z-index: 5; }
+    #panneau .titre { font-weight: 800; margin-bottom: 8px; text-align: center; }
+    #panneau .choix { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-height: 40vh; overflow: auto; }
+    #toast { position: fixed; top: 54px; left: 50%; transform: translateX(-50%); background: #c0392b; padding: 8px 14px; border-radius: 12px; font-weight: 700; font-size: 14px; z-index: 6; }
+    body.overlay .bandeau, body.overlay #actions, body.overlay #info-connexion, body.overlay #panneau, body.overlay #toast { display: none !important; }
   </style>
 </head>
 <body>
   <div class="scene-boite"><canvas id="scene" aria-label="Le campement au coin du feu, avec les avatars des viewers connectés"></canvas></div>
   <div class="bandeau"><span id="compteur">🔥 On allume le feu…</span><a href="index.html">← Retour à la Pap'arcade</a></div>
   <div id="actions" aria-label="Tes actions au coin du feu"></div>
+  <div id="panneau" hidden></div>
+  <div id="toast" hidden></div>
   <div id="info-connexion" hidden>Connecte-toi avec Twitch sur <a href="index.html">la Pap'arcade</a> pour t'asseoir au coin du feu avec ton avatar 🔥</div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=20261229a"></script>
-  <script src="js/avatar.js?v=20261229a"></script>
-  <script src="js/feu.js?v=20261229a"></script>
+  <script src="js/config.js?v=20261229b"></script>
+  <script src="js/avatar.js?v=20261229b"></script>
+  <script src="js/feu.js?v=20261229b"></script>
 </body>
 </html>

@@ -16,7 +16,10 @@ JEUX.push({
     const img = {
       course: M.image("img/darwin-course.png"),
       saut: M.image("img/darwin-saut.png"),
-      assis: M.image("img/darwin-assis.png")
+      assis: M.image("img/darwin-assis.png"),
+      // 🐕 la course en 3 images, et une image pour la descente du saut
+      pas: ["a", "c", "b", "c"].map((k) => M.image("img/darwin-course-" + k + ".webp")),
+      descente: M.image("img/darwin-descente.webp")
     };
     const DW = 44, DH = 32; // la "boîte" de Darwin pour les collisions
     const darwin = { sx: 120, y: SOL, vy: 0, auSol: true };
@@ -224,9 +227,11 @@ JEUX.push({
       // Darwin
       if (!(invincible > 0 && Math.floor(invincible * 10) % 2)) {
         const auSol = darwin.auSol && !perdu;
-        const im = perdu ? img.assis : auSol ? img.course : img.saut;
+        const cycle = img.pas[Math.floor(pas * 12) % 4], pret = (i) => i && i.complete && i.naturalWidth;
+        let im = perdu ? img.assis : auSol ? img.course : img.saut;
+        if (!perdu && pret(cycle) && pret(img.descente)) im = auSol ? cycle : darwin.vy < 0 ? img.pas[2] : img.descente;
         const largeur = perdu ? 52 : 74;
-        const rebond = auSol ? (Math.floor(pas * 9) % 2 ? -3 : 0) : 0;
+        const rebond = auSol && im === img.course ? (Math.floor(pas * 9) % 2 ? -3 : 0) : 0;
         const h = largeur * (im.naturalHeight || 1) / (im.naturalWidth || 1);
         if (!M.dessinerImage(ctx, im, darwin.sx, darwin.y - h / 2 + 4 + rebond, largeur)) M.emoji(ctx, "🐕", darwin.sx, darwin.y - 16, 34);
       }

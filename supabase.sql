@@ -503,6 +503,36 @@ exception when others then
 end $$;
 revoke all on function public.carte_papamoula_acheter(text, text) from public, anon;
 grant execute on function public.carte_papamoula_acheter(text, text) to authenticated;
+
+-- 🔥 LE FEU DE CAMP : petites actions payées en papamoula (on peut les refaire autant qu'on veut)
+create or replace function public.carte_papamoula_depenser(p_article text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid uuid := auth.uid(); v_login text := public.carte_pm_login(); v_canal text;
+  v_prix bigint; v_solde bigint; r extensions.http_response;
+begin
+  if v_uid is null or v_login is null then return jsonb_build_object('ok', false, 'erreur', 'pas_connecte'); end if;
+  select prix into v_prix from public.carte_pm_articles where rayon = 'feu' and article = p_article;
+  if v_prix is null then return jsonb_build_object('ok', false, 'erreur', 'article_inconnu'); end if;
+  if v_prix = 0 then return jsonb_build_object('ok', true, 'prix', 0); end if;
+  perform pg_advisory_xact_lock(hashtext('papamoula:' || v_login));
+  select valeur into v_canal from public.carte_secrets where cle = 'streamelements_canal';
+  r := public.carte_se('GET', 'points/' || trim(v_canal) || '/' || v_login);
+  if r.status <> 200 then return jsonb_build_object('ok', false, 'erreur', 'streamelements_' || r.status); end if;
+  v_solde := coalesce((r.content::jsonb->>'points')::bigint, 0);
+  if v_solde < v_prix then return jsonb_build_object('ok', false, 'erreur', 'pas_assez', 'solde', v_solde, 'prix', v_prix); end if;
+  r := public.carte_se('PUT', 'points/' || trim(v_canal) || '/' || v_login || '/' || (-v_prix)::text);
+  if r.status <> 200 then return jsonb_build_object('ok', false, 'erreur', 'retrait_refuse_' || r.status); end if;
+  return jsonb_build_object('ok', true, 'solde', v_solde - v_prix, 'prix', v_prix);
+exception when others then
+  return jsonb_build_object('ok', false, 'erreur', 'serveur', 'detail', left(sqlerrm, 160));
+end $$;
+revoke all on function public.carte_papamoula_depenser(text) from public, anon;
+grant execute on function public.carte_papamoula_depenser(text) to authenticated;
 -- le catalogue (prix en papamoula). Relancer ce bloc remet les prix à jour.
 insert into public.carte_pm_articles (rayon, article, prix, exclusif) values
   ('avatar', 'casquette', 7500, false),
@@ -585,8 +615,8 @@ insert into public.carte_pm_articles (rayon, article, prix, exclusif) values
   ('avatar', 'hermine', 250000, true),
   ('avatar', 'angeailes', 350000, true),
   ('avatar', 'dragonailes', 600000, true),
-  ('avatar', 'bebedragon', 750000, true),
-  ('avatar', 'darwin', 1000000, true),
+  ('avatar', 'bebedragon', 150000, true),
+  ('avatar', 'darwin', 200000, true),
   ('avatar', 'casqueneon', 120000, true),
   ('avatar', 'cornelicorne', 200000, true),
   ('avatar', 'cornesdiable', 150000, true),
@@ -601,9 +631,12 @@ insert into public.carte_pm_articles (rayon, article, prix, exclusif) values
   ('avatar', 'papillon', 400000, true),
   ('avatar', 'jetpack', 700000, true),
   ('avatar', 'collieror', 200000, true),
-  ('avatar', 'chatroux', 600000, true),
-  ('avatar', 'hibou', 500000, true),
-  ('avatar', 'minilicorne', 900000, true),
+  ('avatar', 'chatroux', 80000, true),
+  ('avatar', 'hibou', 60000, true),
+  ('avatar', 'minilicorne', 120000, true),
+  ('avatar', 'lapin', 25000, true),
+  ('avatar', 'cochondinde', 25000, true),
+  ('avatar', 'perroquet', 40000, true),
   ('avatar', 'argent', 250000, true),
   ('avatar', 'arcenciel', 250000, true),
   ('avatar', 'licorne', 300000, true),
@@ -677,3 +710,9 @@ on conflict (rayon, article) do update set prix = excluded.prix, exclusif = excl
 --   puis lance seulement ces deux lignes (retire les deux tirets du début de chaque ligne).
 -- insert into public.carte_secrets (cle, valeur) values ('streamelements_canal', 'TON_ID_DE_COMPTE') on conflict (cle) do update set valeur = excluded.valeur;
 -- insert into public.carte_secrets (cle, valeur) values ('streamelements_jwt', 'TON_JETON_JWT') on conflict (cle) do update set valeur = excluded.valeur;
+
+-- 🔥 les prix des actions du feu de camp (papamoula). Relancer ce bloc remet les prix à jour.
+insert into public.carte_pm_articles (rayon, article, prix, exclusif) values
+  ('feu', 'coucou', 0, false), ('feu', 'coeur', 0, false), ('feu', 'danse', 0, false), ('feu', 'pfc', 0, false), ('feu', 'tente', 0, false),
+  ('feu', 'confettis', 10, false), ('feu', 'prout', 20, false), ('feu', 'feu', 30, false), ('feu', 'chamallow', 50, false)
+on conflict (rayon, article) do update set prix = excluded.prix, exclusif = excluded.exclusif;

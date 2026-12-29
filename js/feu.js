@@ -3,7 +3,7 @@
 // Paramètres de l'adresse :
 //   ?overlay=1      → pour OBS : pas de boutons, ton avatar n'apparaît pas
 //   &fond=0         → fond transparent (seuls les avatars et le feu)
-//   &chaine=papajoue→ la chaîne Twitch dont on lit le chat (bulles + commandes !coucou, !chamallow…)
+//   &chaine=papajoue→ la chaîne Twitch dont on lit le chat (bulles + commandes !coucou, !pfc…)
 //   &texte=1        → les bulles montrent le message du chat (sinon « … »)
 //   &demo=8         → ajoute 8 avatars de démonstration (pour essayer la scène)
 (function () {
@@ -22,33 +22,36 @@
   const fond = new Image(); fond.src = "img/feu/campement.webp";
   const sprites = {};
   const sprite = (nom) => { if (!sprites[nom]) { sprites[nom] = new Image(); sprites[nom].src = "img/sprites/" + nom + ".webp"; } const i = sprites[nom]; return i.complete && i.naturalWidth ? i : null; };
-  const FEU = { x: 672, y: 522 };
+  const FEU = { x: 672, y: 522, rx: 142, ry: 80 }; // la zone du feu où l'on ne marche pas (les pieds restent dehors)
+  const TENTE = { x: 262, y: 428 };
   // les places assises : x, y (= les hanches), dos = on le voit de dos (devant le feu)
   const SIEGES = [
     [477, 440], [564, 440], [793, 431], [880, 438], [941, 500], [403, 518],
     [457, 618, 1], [544, 624, 1], [685, 640, 1], [806, 618, 1], [887, 614, 1]
   ].map(([x, y, d]) => ({ x, y, dos: !!d, pris: null }));
   const hasard = (a, b) => a + Math.random() * (b - a);
+  const choisir = (l) => l[Math.floor(Math.random() * l.length)];
+  const hache = (s) => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+  const dansFeu = (x, y) => { const dx = (x - FEU.x) / FEU.rx, dy = (y - FEU.y) / FEU.ry; return dx * dx + dy * dy < 1; };
   function pointLibre() {
     for (let k = 0; k < 40; k++) {
       const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
       const x = 672 + Math.cos(a) * 340 * r, y = 565 + Math.sin(a) * 120 * r;
-      const dx = (x - FEU.x) / 120, dy = (y - FEU.y) / 62;
-      if (dx * dx + dy * dy > 1 && y > 445 && y < 700) return { x, y };
+      if (!dansFeu(x, y) && y > 445 && y < 700) return { x, y };
     }
     return { x: 672, y: 660 };
   }
 
   // ---------- les campeurs ----------
   const campeurs = new Map();   // id → campeur
-  let moi = null;
+  let moi = null, moiId = null;
   function nouveauCampeur(id, info) {
     const p = pointLibre();
     const c = {
       id, pseudo: info.pseudo || "Viewer", login: (info.login || "").toLowerCase(), cfg: A.nettoyer(info.cfg || A.DEFAUT),
-      x: hasard(560, 780), y: 700, cible: p, etat: "marche", minuteur: 0, sens: 1, siege: null,
-      t: Math.random() * 10, salut: 3, bulle: null, action: null, actionT: 0, apparu: performance.now(),
-      tampon: document.createElement("canvas")
+      x: hasard(560, 780), y: 700, cible: p, etat: "marche", minuteur: 0, sens: 1, siege: null, dos: false,
+      t: Math.random() * 10, salut: 3, bulle: null, action: null, actionT: 0, cuisson: 0, cuit: null,
+      tampon: document.createElement("canvas"), pied: 0, cleCfg: ""
     };
     c.tampon.width = AW; c.tampon.height = AH;
     return c;
@@ -61,77 +64,221 @@
       if (!c) campeurs.set(info.id, nouveauCampeur(info.id, info));
       else { c.cfg = A.nettoyer(info.cfg || A.DEFAUT); c.pseudo = info.pseudo || c.pseudo; c.login = (info.login || c.login).toLowerCase(); }
     });
-    campeurs.forEach((c, id) => { if (!vus.has(id) && !c.demo) { if (c.siege) c.siege.pris = null; campeurs.delete(id); } });
+    campeurs.forEach((c, id) => { if (!vus.has(id) && !c.demo) { liberer(c); campeurs.delete(id); } });
     majCompteur();
   }
   function majCompteur() {
     const n = campeurs.size, el = document.getElementById("compteur");
     if (el) el.textContent = n ? "🔥 " + n + " campeur" + (n > 1 ? "s" : "") + " autour du feu" : "🔥 Personne autour du feu pour l'instant…";
   }
+  const parPseudo = (nom) => { nom = String(nom || "").replace(/^@/, "").toLowerCase(); return [...campeurs.values()].find((c) => c.login === nom || c.pseudo.toLowerCase() === nom); };
+  const occupe = (c) => ["grille", "cache", "pfc", "offre"].includes(c.etat) || c.cuit;
+  function dire(c, txt, duree) { if (c) c.bulle = { txt, t: duree || 3 }; }
 
   // ---------- ce que font les campeurs tout seuls ----------
   function decider(c) {
-    if (c.action === "chamallow") return;
     const r = Math.random();
     if (r < 0.5) {
       const libres = SIEGES.filter((s) => !s.pris);
-      if (libres.length) { const s = libres[Math.floor(Math.random() * libres.length)]; s.pris = c.id; c.siege = s; c.cible = { x: s.x, y: s.y + 2 }; c.etat = "marche"; return; }
+      if (libres.length) { const s = choisir(libres); s.pris = c.id; c.siege = s; c.cible = { x: s.x, y: s.y + 2 }; c.etat = "marche"; return; }
     }
     if (r < 0.62) { c.etat = "debout"; c.minuteur = hasard(2, 5); if (Math.random() < 0.4) c.salut = 2.5; return; }
     c.cible = pointLibre(); c.etat = "marche";
   }
   function liberer(c) { if (c.siege) { c.siege.pris = null; c.siege = null; } }
+  function seLever(c) {
+    if (c.etat !== "assis") return;
+    const s = c.siege; liberer(c);
+    c.y = s.dos ? s.y - 4 : s.y + 24; c.etat = "debout"; c.minuteur = 3;
+  }
+  function allerVers(c, x, y, puis) {
+    if (c.etat === "assis") seLever(c);
+    liberer(c); c.cible = { x, y }; c.etat = "marche"; c.arrivee = puis || null;
+  }
   function avancer(c, dt) {
     c.t += dt;
     if (c.salut > 0) c.salut -= dt;
     if (c.bulle) { c.bulle.t -= dt; if (c.bulle.t <= 0) c.bulle = null; }
-    if (c.actionT > 0) { c.actionT -= dt; if (c.actionT <= 0) finAction(c); }
-    if (c.etat === "marche") {
+    if (c.action === "danse") { c.actionT -= dt; if (c.actionT <= 0) c.action = null; }
+    if (c.etat === "cache") { c.minuteur -= dt; if (c.minuteur <= 0) { c.etat = "debout"; c.minuteur = 2; c.x = TENTE.x + 30; c.y = TENTE.y + 14; dire(c, "Coucou ! 👀", 2.5); c.salut = 2; } return; }
+    if (c.etat === "grille") {
+      c.cuisson += dt;
+      if (c.cuisson >= 7) { c.etat = "debout"; c.minuteur = 999; c.cuit = hache(c.id + c.t.toFixed(0)) % 6 === 0 ? "brule" : "grille"; c.cuitT = 0; dire(c, c.cuit === "brule" ? "Oups, un peu brûlé… 😅" : "Il est parfait ! 🤤", 3); menuChamallow(c); }
+      return;
+    }
+    if (c.cuit) { c.cuitT += dt; if (c.cuitT > 25 && c.etat !== "offre") manger(c); }
+    if (c.etat === "marche" || c.etat === "offre") {
+      if (c.etat === "offre") { const r = campeurs.get(c.offreA); if (!r) { c.etat = "debout"; c.minuteur = 2; return; } c.cible = { x: r.x + (c.x < r.x ? -46 : 46), y: r.y + 2 }; }
       const dx = c.cible.x - c.x, dy = c.cible.y - c.y, d = Math.hypot(dx, dy), v = 70 * dt;
       if (Math.abs(dx) > 2) c.sens = dx > 0 ? 1 : -1;
       c.dos = dy < -Math.abs(dx) * 0.8;
       if (d <= v) {
         c.x = c.cible.x; c.y = c.cible.y;
-        if (c.action === "chamallow") { c.etat = "grille"; c.dos = c.y > FEU.y; c.sens = c.x < FEU.x ? 1 : -1; return; }
+        if (c.etat === "offre") { donner(c); return; }
+        const puis = c.arrivee; c.arrivee = null;
+        if (puis) { puis(c); return; }
         if (c.siege) { c.etat = "assis"; c.minuteur = hasard(12, 35); c.x = c.siege.x; c.y = c.siege.y; }
         else { c.etat = "debout"; c.minuteur = hasard(2, 6); }
-      } else { c.x += (dx / d) * v; c.y += (dy / d) * v; }
+      } else {
+        let nx = c.x + (dx / d) * v, ny = c.y + (dy / d) * v;
+        // 🔥 on contourne le feu au lieu de marcher dedans
+        if (dansFeu(nx, ny)) { const a = Math.atan2((ny - FEU.y) / FEU.ry, (nx - FEU.x) / FEU.rx); const sgn = (dx * Math.sin(a) - dy * Math.cos(a)) > 0 ? -1 : 1; const a2 = a + sgn * 0.06; nx = FEU.x + Math.cos(a2) * FEU.rx * 1.02; ny = FEU.y + Math.sin(a2) * FEU.ry * 1.02; }
+        c.x = nx; c.y = ny;
+      }
       return;
     }
-    if (c.etat === "grille") return;
+    if (c.etat === "pfc") return;
     c.minuteur -= dt;
-    if (c.minuteur <= 0) { liberer(c); decider(c); }
+    if (c.minuteur <= 0 && !c.cuit) { liberer(c); decider(c); }
   }
 
-  // ---------- les actions (boutons, ou commandes du chat Twitch) ----------
+  // ---------- les actions ----------
   const effets = [];
+  // prix en papamoula (le serveur a le dernier mot : table carte_pm_articles, rayon « feu »)
   const ACTIONS = {
-    coucou: { e: "👋", nom: "Coucou" }, coeur: { e: "❤️", nom: "Cœurs" }, chamallow: { e: "🍡", nom: "Chamallow" },
-    danse: { e: "💃", nom: "Danse" }, feu: { e: "🎆", nom: "Feu d'artifice" }, confettis: { e: "🎉", nom: "Confettis" }
+    coucou: { e: "👋", nom: "Coucou", prix: 0 }, coeur: { e: "❤️", nom: "Cœurs", prix: 0 }, danse: { e: "💃", nom: "Danse", prix: 0 },
+    pfc: { e: "✊", nom: "Pierre-feuille-ciseaux", prix: 0 }, tente: { e: "⛺", nom: "Se cacher", prix: 0 },
+    confettis: { e: "🎉", nom: "Confettis", prix: 10 }, prout: { e: "💨", nom: "Prout", prix: 20 },
+    feu: { e: "🎆", nom: "Feu d'artifice", prix: 30 }, chamallow: { e: "🍡", nom: "Chamallow", prix: 50 }
   };
   function lancerAction(c, nom) {
-    if (!c || !ACTIONS[nom]) return;
+    if (!c || !ACTIONS[nom] || c.etat === "cache") return;
     const hx = c.x, hy = c.y - (c.etat === "assis" ? 70 : 130);
-    if (nom === "coucou") c.salut = 3;
+    if (nom === "coucou") { c.salut = 3; dire(c, "Coucou ! 👋", 2.5); }
     if (nom === "coeur") for (let k = 0; k < 8; k++) effets.push({ type: "coeur", x: hx + hasard(-20, 20), y: hy, vy: -hasard(40, 80), vx: hasard(-15, 15), vie: hasard(1.6, 2.6), t: 0 });
     if (nom === "confettis") for (let k = 0; k < 60; k++) { const a = hasard(-Math.PI, 0), v = hasard(150, 380); effets.push({ type: "confetti", x: hx, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: hasard(1.6, 2.8), t: 0, coul: ["#ff5a7a", "#ffd23a", "#5ad1ff", "#8dff8a", "#c39bff"][k % 5], rot: hasard(0, 6) }); }
-    if (nom === "feu") effets.push({ type: "fusee", x: hx, y: hy, vy: -420, vie: 1.1, t: 0, coul: ["#ff5a7a", "#ffd23a", "#5ad1ff", "#c39bff"][Math.floor(Math.random() * 4)] });
-    if (nom === "danse") { c.action = "danse"; c.actionT = 4; }
+    if (nom === "feu") {
+      // la fusée explose toujours dans le ciel visible, même lancée du haut de la scène
+      const haut = Math.max(70, Math.min(hy - 160, 230)), duree = 1;
+      effets.push({ type: "fusee", x: hx, y: hy, vy: -(hy - haut) / duree, vie: duree, t: 0, coul: choisir(["#ff5a7a", "#ffd23a", "#5ad1ff", "#c39bff"]) });
+      son("fusee");
+    }
+    if (nom === "danse") { seLever(c); if (c.etat === "debout") c.minuteur = Math.max(c.minuteur, 5); c.action = "danse"; c.actionT = 5; }
+    if (nom === "prout") {
+      for (let k = 0; k < 16; k++) effets.push({ type: "pet", x: c.x - c.sens * 14 + hasard(-8, 8), y: c.y - (c.etat === "assis" ? 4 : 44), vx: -c.sens * hasard(10, 50) + hasard(-20, 20), vy: -hasard(10, 40), vie: hasard(1.5, 2.6), t: 0, r: hasard(6, 14) });
+      son("prout"); dire(c, choisir(["Oups 😇", "C'est pas moi !", "Pardon… 🙊"]), 2.5);
+      [...campeurs.values()].filter((o) => o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 190).forEach((o, k) => setTimeout(() => dire(o, choisir(["😷 Beurk !", "Qui a fait ça ?!", "🤢", "Ça sent le chamallow brûlé…"]), 2.5), 400 + k * 250));
+    }
+    if (nom === "tente") { if (c.cuit) manger(c); allerVers(c, TENTE.x, TENTE.y, (x) => { x.etat = "cache"; x.minuteur = hasard(8, 14); }); }
     if (nom === "chamallow") {
-      liberer(c);
-      const a = Math.atan2(c.y - FEU.y, c.x - FEU.x);
-      c.action = "chamallow"; c.actionT = 9; c.etat = "marche";
-      c.cible = { x: FEU.x + Math.cos(a) * 125, y: FEU.y + 8 + Math.sin(a) * 66 };
+      if (c.cuit) return;
+      const a = Math.atan2((c.y - FEU.y) / FEU.ry, (c.x - FEU.x) / FEU.rx);
+      allerVers(c, FEU.x + Math.cos(a) * FEU.rx * 1.03, FEU.y + Math.sin(a) * FEU.ry * 1.04, (x) => { x.etat = "grille"; x.cuisson = 0; x.dos = x.y > FEU.y + 10; x.sens = x.x < FEU.x ? 1 : -1; });
     }
   }
-  function finAction(c) {
-    if (c.action === "chamallow") { c.bulle = { txt: "Miam ! 😋", t: 2.5 }; c.etat = "debout"; c.minuteur = 2; }
-    c.action = null;
+  function manger(c) { if (!c || !c.cuit) return; dire(c, c.cuit === "brule" ? "Croustillant… 😬" : "Miam ! 😋", 2.5); c.cuit = null; c.etat = "debout"; c.minuteur = 2; fermerPanneau(c); }
+  function offrir(c, a) {
+    const r = campeurs.get(a);
+    if (!c || !c.cuit || !r || r === c) return;
+    seLever(c); liberer(c); c.etat = "offre"; c.offreA = a; fermerPanneau(c);
+  }
+  function donner(c) {
+    const r = campeurs.get(c.offreA);
+    dire(c, "Tiens, pour toi ! 🍡", 2.5); c.cuit = null; c.etat = "debout"; c.minuteur = 3; c.sens = r && r.x > c.x ? 1 : -1;
+    if (r) { setTimeout(() => { dire(r, "Miam, merci ! 😋", 3); lancerAction(r, "coeur"); }, 900); }
+  }
+
+  // ---------- ✊✋✌️ pierre-feuille-ciseaux ----------
+  const parties = {};
+  const PFC = { pierre: "✊", feuille: "✋", ciseaux: "✌️" };
+  function pfcInviter(de, a, partie) {
+    const A1 = campeurs.get(de), B1 = campeurs.get(a);
+    if (!A1 || !B1 || A1 === B1 || parties[partie]) return;
+    parties[partie] = { a: de, b: a, etat: "invite", choix: {}, t: 0 };
+    dire(A1, "✊✋✌️ " + B1.pseudo + ", une partie ?", 6);
+    if (B1 === moi) panneauInvitation(partie, A1);
+    if (B1.demo) setTimeout(() => appliquer({ t: "pfc-reponse", id: a, partie, ok: Math.random() < 0.85 }), 1500);
+  }
+  function pfcReponse(id, partie, ok) {
+    const P = parties[partie]; if (!P || P.etat !== "invite" || id !== P.b) return;
+    const A1 = campeurs.get(P.a), B1 = campeurs.get(P.b); if (!A1 || !B1) { delete parties[partie]; return; }
+    if (!ok) { dire(B1, "Pas maintenant 🙈", 2.5); delete parties[partie]; return; }
+    P.etat = "jeu"; P.t = 0;
+    let mx = (A1.x + B1.x) / 2, my = Math.max(470, Math.min(690, (A1.y + B1.y) / 2));
+    if (dansFeu(mx - 50, my) || dansFeu(mx + 50, my)) my = Math.min(690, FEU.y + FEU.ry + 40);
+    [A1, B1].forEach((c, k) => { allerVers(c, mx + (k ? 48 : -48), my, (x) => {
+      x.etat = "pfc"; x.sens = k ? -1 : 1; x.dos = false;
+      if (x.demo) setTimeout(() => appliquer({ t: "pfc-choix", id: x.id, partie, choix: choisir(Object.keys(PFC)) }), hasard(1200, 3000));
+    }); });
+    dire(B1, "C'est parti ! 💪", 2);
+    if (A1 === moi || B1 === moi) setTimeout(() => panneauPfc(partie), 1600);
+  }
+  function pfcChoix(id, partie, choix) {
+    const P = parties[partie]; if (!P || P.etat !== "jeu" || !PFC[choix] || (id !== P.a && id !== P.b) || P.choix[id]) return;
+    P.choix[id] = choix;
+    dire(campeurs.get(id), "🤫 C'est choisi !", 2);
+    if (P.choix[P.a] && P.choix[P.b]) pfcResultat(partie);
+  }
+  function pfcResultat(partie) {
+    const P = parties[partie]; if (!P || P.etat === "fin") return;
+    P.etat = "fin";
+    [P.a, P.b].forEach((id) => { if (!P.choix[id]) P.choix[id] = Object.keys(PFC)[hache(partie + id) % 3]; }); // trop lent : choix au hasard (le même pour tous)
+    const A1 = campeurs.get(P.a), B1 = campeurs.get(P.b), ca = P.choix[P.a], cb = P.choix[P.b];
+    const bat = { pierre: "ciseaux", feuille: "pierre", ciseaux: "feuille" };
+    dire(A1, PFC[ca], 2.2); dire(B1, PFC[cb], 2.2);
+    fermerPanneau();
+    setTimeout(() => {
+      if (ca === cb) { dire(A1, "🤝 Égalité !", 3); dire(B1, "🤝 Égalité !", 3); }
+      else {
+        const g = bat[ca] === cb ? A1 : B1, p2 = g === A1 ? B1 : A1;
+        dire(g, "🏆 Gagné !", 3.5); dire(p2, "😵 Perdu…", 3.5);
+        if (g) for (let k = 0; k < 24; k++) { const a = hasard(-Math.PI, 0), v = hasard(120, 260); effets.push({ type: "confetti", x: g.x, y: g.y - 130, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: 1.8, t: 0, coul: ["#ffd23a", "#ff5a7a", "#5ad1ff"][k % 3], rot: 0 }); }
+      }
+      [A1, B1].forEach((c) => { if (c) { c.etat = "debout"; c.minuteur = 3; } });
+      delete parties[partie];
+    }, 2300);
+  }
+  function animerParties(dt) {
+    Object.keys(parties).forEach((k) => {
+      const P = parties[k]; P.t += dt;
+      if (P.etat === "invite" && P.t > 20) { delete parties[k]; if (campeurs.get(P.b) === moi) fermerPanneau(); }
+      else if (P.etat === "jeu" && P.t > 16) pfcResultat(k);
+    });
+  }
+
+  // ---------- les événements (envoyés à tout le campement, ou venus du chat) ----------
+  function appliquer(ev) {
+    if (!ev) return;
+    const c = campeurs.get(ev.id);
+    if (ev.t === "action") lancerAction(c, ev.action);
+    if (ev.t === "manger") manger(c);
+    if (ev.t === "offrir") offrir(c, ev.a);
+    if (ev.t === "pfc-invite") pfcInviter(ev.id, ev.a, ev.partie);
+    if (ev.t === "pfc-reponse") pfcReponse(ev.id, ev.partie, ev.ok);
+    if (ev.t === "pfc-choix") pfcChoix(ev.id, ev.partie, ev.choix);
+  }
+  function diffuser(ev) {
+    if (canal) canal.send({ type: "broadcast", event: "evt", payload: ev });
+    else appliquer(ev);
+  }
+
+  // ---------- les sons (petits sons fabriqués, sans fichier) ----------
+  let audio = null;
+  function son(nom) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = audio.currentTime, g = audio.createGain(); g.connect(audio.destination);
+      if (nom === "prout") {
+        const o = audio.createOscillator(), f = audio.createBiquadFilter(); o.type = "sawtooth"; f.type = "lowpass"; f.frequency.value = 420;
+        o.frequency.setValueAtTime(95, t0); o.frequency.linearRampToValueAtTime(62, t0 + 0.55);
+        const lfo = audio.createOscillator(), lg = audio.createGain(); lfo.frequency.value = 28; lg.gain.value = 22; lfo.connect(lg); lg.connect(o.frequency);
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+        o.connect(f); f.connect(g); o.start(t0); lfo.start(t0); o.stop(t0 + 0.62); lfo.stop(t0 + 0.62);
+      }
+      if (nom === "fusee") {
+        const o = audio.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(500, t0); o.frequency.exponentialRampToValueAtTime(1600, t0 + 0.9);
+        g.gain.setValueAtTime(0.06, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.95); o.connect(g); o.start(t0); o.stop(t0 + 1);
+      }
+      if (nom === "boum") {
+        const n = audio.createBufferSource(), b = audio.createBuffer(1, audio.sampleRate * 0.6, audio.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5);
+        n.buffer = b; g.gain.value = 0.25; n.connect(g); n.start(t0);
+      }
+    } catch (e) { /* pas de son, tant pis */ }
   }
 
   // ---------- le dessin ----------
   function dessinerFeu(t) {
-    // la lueur qui vacille
     const f = 0.85 + Math.sin(t * 7) * 0.06 + Math.sin(t * 13.7) * 0.05;
     const g = ctx.createRadialGradient(FEU.x, FEU.y - 10, 10, FEU.x, FEU.y - 10, 330 * f);
     g.addColorStop(0, "rgba(255,170,60,0.28)"); g.addColorStop(0.45, "rgba(255,120,40,0.10)"); g.addColorStop(1, "rgba(255,120,40,0)");
@@ -152,30 +299,57 @@
     });
     ctx.restore();
   }
+  // la dernière ligne de pixels des pieds (pour poser l'avatar pile sur son ombre)
+  function mesurerPieds(c) {
+    const g = c.tampon.getContext("2d");
+    g.clearRect(0, 0, AW, AH); A.dessiner(g, c.cfg, { x: AW / 2, y: AH, taille: T, vue: "face", t: 0 });
+    const d = g.getImageData(0, 0, AW, AH).data;
+    let bas = AH;
+    for (let y = AH - 1; y >= 0; y--) { let plein = false; for (let x = AW * 0.2 | 0; x < AW * 0.75; x++) if (d[(y * AW + x) * 4 + 3] > 40) { plein = true; break; } if (plein) { bas = y + 1; break; } }
+    c.pied = AH - bas; c.cleCfg = JSON.stringify(c.cfg);
+  }
+  function etapeChamallow(c) {
+    if (c.cuit) return c.cuit === "brule" ? "chamallow-brule" : "chamallow-grille";
+    const k = c.cuisson; return k < 2.2 ? "chamallow-cru" : k < 4.5 ? "chamallow-dore" : "chamallow-grille";
+  }
   function dessinerCampeur(c) {
+    if (c.etat === "cache") return;
+    if (c.cleCfg !== JSON.stringify(c.cfg)) mesurerPieds(c);
     const assis = c.etat === "assis", g = c.tampon.getContext("2d");
-    const danse = c.action === "danse", vue = assis ? (c.siege.dos ? "dos" : "face") : (c.etat === "grille" ? (c.dos ? "dos" : "face") : c.dos ? "dos" : "face");
+    const danse = c.action === "danse", ph = danse ? 5 - c.actionT : 0;
+    // 💃 la danse : bras en l'air, puis miroir, puis les deux, puis un petit tour de dos
+    let vue = assis ? (c.siege.dos ? "dos" : "face") : c.dos ? "dos" : "face", bras = c.salut > 0, miroir = false;
+    if (danse) {
+      vue = "face"; bras = ph < 1.4 || (ph > 2.6 && ph < 4);
+      miroir = ph >= 1.4 && Math.floor(ph * 3.3) % 2 === 1;
+      if (ph >= 4 && ph < 4.45) vue = "dos";
+    } else miroir = (c.etat === "marche" || c.etat === "offre" || c.etat === "grille" || c.etat === "pfc") && c.sens < 0;
+    if (c.etat === "grille" || c.cuit) bras = false;
     g.clearRect(0, 0, AW, AH);
-    A.dessiner(g, c.cfg, { x: AW / 2, y: AH, taille: T, vue, t: c.t, salut: c.salut > 0 && vue === "face" });
-    const marche = c.etat === "marche";
-    const saut = danse ? Math.abs(Math.sin(c.t * 9)) * 14 : marche ? Math.abs(Math.sin(c.t * 10)) * 3 : 0;
-    const miroir = (marche || c.etat === "grille" || danse) && (danse ? Math.sin(c.t * 4.5) > 0 : c.sens < 0);
-    // l'ombre au sol
+    A.dessiner(g, c.cfg, { x: AW / 2, y: AH, taille: T, vue, t: c.t, salut: bras && vue === "face" });
+    const marche = c.etat === "marche" || c.etat === "offre";
+    const saut = danse ? Math.abs(Math.sin(c.t * 9)) * 12 : marche ? Math.abs(Math.sin(c.t * 10)) * 3 : 0;
+    // l'ombre au sol, juste sous les pieds
     ctx.fillStyle = "rgba(0,0,0,0.28)";
-    ctx.beginPath(); ctx.ellipse(c.x, c.y + (assis ? 18 : 0), 26, 8, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.translate(c.x, c.y - saut); if (miroir) ctx.scale(-1, 1);
+    ctx.beginPath(); ctx.ellipse(c.x, c.y + (assis ? 18 : -2), 26 - saut * 0.6, 8 - saut * 0.15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(c.x, c.y - saut + (assis ? 0 : c.pied)); if (miroir) ctx.scale(-1, 1);
     ctx.imageSmoothingEnabled = false;
     if (assis) {
-      // assis : on montre jusqu'aux hanches, les jambes repliées en dessous
       const hanche = (c.cfg.morpho === "petit" ? 49 : c.cfg.morpho === "grand" ? 44 : 46) * T;
       ctx.drawImage(c.tampon, 0, 0, AW, hanche, -AW / 2, -hanche, AW, hanche);
-      if (!c.siege.dos) ctx.drawImage(c.tampon, 0, hanche, AW, AH - hanche, -AW / 2, 0, AW, (AH - hanche) * 0.45);
+      if (!c.siege.dos) ctx.drawImage(c.tampon, 0, hanche, AW, AH - c.pied - hanche, -AW / 2, 0, AW, (AH - c.pied - hanche) * 0.45);
     } else ctx.drawImage(c.tampon, -AW / 2, -AH);
-    // le chamallow grillé au bout de son bâton
-    if (c.etat === "grille") { const im = sprite("chamallow"); if (im) { ctx.save(); ctx.translate(18, -62); ctx.rotate(0.5); ctx.drawImage(im, -6, -40, 52, 52); ctx.restore(); } }
+    // 🍡 le bâton de chamallow, tenu dans la main (à droite de l'écran)
+    if (c.etat === "grille" || c.cuit) {
+      const im = sprite(etapeChamallow(c)) || sprite("chamallow");
+      const dy = c.cfg.morpho === "petit" ? 3 : c.cfg.morpho === "grand" ? -2 : 0;
+      const mainY = -AH + (45 + dy) * T, S = 50;
+      if (im) ctx.drawImage(im, 15, mainY - S + 8, S, S);
+      if (c.etat === "grille" && c.cuisson > 3 && Math.random() < 0.3) flammes.push({ x: c.x + (miroir ? -1 : 1) * 52, y: c.y + c.pied + mainY - S + 14, vy: -40, vx: hasard(-8, 8), vie: 0.6, t: 0, r: 2, etincelle: true });
+    }
     ctx.restore();
     // le pseudo
-    const haut = c.y - saut - (assis ? (c.cfg.morpho === "grand" ? 92 : 86) : AH) - 6;
+    const haut = c.y - saut - (assis ? (c.cfg.morpho === "grand" ? 92 : 86) : AH - c.pied) - 6;
     ctx.font = "700 15px Quicksand, Nunito, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(10,14,30,0.85)";
     ctx.fillStyle = c === moi ? "#FFD966" : "#ffffff";
     ctx.strokeText(c.pseudo, c.x, haut); ctx.fillText(c.pseudo, c.x, haut);
@@ -186,7 +360,8 @@
     ctx.save();
     ctx.globalAlpha = Math.min(1, reste * 2);
     ctx.font = "700 15px Quicksand, Nunito, sans-serif";
-    const lg = Math.max(46, Math.min(260, ctx.measureText(txt).width + 22)), h = 30;
+    const lg = Math.max(46, Math.min(280, ctx.measureText(txt).width + 22)), h = 30;
+    x = Math.max(lg / 2 + 4, Math.min(W - lg / 2 - 4, x));
     ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#1c2440"; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.roundRect(x - lg / 2, y - h, lg, h, 12); ctx.moveTo(x - 6, y); ctx.lineTo(x, y + 9); ctx.lineTo(x + 6, y); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#1c2440"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -199,7 +374,8 @@
       const e = effets[i]; e.t += dt;
       if (e.type === "coeur") { e.x += e.vx * dt + Math.sin(e.t * 5) * 0.4; e.y += e.vy * dt; }
       if (e.type === "confetti") { e.vy += 420 * dt; e.vx *= 0.99; e.x += e.vx * dt; e.y += e.vy * dt; e.rot += dt * 8; }
-      if (e.type === "fusee") { e.y += e.vy * dt; if (e.t >= e.vie) { for (let k = 0; k < 70; k++) { const a = (k / 70) * Math.PI * 2, v = hasard(80, 230); effets.push({ type: "eclat", x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: hasard(1, 1.8), t: 0, coul: k % 3 ? e.coul : "#ffffff" }); } } }
+      if (e.type === "pet") { e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= 0.98; e.r += dt * 9; }
+      if (e.type === "fusee") { e.y += e.vy * dt; if (e.t >= e.vie) { son("boum"); for (let k = 0; k < 80; k++) { const a = (k / 80) * Math.PI * 2, v = hasard(80, 240); effets.push({ type: "eclat", x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: hasard(1, 1.9), t: 0, coul: k % 3 ? e.coul : "#ffffff" }); } } }
       if (e.type === "eclat") { e.vy += 70 * dt; e.vx *= 0.985; e.vy *= 0.985; e.x += e.vx * dt; e.y += e.vy * dt; }
       if (e.t >= e.vie) effets.splice(i, 1);
     }
@@ -210,10 +386,16 @@
       ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.6);
       if (e.type === "coeur") { const im = sprite("coeur"); if (im) ctx.drawImage(im, e.x - 12, e.y - 12, 24, 24); else { ctx.font = "20px sans-serif"; ctx.fillText("❤️", e.x, e.y); } }
       if (e.type === "confetti") { ctx.translate(e.x, e.y); ctx.rotate(e.rot); ctx.fillStyle = e.coul; ctx.fillRect(-4, -2, 8, 4); }
+      if (e.type === "pet") { ctx.globalAlpha = 0.55 * k; ctx.fillStyle = e.t % 0.4 < 0.2 ? "#9fd36a" : "#b8e08a"; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill(); }
       if (e.type === "fusee") { ctx.fillStyle = "#ffe9a0"; ctx.fillRect(e.x - 2, e.y - 6, 4, 12); ctx.fillStyle = "rgba(255,180,80,0.6)"; ctx.fillRect(e.x - 1, e.y + 6, 2, 16); }
       if (e.type === "eclat") { ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = e.coul; ctx.beginPath(); ctx.arc(e.x, e.y, 2.6, 0, Math.PI * 2); ctx.fill(); }
       ctx.restore();
     });
+    // 💤 quelqu'un se cache dans la tente
+    if ([...campeurs.values()].some((c) => c.etat === "cache")) {
+      const k = (performance.now() / 1000) % 2;
+      ctx.save(); ctx.globalAlpha = 1 - k / 2; ctx.font = "700 " + (16 + k * 6) + "px sans-serif"; ctx.fillStyle = "#fff"; ctx.fillText("💤", TENTE.x + 40 + k * 10, TENTE.y - 120 - k * 24); ctx.restore();
+    }
   }
 
   let tScene = 0, dernierT = performance.now();
@@ -221,7 +403,7 @@
     const dt = Math.min(0.05, (now - dernierT) / 1000); dernierT = now; tScene += dt;
     ctx.clearRect(0, 0, W, H);
     if (FOND && fond.complete && fond.naturalWidth) ctx.drawImage(fond, 0, 0, W, H);
-    animerFlammes(dt); animerEffets(dt);
+    animerFlammes(dt); animerEffets(dt); animerParties(dt);
     campeurs.forEach((c) => avancer(c, dt));
     if (FOND) dessinerFeu(tScene);
     dessinerFlammes();
@@ -231,24 +413,76 @@
   }
   requestAnimationFrame(boucle);
 
-  // ---------- clic sur son propre avatar : le menu des actions ----------
+  // ---------- l'interface du campeur connecté ----------
+  const barre = document.getElementById("actions"), panneau = document.getElementById("panneau"), toast = document.getElementById("toast");
+  let soldePM = null;
+  function message(txt) { if (!toast) return; toast.textContent = txt; toast.hidden = false; clearTimeout(message.t); message.t = setTimeout(() => (toast.hidden = true), 3500); }
+  function ouvrirPanneau(titre, boutons) {
+    if (!panneau) return;
+    panneau.innerHTML = ""; panneau.hidden = false;
+    const h = document.createElement("div"); h.className = "titre"; h.textContent = titre; panneau.append(h);
+    const l = document.createElement("div"); l.className = "choix";
+    boutons.forEach(([txt, fn]) => { const b = document.createElement("button"); b.type = "button"; b.className = "bouton-action"; b.textContent = txt; b.addEventListener("click", () => { fn(); }); l.append(b); });
+    panneau.append(l);
+  }
+  function fermerPanneau(c) { if (panneau && (!c || c === moi)) panneau.hidden = true; }
+  const autres = () => [...campeurs.values()].filter((c) => c !== moi && c.etat !== "cache");
+  function menuChamallow(c) {
+    if (c.demo) { setTimeout(() => { const l = autres().filter((o) => o !== c); if (Math.random() < 0.5 && l.length) appliquer({ t: "offrir", id: c.id, a: choisir(l).id }); else appliquer({ t: "manger", id: c.id }); }, 2500); return; }
+    if (c !== moi) return;
+    const liste = autres();
+    ouvrirPanneau("🍡 Ton chamallow est prêt !", [["😋 Le manger", () => { diffuser({ t: "manger", id: moi.id }); fermerPanneau(); }]].concat(liste.slice(0, 10).map((o) => ["🎁 L'offrir à " + o.pseudo, () => { diffuser({ t: "offrir", id: moi.id, a: o.id }); fermerPanneau(); }])));
+  }
+  function panneauInvitation(partie, de) {
+    ouvrirPanneau("✊✋✌️ " + de.pseudo + " te défie à pierre-feuille-ciseaux !", [
+      ["✅ J'accepte", () => { diffuser({ t: "pfc-reponse", id: moi.id, partie, ok: true }); fermerPanneau(); }],
+      ["🙈 Pas maintenant", () => { diffuser({ t: "pfc-reponse", id: moi.id, partie, ok: false }); fermerPanneau(); }]
+    ]);
+  }
+  function panneauPfc(partie) {
+    if (!parties[partie] || parties[partie].etat !== "jeu") return;
+    ouvrirPanneau("Choisis vite !", Object.keys(PFC).map((k) => [PFC[k] + " " + k[0].toUpperCase() + k.slice(1), () => { diffuser({ t: "pfc-choix", id: moi.id, partie, choix: k }); fermerPanneau(); }]));
+  }
+  async function payer(nom) {
+    const prix = ACTIONS[nom].prix;
+    if (!prix) return true;
+    if (!sb) { message("Les papamoula ne sont pas disponibles ici."); return false; }
+    try {
+      const { data, error } = await sb.rpc("carte_papamoula_depenser", { p_article: nom });
+      if (error || !data) { message("Oups, le paiement n'a pas marché (" + ((error && error.message) || "erreur") + ")."); return false; }
+      if (!data.ok) { message(data.erreur === "pas_assez" ? "Pas assez de papamoula : il en faut " + prix + " (tu en as " + data.solde + ")." : "Paiement refusé : " + data.erreur + (data.detail ? " · " + data.detail : "")); return false; }
+      if (data.solde != null) { soldePM = data.solde; majSolde(); }
+      return true;
+    } catch (e) { message("Pas de connexion au serveur."); return false; }
+  }
+  function majSolde() { const el = document.getElementById("solde-pm"); if (el) el.textContent = soldePM == null ? "" : "💸 " + soldePM.toLocaleString("fr-FR") + " papamoula"; }
+  async function cliquerAction(nom) {
+    if (!moi) return;
+    if (moi.etat === "cache") { message("Tu es caché dans la tente… 🤫"); return; }
+    if (nom === "pfc") {
+      const l = autres();
+      if (!l.length) { message("Personne avec qui jouer pour l'instant…"); return; }
+      ouvrirPanneau("✊✋✌️ Avec qui veux-tu jouer ?", l.slice(0, 12).map((o) => [o.pseudo, () => { diffuser({ t: "pfc-invite", id: moi.id, a: o.id, partie: moi.id.slice(0, 6) + Date.now().toString(36) }); fermerPanneau(); }]));
+      return;
+    }
+    if (nom === "chamallow" && (moi.cuit || moi.etat === "grille")) { message("Tu as déjà un chamallow ! 🍡"); return; }
+    if (!(await payer(nom))) return;
+    diffuser({ t: "action", id: moi.id, action: nom });
+  }
+  if (barre) {
+    Object.keys(ACTIONS).forEach((nom) => {
+      const a = ACTIONS[nom], b = document.createElement("button"); b.type = "button"; b.className = "bouton-action";
+      b.innerHTML = '<span class="e">' + a.e + "</span>" + a.nom + (a.prix ? ' <span class="prix">' + a.prix + " PM</span>" : "");
+      b.addEventListener("click", () => cliquerAction(nom));
+      barre.append(b);
+    });
+    const s = document.createElement("span"); s.id = "solde-pm"; barre.append(s);
+  }
   function pointEcran(ev) { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) }; }
   cv.addEventListener("click", (ev) => {
     if (!moi) return;
     const p = pointEcran(ev);
-    if (Math.abs(p.x - moi.x) < 45 && p.y < moi.y + 20 && p.y > moi.y - AH - 20) document.getElementById("actions").classList.toggle("ouvert");
-  });
-  function envoyer(nom) {
-    if (!moi) return;
-    if (canal) canal.send({ type: "broadcast", event: "action", payload: { id: moi.id, action: nom } });
-    else lancerAction(moi, nom);
-  }
-  const barre = document.getElementById("actions");
-  if (barre) Object.keys(ACTIONS).forEach((nom) => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "bouton-action";
-    b.innerHTML = '<span class="e">' + ACTIONS[nom].e + "</span>" + ACTIONS[nom].nom;
-    b.addEventListener("click", () => envoyer(nom));
-    barre.append(b);
+    if (Math.abs(p.x - moi.x) < 45 && p.y < moi.y + 20 && p.y > moi.y - AH - 20) barre.classList.toggle("ouvert");
   });
 
   // ---------- le temps réel (Supabase) ----------
@@ -258,17 +492,17 @@
     const etat = canal.presenceState(), liste = [];
     Object.keys(etat).forEach((cle) => { const e = etat[cle][0]; if (e && e.id) liste.push(e); });
     majCampeurs(liste);
-    if (moiId) moi = campeurs.get(moiId) || null;
+    moi = moiId ? campeurs.get(moiId) || null : null;
     document.body.classList.toggle("connecte", !!moi);
   }
-  let moiId = null;
   async function demarrer() {
     if (!sb) { majCompteur(); return; }
     let u = null;
     if (!OVERLAY) { try { const { data } = await sb.auth.getSession(); u = data && data.session ? data.session.user : null; } catch (e) {} }
     canal = sb.channel("carte-feu", { config: { presence: { key: u ? u.id : "spectateur-" + Math.random().toString(36).slice(2) }, broadcast: { self: true } } });
     canal.on("presence", { event: "sync" }, lirePresence);
-    canal.on("broadcast", { event: "action" }, ({ payload }) => { if (payload && campeurs.has(payload.id)) lancerAction(campeurs.get(payload.id), payload.action); });
+    canal.on("broadcast", { event: "evt" }, ({ payload }) => appliquer(payload));
+    canal.on("broadcast", { event: "action" }, ({ payload }) => payload && appliquer({ t: "action", id: payload.id, action: payload.action })); // ancienne version
     canal.subscribe(async (statut) => {
       if (statut !== "SUBSCRIBED" || !u) return;
       const m = u.user_metadata || {};
@@ -277,13 +511,15 @@
       let cfg = null; try { cfg = A.existe() ? A.charger() : null; } catch (e) {}
       moiId = u.id;
       await canal.track({ id: u.id, pseudo, login, cfg, depuis: Date.now() });
+      try { const { data } = await sb.rpc("carte_papamoula_solde"); if (data && data.ok) { soldePM = data.solde; majSolde(); } } catch (e) {}
     });
     const info = document.getElementById("info-connexion");
     if (info && !OVERLAY && !u) info.hidden = false;
   }
   demarrer();
 
-  // ---------- le chat Twitch (lecture anonyme) : bulles et commandes ----------
+  // ---------- le chat Twitch (lecture anonyme, comme un spectateur) : bulles et commandes ----------
+  // Les actions GRATUITES marchent aussi depuis le chat. Celles en papamoula se paient sur la page.
   function chatTwitch() {
     let ws;
     const ouvrir = () => {
@@ -298,11 +534,20 @@
       const m = l.match(/^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\S+ :(.*)$/);
       if (!m) return;
       const tags = {}; (m[1] || "").split(";").forEach((kv) => { const [k, v] = kv.split("="); tags[k] = v; });
-      const login = m[2].toLowerCase(), nomAffiche = (tags["display-name"] || "").toLowerCase(), msg = m[3].trim();
-      const c = [...campeurs.values()].find((x) => x.login === login || x.login === nomAffiche || x.pseudo.toLowerCase() === nomAffiche || x.pseudo.toLowerCase() === login);
+      const c = parPseudo(m[2]) || parPseudo(tags["display-name"]);
       if (!c) return;
-      const cmd = msg.toLowerCase().match(/^!(coucou|coeur|cœur|chamallow|danse|feu|confettis)\b/);
-      if (cmd) { lancerAction(c, cmd[1] === "cœur" ? "coeur" : cmd[1]); return; }
+      const msg = m[3].trim(), bas = msg.toLowerCase();
+      const cmd = bas.match(/^!(\S+)\s*(\S*)/);
+      if (cmd) {
+        const [, n, arg] = cmd, P = Object.entries(parties).find(([, x]) => x.b === c.id && x.etat === "invite"), J = Object.entries(parties).find(([, x]) => x.etat === "jeu" && (x.a === c.id || x.b === c.id));
+        if (["coucou", "coeur", "cœur", "danse", "tente"].includes(n)) { appliquer({ t: "action", id: c.id, action: n === "cœur" ? "coeur" : n }); return; }
+        if (n === "pfc" && parPseudo(arg)) { appliquer({ t: "pfc-invite", id: c.id, a: parPseudo(arg).id, partie: "chat" + hache(l) }); return; }
+        if ((n === "accepte" || n === "ok") && P) { appliquer({ t: "pfc-reponse", id: c.id, partie: P[0], ok: true }); return; }
+        if ((n === "refuse" || n === "non") && P) { appliquer({ t: "pfc-reponse", id: c.id, partie: P[0], ok: false }); return; }
+        if (PFC[n] && J) { appliquer({ t: "pfc-choix", id: c.id, partie: J[0], choix: n }); return; }
+        if (n === "manger") { appliquer({ t: "manger", id: c.id }); return; }
+        if (n === "offrir" && parPseudo(arg)) { appliquer({ t: "offrir", id: c.id, a: parPseudo(arg).id }); return; }
+      }
       if (/<3|❤|💖|💕|😍/.test(msg)) lancerAction(c, "coeur");
       c.bulle = { txt: TEXTE ? msg : "…", t: TEXTE ? 5 : 3.2 };
     }
@@ -313,14 +558,19 @@
   // ---------- démonstration ----------
   if (DEMO) {
     const noms = ["Mamangère", "Agh", "Ahnelia", "Lutin_Fou", "Biscotte", "Renard", "Pixel", "Choco", "Mimi", "Zébulon", "Nina", "Gaston"];
-    const pick = (l) => l[Math.floor(Math.random() * l.length)];
     for (let k = 0; k < DEMO; k++) {
-      const cfg = Object.assign({}, A.DEFAUT, { peau: pick(A.PEAUX), cheveux: pick(A.CHEVEUX_COUL), coiffure: pick(A.COIFFURES).id, haut: pick(A.TENUES), bas: pick(A.PANTALONS), yeux: pick(A.YEUX), silhouette: pick(A.SILHOUETTES).id, morpho: pick(A.MORPHOS).id });
+      const cfg = Object.assign({}, A.DEFAUT, { peau: choisir(A.PEAUX), cheveux: choisir(A.CHEVEUX_COUL), coiffure: choisir(A.COIFFURES).id, haut: choisir(A.TENUES), bas: choisir(A.PANTALONS), yeux: choisir(A.YEUX), silhouette: choisir(A.SILHOUETTES).id, morpho: choisir(A.MORPHOS).id });
       const c = nouveauCampeur("demo" + k, { pseudo: noms[k % noms.length] + (k >= noms.length ? k : ""), login: "demo" + k, cfg });
-      c.demo = true; c.x = pointLibre().x; c.y = pointLibre().y; campeurs.set(c.id, c);
+      c.demo = true; const p = pointLibre(); c.x = p.x; c.y = p.y; campeurs.set(c.id, c);
     }
-    setInterval(() => { const l = [...campeurs.values()].filter((c) => c.demo); const c = pick(l); if (!c) return; const r = Math.random(); if (r < 0.5) c.bulle = { txt: "…", t: 3 }; else lancerAction(c, pick(Object.keys(ACTIONS))); }, 2500);
+    setInterval(() => {
+      const l = [...campeurs.values()].filter((c) => c.demo && !occupe(c)); const c = choisir(l); if (!c) return;
+      const r = Math.random();
+      if (r < 0.4) c.bulle = { txt: "…", t: 3 };
+      else if (r < 0.5) { const o = choisir(l.filter((x) => x !== c)); if (o) appliquer({ t: "pfc-invite", id: c.id, a: o.id, partie: "demo" + Date.now() }); }
+      else appliquer({ t: "action", id: c.id, action: choisir(Object.keys(ACTIONS).filter((n) => n !== "pfc")) });
+    }, 2500);
     majCompteur();
   }
-  window.FeuDeCamp = { campeurs, lancerAction, sieges: SIEGES };
+  window.FeuDeCamp = { campeurs, appliquer, lancerAction, sieges: SIEGES };
 })();
