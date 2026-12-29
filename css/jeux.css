@@ -859,3 +859,35 @@ img.piece { height: 1.15em; width: 1.15em; vertical-align: -0.22em; margin: 0 0.
   .manette { transform: scale(0.8); }
 }
 .cc-info-fixe { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; min-height: 1.4em; }
+
+/* 📱 Éditeur d'avatar sur téléphone : l'avatar reste visible en haut, seule la liste des choix défile */
+@media (max-width: 640px) {
+  .ava { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; padding: 8px; }
+  .ava-gauche { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 12px; row-gap: 4px; align-items: center; min-width: 0; }
+  .ava-apercu { width: 90px; height: 144px; grid-row: 1 / span 4; border-width: 2px; }
+  .ava-gauche > :not(.ava-apercu) { justify-self: start; text-align: left; }
+  .ava-droite { min-width: 0; max-width: none; }
+  .ava-onglets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .ava-onglet { flex: 0 0 auto; }
+  .ava-contenu { max-height: 46vh; max-height: calc(100dvh - 330px); min-height: 180px; }
+  .ava-boutique { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+}
+.ecran-astuce { font-size: 0.8em; opacity: 0.8; margin-top: 4px; }
+
+/* 🏔️ Papa-doku : le Mont Papa-doku pour choisir son niveau */
+.sdk-montagne { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; }
+.sdk-mt-titre { font-weight: 800; color: #FFD966; text-shadow: 0 2px 0 rgba(0,0,0,0.4); text-align: center; }
+.sdk-carte { width: min(100%, 420px); max-height: min(64vh, 560px); overflow-y: auto; border-radius: 14px; -webkit-overflow-scrolling: touch; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
+.borne-ecran:fullscreen .sdk-carte { max-height: calc(100vh - 150px); }
+.sdk-plan { position: relative; width: 100%; aspect-ratio: 540 / 960; background: url("../img/sudoku/montagne.webp") center / 100% 100% no-repeat; }
+.sdk-pastille { position: absolute; transform: translate(-50%, -50%); min-width: 26px; height: 26px; padding: 0 4px; border-radius: 999px; border: 2px solid #3a2410; background: var(--c, #FFD966); color: #1C3A5E; font: 800 12px 'Quicksand', sans-serif; cursor: pointer; box-shadow: 0 2px 0 rgba(0,0,0,0.45); transition: transform 0.12s; }
+.sdk-pastille:hover { transform: translate(-50%, -50%) scale(1.18); }
+.sdk-pastille.fait::after { content: "✓"; position: absolute; right: -6px; top: -7px; font-size: 11px; color: #fff; background: #2e8b57; border-radius: 50%; width: 13px; height: 13px; line-height: 13px; }
+.sdk-pastille.verrou { background: rgba(40,48,64,0.75); color: #fff; border-color: rgba(255,255,255,0.35); font-size: 10px; cursor: default; box-shadow: none; }
+.sdk-pastille.verrou:hover { transform: translate(-50%, -50%); }
+.sdk-pastille.actuel { animation: sdk-pulse 1.2s ease-in-out infinite; border-color: #fff; z-index: 2; }
+.sdk-pastille.sommet { font-size: 13px; padding: 0 8px; }
+@keyframes sdk-pulse { 50% { box-shadow: 0 0 0 6px rgba(255,255,255,0.35), 0 2px 0 rgba(0,0,0,0.45); } }
+.sdk-encours { position: absolute; left: -9px; top: -9px; font-style: normal; font-size: 12px; }
+.peche-explo { flex-basis: 100%; font-size: 0.75em; opacity: 0.8; margin-top: 2px; }
+.peche-ico.peche-ico-zone { width: 52px; height: 34px; border-radius: 8px; overflow: hidden; flex: 0 0 auto; } .peche-ico.peche-ico-zone img { width: 100%; height: 100%; object-fit: cover; }

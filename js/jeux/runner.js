@@ -5,6 +5,7 @@ JEUX.push({
   ancien: "runner",       // l'ancienne version, gardée en souvenir dans les classements
   nom: "Runner des neiges",
   emoji: "⛄",
+  image: "img/sprites/bonhomme-course1.webp",
   desc: "Saute par-dessus les sapins et les piles de cadeaux… mais PAS quand le traîneau du Père Noël passe en rase-mottes ! Tous les 400 m, ça accélère et la tempête se lève.",
   commandes: "Espace, flèche ↑ ou toucher l'écran pour sauter",
   sens: "desc",

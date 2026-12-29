@@ -11,10 +11,14 @@ window.Avatar = (() => {
   const PANTALONS = ["#2d4a7a", "#3f2e21", "#57534e", "#1f2937", "#6b8e23", "#8b5a2b", "#c9b48a"];
   const COIFFURES = [
     { id: "court", nom: "Courts" }, { id: "bataille", nom: "En bataille" }, { id: "long", nom: "Longs" },
-    { id: "queue", nom: "Queue de cheval" }, { id: "carre", nom: "Carré" }, { id: "chauve", nom: "Rasé" }
+    { id: "queue", nom: "Queue de cheval" }, { id: "carre", nom: "Carré" }, { id: "chauve", nom: "Rasé" },
+    { id: "chignon", nom: "Chignon" }, { id: "couettes", nom: "Couettes" }, { id: "tresses", nom: "Tresses" },
+    { id: "afro", nom: "Afro" }, { id: "boucles", nom: "Boucles longues" }, { id: "meche", nom: "Mèche de côté" },
+    { id: "crete", nom: "Crête" }, { id: "milong", nom: "Mi-longs" }
   ];
   const LUNETTES = [{ id: "", nom: "Aucune" }, { id: "rondes", nom: "Rondes" }, { id: "carrees", nom: "Carrées" }, { id: "soleil", nom: "De soleil" }];
   const BARBES = [{ id: "", nom: "Aucune" }, { id: "courte", nom: "Courte" }, { id: "longue", nom: "Longue" }, { id: "moustache", nom: "Moustache" }];
+  const SILHOUETTES = [{ id: "droite", nom: "Droite" }, { id: "neutre", nom: "Entre-deux" }, { id: "cintree", nom: "Cintrée" }];
   const MORPHOS = [{ id: "petit", nom: "Petit" }, { id: "moyen", nom: "Moyen" }, { id: "grand", nom: "Grand" }];
   const BOUCHES = [{ id: "content", nom: "Content" }, { id: "emerveille", nom: "Émerveillé" }, { id: "neutre", nom: "Neutre" }];
 
@@ -103,8 +107,8 @@ window.Avatar = (() => {
     { id: "hermine", type: "dos", nom: "Cape royale d'hermine", pm: 250000 },
     { id: "angeailes", type: "dos", nom: "Ailes d'ange", pm: 350000 },
     { id: "dragonailes", type: "dos", nom: "Ailes de dragon", pm: 600000 },
-    { id: "bebedragon", type: "compagnon", nom: "Bébé dragon", pm: 750000 },
-    { id: "darwin", type: "compagnon", nom: "Darwin, le chien de Papa", pm: 1000000 },
+    { id: "bebedragon", type: "compagnon", nom: "Bébé dragon", pm: 150000 },
+    { id: "darwin", type: "compagnon", nom: "Darwin, le chien de Papa", pm: 200000 },
     { id: "casqueneon", type: "chapeau", nom: "Casque gamer néon", pm: 120000 },
     { id: "cornelicorne", type: "chapeau", nom: "Corne de licorne", pm: 200000 },
     { id: "cornesdiable", type: "chapeau", nom: "Cornes de diable", pm: 150000 },
@@ -119,9 +123,12 @@ window.Avatar = (() => {
     { id: "papillon", type: "dos", nom: "Ailes de papillon", pm: 400000 },
     { id: "jetpack", type: "dos", nom: "Jetpack", pm: 700000 },
     { id: "collieror", type: "accessoire", nom: "Grosse chaîne en or", pm: 200000 },
-    { id: "chatroux", type: "compagnon", nom: "Petit chat roux", pm: 600000 },
-    { id: "hibou", type: "compagnon", nom: "Hibou", pm: 500000 },
-    { id: "minilicorne", type: "compagnon", nom: "Mini licorne", pm: 900000 },
+    { id: "chatroux", type: "compagnon", nom: "Petit chat roux", pm: 80000 },
+    { id: "hibou", type: "compagnon", nom: "Hibou", pm: 60000 },
+    { id: "minilicorne", type: "compagnon", nom: "Mini licorne", pm: 120000 },
+    { id: "lapin", type: "compagnon", nom: "Petit lapin", pm: 25000 },
+    { id: "cochondinde", type: "compagnon", nom: "Cochon d'Inde", pm: 25000 },
+    { id: "perroquet", type: "compagnon", nom: "Perroquet (sur l'épaule)", pm: 40000 },
     { id: "argent", type: "teinture", nom: "Cheveux argent brillant", pm: 250000 },
     { id: "arcenciel", type: "teinture", nom: "Cheveux des fiertés", pm: 250000 },
     { id: "licorne", type: "teinture", nom: "Cheveux licorne pastel", pm: 300000 },
@@ -147,7 +154,7 @@ window.Avatar = (() => {
 
   const DEFAUT = {
     peau: PEAUX[2], coiffure: "court", cheveux: CHEVEUX_COUL[1], yeux: YEUX[0], lunettes: "", barbe: "",
-    haut: TENUES[1], bas: PANTALONS[0], morpho: "moyen", bouche: "content", chapeau: "", tenue: "", accessoire: "", jambes: "", complet: "", main: "", dos: "", compagnon: "", teinture: ""
+    haut: TENUES[1], bas: PANTALONS[0], morpho: "moyen", silhouette: "droite", bouche: "content", chapeau: "", tenue: "", accessoire: "", jambes: "", complet: "", main: "", dos: "", compagnon: "", teinture: ""
   };
   const CLE = "carte-avatar";
   function charger() {
@@ -179,6 +186,12 @@ window.Avatar = (() => {
       P(x - 1, y, w + 2, h, contour); P(x, y - 1, w, h + 2, contour);
       if (!arrondi) { P(x - 1, y - 1, 1, 1, contour); P(x + w, y - 1, 1, 1, contour); P(x - 1, y + h, 1, 1, contour); P(x + w, y + h, 1, 1, contour); }
       P(x, y, w, h, c);
+    };
+    const ovale = (cx, cy, rx, ry, c, contour) => {
+      for (let y = -ry - 1; y <= ry + 1; y++) for (let x = -rx - 1; x <= rx + 1; x++) {
+        const v = (x * x) / ((rx + 0.5) * (rx + 0.5)) + (y * y) / ((ry + 0.5) * (ry + 0.5)), v2 = (x * x) / ((rx + 1.5) * (rx + 1.5)) + (y * y) / ((ry + 1.5) * (ry + 1.5));
+        if (v <= 1) P(cx + x, cy + y, 1, 1, c); else if (v2 <= 1) P(cx + x, cy + y, 1, 1, contour);
+      }
     };
     const face = vue !== "dos";
     const dy = cfg.morpho === "petit" ? 3 : cfg.morpho === "grand" ? -2 : 0;
@@ -212,6 +225,12 @@ window.Avatar = (() => {
       const lg = st === "long" ? 20 : st === "carre" ? 11 : 0;
       if (lg) { bloc(9, 13 + y0, 22, lg, cO, cOO); P(10, 13 + y0, 2, lg, cOO); }
     }
+    if (face && (st === "boucles" || st === "milong")) {
+      const lg = st === "boucles" ? 21 : 13;
+      bloc(8, 13 + y0, 24, lg, cO, cOO);
+      if (st === "boucles") for (let r = 0; r < lg; r += 3) { P(7 - (r % 2), 14 + y0 + r, 2, 2, cO); P(31 + (r % 2), 14 + y0 + r, 2, 2, cO); }
+    }
+    if (face && st === "afro") ovale(20, 12 + y0, 13, 11, cO, cOO);
     // --- ce qu'on porte dans le dos, DERRIÈRE le corps (vu de face) ---
     // ailes d'ange et de dragon (exclusifs) : de grandes ailes derrière
     const grandesAiles = (c1, c2, c3) => [[1, 1], [31, -1]].forEach(([x, sens]) => {
@@ -354,11 +373,38 @@ window.Avatar = (() => {
     if (cfg.accessoire === "casquecou") { P(12, yT, 16, 1, "#2b2b33"); bloc(11, yT - 1, 3, 3, "#e74c3c", "#7a1010"); bloc(26, yT - 1, 3, 3, "#e74c3c", "#7a1010"); }
     if (cfg.accessoire === "collieror") { for (let k = 0; k < 9; k++) P(14 + k, yT + (k < 2 || k > 6 ? 1 : k < 4 || k > 4 ? 2 : 3), 2, 1, k % 2 ? "#ffe066" : "#c9961a"); bloc(18, yT + 3, 4, 4, "#ffd23a", "#9a6f10"); P(19, yT + 4, 1, 1, "#ffffff"); }
     // 🐾 le compagnon, assis à côté (à droite de l'écran)
-    if (cfg.compagnon === "chatroux" || cfg.compagnon === "hibou" || cfg.compagnon === "minilicorne") {
+    if (["chatroux", "hibou", "minilicorne", "lapin", "cochondinde"].includes(cfg.compagnon)) {
       const b = yJ + jambe + 3, cp = cfg.compagnon, bat = Math.sin((t || 0) * 6) > 0.85;
       if (cp === "chatroux") { P(31, b - 6 + (bat ? 1 : 0), 1, 4, "#e8842a"); bloc(32, b - 7, 6, 6, "#e8842a", "#9a4a10"); P(35, b - 6, 2, 5, "#ffd8a8"); bloc(33, b - 12, 5, 5, "#e8842a", "#9a4a10"); P(33, b - 14, 1, 2, "#e8842a"); P(37, b - 14, 1, 2, "#e8842a"); P(34, b - 10, 1, 1, bat ? "#9a4a10" : "#3a8d3a"); P(36, b - 10, 1, 1, bat ? "#9a4a10" : "#3a8d3a"); P(35, b - 9, 1, 1, "#f08aa0"); P(33, b - 11, 1, 1, "#c96a1a"); }
       if (cp === "hibou") { bloc(32, b - 10, 7, 10, "#8a5a3a", "#4a2a10", true); P(34, b - 6, 3, 4, "#d8b890"); P(33, b - 9, 2, 2, "#ffffff"); P(36, b - 9, 2, 2, "#ffffff"); P(33 + (bat ? 0 : 1), b - 8, 1, 1, "#1a1a1a"); P(36 + (bat ? 0 : 1), b - 8, 1, 1, "#1a1a1a"); P(35, b - 7, 1, 1, "#e8a02a"); P(32, b - 11, 2, 1, "#6a4020"); P(37, b - 11, 2, 1, "#6a4020"); P(34, b, 1, 1, "#e8a02a"); P(36, b, 1, 1, "#e8a02a"); }
-      if (cp === "minilicorne") { bloc(31, b - 7, 7, 5, "#ffffff", "#c0b8d8"); P(32, b - 2, 1, 2, "#ffffff"); P(36, b - 2, 1, 2, "#ffffff"); bloc(35, b - 12, 4, 5, "#ffffff", "#c0b8d8"); P(38, b - 15, 1, 3, "#ffd23a"); P(37, b - 14, 1, 1, "#ffd23a"); P(36, b - 10, 1, 1, "#1a1a1a"); ["#ff9ad0", "#c39bff", "#a8e6ff"].forEach((c, k) => { P(34, b - 12 + k * 2, 1, 2, c); P(30, b - 7 + k, 1, 1, c); }); }
+      if (cp === "minilicorne") {
+        // 🦄 petite licorne debout : corps blanc, crinière et queue arc-en-ciel, corne dorée
+        const bl = "#ffffff", ct = "#b9a8d8", arc = ["#ff8fc8", "#c39bff", "#8fd8ff", "#9af0b0"];
+        bloc(31, b - 7, 6, 4, bl, ct);                                       // le corps
+        [31, 33, 35, 36].forEach((x, k) => { P(x + (k > 1 ? 0 : 0), b - 3, 1, 3, bl); P(x, b, 1, 1, "#d8c0f0"); }); // pattes + sabots
+        bloc(35, b - 12, 2, 5, bl, ct);                                     // l'encolure
+        bloc(35, b - 14, 4, 3, bl, ct); P(38, b - 12, 2, 2, bl); P(39, b - 12, 1, 2, ct); P(39, b - 11, 1, 1, "#f6b8c8"); // tête + museau
+        P(37, b - 13, 1, 1, "#2a1a3a"); P(38, b - 14, 1, 1, "#2a1a3a");       // l'œil et les cils
+        P(38, b - 12, 1, 1, "#ffc0d0");                                     // la joue
+        P(37, b - 17, 1, 3, "#ffd23a"); P(37, b - 16, 1, 1, "#fff3a0");       // la corne
+        P(36, b - 15, 1, 1, ct);                                            // l'oreille
+        arc.forEach((c, k) => { P(34, b - 14 + k * 2, 1, 2, c); });          // la crinière
+        P(35, b - 15, 2, 1, arc[0]);
+        arc.forEach((c, k) => P(30 - (k === 3 ? 1 : 0) + (bat && k > 1 ? 1 : 0), b - 7 + k + (k > 1 ? 1 : 0), 1, 2, c)); // la queue
+      }
+      if (cp === "lapin") {
+        const bl = "#ece8e0", ct = "#8a8478", d = bat ? 1 : 0;
+        bloc(32, b - 6, 6, 6, bl, ct); P(31, b - 4, 2, 2, "#ffffff");       // corps + pompon
+        bloc(34, b - 11, 5, 5, bl, ct);                                     // la tête
+        P(35, b - 15 + d, 1, 4 - d, bl); P(37, b - 15, 1, 4, bl); P(35, b - 14 + d, 1, 2, "#f6a8b8"); P(37, b - 14, 1, 2, "#f6a8b8"); // les oreilles
+        P(37, b - 9, 1, 1, "#2a1a1a"); P(38, b - 8, 1, 1, "#f08aa0"); P(33, b, 2, 1, bl); P(36, b, 2, 1, bl);
+      }
+      if (cp === "cochondinde") {
+        const br = "#c98a4a", ct = "#6a3a1a", bl = "#f4ecd8";
+        bloc(31, b - 6, 8, 6, br, ct); P(34, b - 5, 3, 5, bl); P(31, b - 5, 2, 2, "#3a2a1a"); // le corps, taches blanche et noire
+        P(37, b - 5, 1, 1, "#1a1a1a"); P(38, b - 3, 1, 1, "#f08aa0"); P(35, b - 7, 2, 1, "#a86a3a"); P(37, b - 7, 1, 1, "#a86a3a"); // œil, nez, oreilles
+        P(33, b, 1, 1, "#f0b8a0"); P(37, b, 1, 1, "#f0b8a0"); if (bat) P(39, b - 3, 1, 1, "#ffffff");
+      }
     }
     const cmp = cfg.compagnon;
     if (cmp === "darwin" || cmp === "bebedragon") {
@@ -406,11 +452,44 @@ window.Avatar = (() => {
     }
     // --- cheveux ---
     if (!face) { // vu de dos
-      if (st !== "chauve") { bloc(10, 6 + y0, 20, 18, chev, cOO, true); P(10, 6 + y0, 4, 18, cO); P(22, 8 + y0, 3, 4, cC); P(16, 7 + y0, 2, 2, cC); }
+      if (st !== "chauve" && st !== "crete") { bloc(10, 6 + y0, 20, 18, chev, cOO, true); P(10, 6 + y0, 4, 18, cO); P(22, 8 + y0, 3, 4, cC); P(16, 7 + y0, 2, 2, cC); }
       if (st === "long") { bloc(10, 20 + y0, 20, 16, chev, cOO); P(10, 20 + y0, 4, 16, cO); }
       if (st === "queue") { bloc(18, 22 + y0, 4, 10, chev, cOO); P(18, 22 + y0, 1, 10, cO); P(18, 21 + y0, 4, 1, "#c0392b"); }
       if (st === "carre") { bloc(10, 20 + y0, 20, 6, chev, cOO); }
       if (st === "bataille") { [[11, 3], [16, 2], [22, 3], [27, 5]].forEach(([x, y]) => { bloc(x, y + y0, 3, 4, chev, cOO); }); }
+      if (st === "chignon") { bloc(15, 0 + y0, 10, 7, chev, cOO, true); P(17, 1 + y0, 3, 2, cC); P(15, 6 + y0, 10, 1, "#ff7ab0"); }
+      if (st === "couettes") { [5, 31].forEach((x) => { bloc(x, 12 + y0, 4, 11, chev, cOO, true); P(x, 11 + y0, 4, 1, "#ff7ab0"); }); }
+      if (st === "tresses") [13, 23].forEach((x) => { for (let k = 0; k < 7; k++) bloc(x + (k % 2), 22 + y0 + k * 3, 4, 3, k % 2 ? cO : chev, cOO); P(x, 43 + y0, 4, 2, "#ff7ab0"); });
+      if (st === "afro") { ovale(20, 12 + y0, 13, 12, chev, cOO); for (let k = 0; k < 14; k++) P(8 + ((k * 7) % 24), 2 + y0 + ((k * 5) % 21), 2, 1, k % 2 ? cC : cO); }
+      if (st === "boucles") { bloc(8, 18 + y0, 24, 18, chev, cOO); for (let r = 0; r < 18; r += 3) { P(7, 19 + y0 + r, 2, 2, chev); P(31, 19 + y0 + r, 2, 2, chev); P(12 + (r % 6), 20 + y0 + r, 3, 1, cC); } }
+      if (st === "milong") bloc(9, 20 + y0, 22, 9, chev, cOO);
+      if (st === "crete") { P(10, 9 + y0, 20, 15, cO); P(10, 8 + y0, 20, 1, cOO); bloc(17, 0 + y0, 6, 24, chev, cOO); P(18, 1 + y0, 1, 22, cC); }
+    } else if (st === "chignon" || st === "couettes" || st === "crete") {
+      if (st === "crete") {
+        // côtés rasés : une ombre de cheveux très courts, et la crête au milieu
+        for (let x = 10; x < 30; x++) if (x < 16 || x > 23) P(x, 8 + y0 + (x % 2), 1, 4, cO);
+        bloc(16, 1 + y0, 8, 10, chev, cOO); [[16, -1], [19, -2], [22, -1]].forEach(([x, y]) => P(x, y + 1 + y0, 2, 2, chev)); P(18, 2 + y0, 2, 7, cC);
+      } else {
+        bloc(10, 6 + y0, 20, 7, chev, cOO, true); P(10, 13 + y0, 3, 3, chev); P(27, 13 + y0, 3, 3, chev);
+        P(12, 12 + y0, 6, 2, chev); P(22, 12 + y0, 5, 1, chev); P(10, 6 + y0, 4, 7, cO); P(17, 7 + y0, 6, 1, cC);
+        if (st === "chignon") { bloc(15, 0 + y0, 10, 6, chev, cOO, true); P(16, 1 + y0, 3, 2, cC); P(15, 5 + y0, 10, 1, "#ff7ab0"); }
+        else [5, 31].forEach((x) => { bloc(x, 11 + y0, 4, 11, chev, cOO, true); P(x + 1, 13 + y0, 1, 7, cC); P(x, 10 + y0, 4, 2, "#ff7ab0"); P(x === 5 ? 9 : 30, 11 + y0, 1, 2, chev); });
+      }
+    } else if (st === "tresses") {
+      bloc(9, 5 + y0, 22, 9, chev, cOO, true); P(19, 6 + y0, 1, 8, cOO); P(9, 5 + y0, 4, 9, cO); P(14, 6 + y0, 4, 1, cC); P(22, 6 + y0, 4, 1, cC);
+      P(9, 14 + y0, 3, 4, chev); P(28, 14 + y0, 3, 4, chev);
+      // deux tresses qui tombent devant les épaules
+      [8, 28].forEach((x) => { for (let k = 0; k < 7; k++) bloc(x + (k % 2), 18 + y0 + k * 3, 3, 3, k % 2 ? cO : chev, cOO); P(x, 39 + y0, 4, 2, "#ff7ab0"); });
+    } else if (st === "afro") {
+      ovale(20, 7 + y0, 13, 8, chev, cOO); P(7, 12 + y0, 4, 10, chev); P(29, 12 + y0, 4, 10, chev); P(10, 13 + y0, 20, 1, chev);
+      for (let k = 0; k < 12; k++) P(8 + ((k * 7) % 24), 1 + y0 + ((k * 5) % 11), 2, 1, k % 2 ? cC : cO);
+    } else if (st === "boucles" || st === "milong" || st === "meche") {
+      bloc(9, 5 + y0, 22, 9, chev, cOO, true); P(9, 5 + y0, 4, 9, cO); P(15, 6 + y0, 5, 1, cC);
+      const lg = st === "boucles" ? 20 : st === "milong" ? 12 : 4;
+      P(9, 14 + y0, 3, lg, chev); P(28, 14 + y0, 3, lg, chev);
+      if (st === "boucles") for (let r = 0; r < lg; r += 3) { P(8 + (r % 2), 14 + y0 + r, 1, 2, cC); P(30 - (r % 2), 15 + y0 + r, 1, 2, cO); }
+      if (st === "meche") { P(10, 11 + y0, 15, 3, chev); P(10, 14 + y0, 9, 1, chev); P(10, 15 + y0, 5, 1, chev); P(10, 16 + y0, 2, 1, chev); P(13, 12 + y0, 8, 1, cC); P(11, 14 + y0, 5, 1, cO); P(25, 12 + y0, 4, 1, chev); }
+      else { P(12, 13 + y0, 6, 2, chev); P(21, 13 + y0, 7, 1, chev); P(19, 6 + y0, 1, 8, cO); }
     } else if (st === "court") {
       bloc(10, 6 + y0, 20, 7, chev, cOO, true); P(10, 13 + y0, 3, 4, chev); P(27, 13 + y0, 3, 4, chev);
       P(13, 12 + y0, 4, 2, chev); P(21, 12 + y0, 3, 1, chev);   // la frange
@@ -469,6 +548,17 @@ window.Avatar = (() => {
     if (ch === "aureole") { const lum = Math.sin((t || 0) * 3) > 0 ? "#fff3b0" : "#ffe066"; P(13, -2 + y0, 14, 1, lum); P(12, -1 + y0, 1, 2, lum); P(27, -1 + y0, 1, 2, lum); P(13, 1 + y0, 14, 1, "#e8b42a"); P(14, -1 + y0, 12, 2, "rgba(255,240,160,0.25)"); }
     if (ch === "dragon") { bloc(9, 3 + y0, 22, 9, "#3f9a4a", "#1f5a2a", true); P(9, 3 + y0, 4, 9, "#2f7a3a"); P(12, 6 + y0, 2, 2, "#ffe066"); P(26, 6 + y0, 2, 2, "#ffe066"); P(12, 7 + y0, 1, 1, "#1a1a1a"); P(27, 7 + y0, 1, 1, "#1a1a1a"); [15, 19, 23].forEach((x, k) => P(x, 1 + y0 - (k === 1 ? 1 : 0), 2, 2 + (k === 1 ? 1 : 0), "#2a7a3a")); P(8, 0 + y0, 2, 4, "#f4ecd8"); P(30, 0 + y0, 2, 4, "#f4ecd8"); for (let k = 0; k < 10; k++) P(10 + k * 2, 12 + y0, 1, 1, "#f4f1ea"); }
     if (ch === "diademe") { bloc(11, 4 + y0, 18, 4, "#d8e4f0", "#7a8aa0"); [11, 15, 19, 23, 27].forEach((x, k) => { P(x, (k === 2 ? -1 : 1) + y0, 2, k === 2 ? 5 : 3, "#d8e4f0"); P(x, (k === 2 ? 0 : 2) + y0, 2, 1, "#5ab0ff"); }); P(18, 4 + y0, 4, 3, "#3a8dde"); P(18, 4 + y0, 1, 1, "#ffffff"); P(13, 5 + y0, 2, 2, "#5ab0ff"); P(25, 5 + y0, 2, 2, "#5ab0ff"); if (Math.sin((t || 0) * 5) > 0.6) P(24, 0 + y0, 1, 1, "#ffffff"); }
+    // 🦜 le perroquet sur l'épaule (à droite de l'écran)
+    if (cfg.compagnon === "perroquet") {
+      const yP = yT + 1, h = Math.sin((t || 0) * 5) > 0.7 ? 1 : 0;
+      P(31, yP - 1, 2, 4, "#2a7ad8"); P(32, yP + 2, 1, 2, "#1a5aa8");              // la queue qui pend
+      bloc(30, yP - 7 + h, 4, 6, "#e83a3a", "#7a1010");                         // le corps
+      P(31, yP - 4 + h, 2, 3, "#2a7ad8"); P(31, yP - 2 + h, 2, 1, "#ffd23a");     // l'aile bleue et jaune
+      bloc(30, yP - 10 + h, 4, 3, "#e83a3a", "#7a1010");                        // la tête
+      P(34, yP - 9 + h, 1, 2, "#f4e0a0"); P(34, yP - 8 + h, 1, 1, "#3a3a3a");     // le bec
+      P(32, yP - 9 + h, 1, 1, "#ffffff"); P(33, yP - 9 + h, 1, 1, "#1a1a1a");     // l'œil
+      P(31, yP, 1, 1, "#3a3a3a"); P(33, yP, 1, 1, "#3a3a3a");                    // les pattes
+    }
     // --- le bras qui fait coucou, à côté de la tête ---
     if (coucou) {
       const yb = yT - 10 + (haut2 ? 0 : 1), xb = haut2 ? 33 : 32;
@@ -503,6 +593,7 @@ window.Avatar = (() => {
     const tein = cfg.teinture;
     const c = tein ? Object.assign({}, cfg, { cheveux: TEMOIN }) : cfg;
     gt.save(); gt.translate(0, 4); peindre(gt, c, vue || "face", t || 0, salut); gt.restore();
+    if (cfg.silhouette === "cintree" || cfg.silhouette === "neutre") silhouette(cfg, t || 0);
     if (tein) {
       const img = gt.getImageData(0, 0, GW, GH), d = img.data;
       for (let i = 0; i < d.length; i += 4) {
@@ -516,6 +607,35 @@ window.Avatar = (() => {
       }
       gt.putImageData(img, 0, 0);
     }
+  }
+  // 👗 la silhouette se fait APRÈS le dessin : chaque ligne du buste est resserrée (ou élargie pour les hanches)
+  // en retirant des colonnes sur les côtés. Comme ça, TOUS les hauts et toutes les tenues s'adaptent tout seuls.
+  function silhouette(cfg, t) {
+    const dy = cfg.morpho === "petit" ? 3 : cfg.morpho === "grand" ? -2 : 0;
+    const jambe = cfg.morpho === "petit" ? 6 : cfg.morpho === "grand" ? 11 : 8;
+    const y0 = dy + (Math.sin(t * 2.2) > 0.6 ? 1 : 0), yT = 29 + y0 + 4, yJ = 42 + y0 + 4;
+    const profil = {};
+    if (cfg.silhouette === "cintree") {
+      for (let r = 4; r <= 12; r++) profil[yT + r] = r >= 6 && r <= 10 ? 2 : 1;
+      for (let r = 0; r < Math.min(3, jambe); r++) profil[yJ + r] = -1;
+    } else for (let r = 6; r <= 10; r++) profil[yT + r] = 1;
+    const img = gt.getImageData(0, 0, GW, GH), d = img.data;
+    Object.keys(profil).forEach((k) => {
+      const y = +k, n = profil[k]; if (y < 0 || y >= GH) return;
+      const ligne = d.slice(y * GW * 4, (y + 1) * GW * 4);
+      const poser = (x, xs) => { const o = (y * GW + x) * 4; for (let c = 0; c < 4; c++) d[o + c] = xs < 0 ? 0 : ligne[xs * 4 + c]; };
+      if (n > 0) {
+        // la taille : le buste rentre entre les bras, et un vide apparaît entre le bras et le corps
+        for (let x = 15 + n - 1; x >= 13; x--) poser(x, x - n >= 13 ? x - n : -1);
+        for (let x = 24 - n + 1; x <= 26; x++) poser(x, x + n <= 26 ? x + n : -1);
+        poser(13 + n - 1, 12); poser(26 - n + 1, 27); // le contour du buste suit
+      } else {
+        // les hanches : les jambes s'élargissent d'un pixel de chaque côté
+        for (let x = 11; x < 15; x++) poser(x, x + 1);
+        for (let x = 28; x > 24; x--) poser(x, x - 1);
+      }
+    });
+    gt.putImageData(img, 0, 0);
   }
   function dessiner(ctx, cfg, o) {
     o = o || {};
@@ -587,7 +707,7 @@ window.Avatar = (() => {
   }
 
   return {
-    PEAUX, CHEVEUX_COUL, YEUX, TENUES, PANTALONS, COIFFURES, LUNETTES, BARBES, MORPHOS, BOUCHES, BOUTIQUE, RAYONS, TAUX_PM, DEFAUT,
+    PEAUX, CHEVEUX_COUL, YEUX, TENUES, PANTALONS, COIFFURES, LUNETTES, BARBES, MORPHOS, SILHOUETTES, BOUCHES, BOUTIQUE, RAYONS, TAUX_PM, DEFAUT,
     charger, existe, enregistrer, recupererEnLigne, deCesJoueurs, nettoyer, dessiner, tete, canevas
   };
 })();

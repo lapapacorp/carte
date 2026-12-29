@@ -40,19 +40,25 @@ window.Moteur = {
     let finie = false;
     const p = {
       enPause: false,
+      tempsReel: 0, retard: 0,
+      // vrai si plus de 15 % du temps réel a été « perdu » parce que l'appareil rame
+      ralenti: () => p.tempsReel > 5 && p.retard / p.tempsReel > 0.15,
       finie: () => finie,
       on(cible, type, fn, opts) {
         cible.addEventListener(type, fn, opts);
         menage.push(() => cible.removeEventListener(type, fn, opts));
       },
-      boucle(fn) {
+      boucle(fn, opts) {
+        const horloge = opts && opts.horloge; // chrono à l'horloge réelle : la lenteur n'avantage pas
         let actif = true, dernier = performance.now(), id;
         const tour = (t) => {
           if (!actif) return;
           if (p.enPause) { dernier = t; id = requestAnimationFrame(tour); return; }
-          const dt = Math.min(0.05, (t - dernier) / 1000);
+          const reel = Math.min(1, (t - dernier) / 1000), dt = Math.min(0.05, reel);
           dernier = t;
-          fn(dt);
+          // 🐢 appareil trop lent : le jeu tourne au ralenti, on le note (pas de classement si c'est trop)
+          if (fn.length && !horloge) { p.tempsReel += reel; p.retard += reel - dt; } // les jeux chronométrés à l'horloge (sans dt) ne sont pas concernés
+          fn(dt, reel);
           if (actif) id = requestAnimationFrame(tour);
         };
         id = requestAnimationFrame(tour);
@@ -69,6 +75,7 @@ window.Moteur = {
       terminer(score) {
         if (finie) return;
         finie = true;
+        Moteur.derniereRalentie = p.ralenti();
         p.arreter();
         setTimeout(() => fin(score), 700);
       }
@@ -145,6 +152,11 @@ window.Moteur = {
     return Moteur._images[src];
   },
   // 🖼️ un sprite carré (planches Gemini, sujet posé en bas) : x = centre, bas = où il touche le sol
+  // ❤️ une rangée de cœurs dessinés (x = bord gauche, y = milieu), l'emoji en secours
+  coeurs(ctx, n, x, y, taille) {
+    n = Math.max(0, n | 0); const t = taille * 1.35;
+    for (let k = 0; k < n; k++) if (!Moteur.sprite(ctx, "coeur", x + t / 2 + k * (t + 1), y + t / 2, t)) { Moteur.texte(ctx, "❤️".repeat(n), x, y, taille, "#fff", "left"); return; }
+  },
   sprite(ctx, nom, x, bas, largeur, miroir) {
     return Moteur.dessinerImage(ctx, Moteur.image("img/sprites/" + nom + ".webp"), x, bas - largeur / 2, largeur, miroir);
   },

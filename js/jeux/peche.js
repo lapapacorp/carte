@@ -8,6 +8,7 @@ JEUX.push({
   nom: "Papapêche",
   versionTest: true, // 🔒 réservé aux testeurs pour l'instant (voir config.js et la table carte_testeurs)
   emoji: "🎣",
+  image: "img/peche/poissons/gardon.webp",
   desc: "Choisis ta zone, ta canne et ton appât, puis pêche pendant 3 minutes. Ferre au bon moment, tire du côté opposé au poisson, et surveille la tension : trop tendue, la ligne casse ! Revends tes prises pour acheter du meilleur matériel et débloquer de nouveaux coins de pêche.",
   commandes: "Rester appuyé (clic, doigt ou Espace) pour lancer et mouliner · ← → (ou appuyer à gauche / à droite) pour tirer d'un côté",
   sens: "desc",
@@ -584,9 +585,19 @@ JEUX.push({
       if (onglet === "zones") ZONES.forEach((z) => {
         const a = save.zones.includes(z.id);
         const ligne = M.el("div", "peche-ligne" + (save.zone === z.id ? " choisi" : ""));
-        ligne.append(M.el("span", "peche-ico", z.e), M.el("span", "peche-nom", z.nom));
+        ligne.append(icone(IMG("decors", z.id), z.e, "peche-ico-zone"), M.el("span", "peche-nom", z.nom));
         if (a) ligne.append(bouton(save.zone === z.id ? "✔ Choisie" : "Choisir", "bouton-secondaire", () => { save.zone = z.id; sauver(); afficherPort(); }, save.zone === z.id));
-        else ligne.append(bouton("🔒 " + z.prix + " 🪙", "bouton-principal", () => { save.pieces -= z.prix; save.zones.push(z.id); save.zone = z.id; M.son("bonus"); sauver(); afficherPort(); }, save.pieces < z.prix), boutonPM("peche-zone", z, () => { if (!save.zones.includes(z.id)) save.zones.push(z.id); save.zone = z.id; }));
+        else {
+          // 🎁 récompense de l'explorateur : avoir attrapé assez d'espèces dans la zone d'avant
+          const zi = ZONES.indexOf(z), avant = ZONES[zi - 1];
+          const especes = avant ? avant.poissons.filter((f) => !f.dechet) : [], vus = especes.filter((f) => save.carnet[f.id]).length;
+          const pct = especes.length ? vus / especes.length : 0;
+          const prix = pct >= 0.85 ? 0 : pct >= 0.7 ? Math.round(z.prix / 2) : z.prix;
+          const txt = prix === 0 ? "🎁 Offerte !" : "🔒 " + prix + " 🪙" + (prix < z.prix ? " (−50 %)" : "");
+          ligne.append(bouton(txt, "bouton-principal", () => { save.pieces -= prix; save.zones.push(z.id); save.zone = z.id; M.son("bonus"); sauver(); afficherPort(); }, save.pieces < prix));
+          if (prix) ligne.append(boutonPM("peche-zone", z, () => { if (!save.zones.includes(z.id)) save.zones.push(z.id); save.zone = z.id; }));
+          if (avant) ligne.append(M.el("span", "peche-explo", "📖 " + vus + "/" + especes.length + " espèces de « " + avant.nom + " » · 70 % = −50 % · 85 % = offerte"));
+        }
         contenu.append(ligne);
       });
       if (onglet === "sacoche") afficherSacoche(contenu);
@@ -973,7 +984,7 @@ JEUX.push({
       } else if (sp.type === "herbes") {
         ctx.strokeStyle = "#5f8a3a"; ctx.lineWidth = 2;
         for (let n = -3; n <= 3; n++) { ctx.beginPath(); ctx.moveTo(x + n * 7 * k, y + 6 * k); ctx.quadraticCurveTo(x + n * 9 * k, y - 18 * k, x + n * 11 * k + Math.sin(t * 2 + n) * 3, y - 34 * k); ctx.stroke(); }
-        M.emoji(ctx, "🌾", x - 10 * k, y - 30 * k, 18 * k); M.emoji(ctx, "🌾", x + 12 * k, y - 26 * k, 16 * k);
+        ctx.fillStyle = "#c9a24a"; [[-10, -34], [12, -30], [-2, -38]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.ellipse(x + dx * k, y + dy * k, 2.5 * k, 7 * k, 0.2, 0, Math.PI * 2); ctx.fill(); });
       } else if (sp.type === "nenuphar") {
         ctx.fillStyle = "#4f9a4a";
         ctx.beginPath(); ctx.ellipse(x, y, 26 * k, 10 * k, 0, 0.35, Math.PI * 2 - 0.35); ctx.lineTo(x, y); ctx.fill();
@@ -1097,7 +1108,7 @@ JEUX.push({
         if (z.id === "large") { ctx.lineTo(W, 282); } else for (let x = 0; x <= W; x += 40) ctx.lineTo(x, 276 + Math.sin(x * 0.05) * 4);
         ctx.lineTo(W, H); ctx.fill();
         if (z.id === "large") { ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.lineWidth = 1; for (let x = 0; x < W; x += 34) { ctx.beginPath(); ctx.moveTo(x, 282); ctx.lineTo(x, H); ctx.stroke(); } ctx.fillStyle = "#e8f4fd"; ctx.fillRect(0, 278, W, 5); }
-        if (z.id === "marais" || z.id === "etang" || z.id === "jardin") ["🌿", "🌱", "🌿"].forEach((e, k) => M.emoji(ctx, e, 40 + k * 190, 282, 20));
+        
 
       }
       // le pêcheur (Papajoue !) au premier plan, et sa canne

@@ -4,6 +4,7 @@ JEUX.push({
   ancien: [{ id: "casse2", nom: "v2" }, { id: "casse", nom: "v1" }],
   nom: "Casse-boules",
   emoji: "🔮",
+  image: "img/sprites/boule-noel.webp",
   desc: "Casse toutes les boules : cœur, sapin, V, losange… Les boules à bouclier blanc demandent 2 coups, les dorées rapportent plus. Attrape les bonus : 🔫 tir automatique, ⚙️ balle en métal, 🔥 balle de feu, 🧲 aimant, 🐢 ralenti, 🥅 filet, 🐶 Darwin… et la très rare 🌟 Super Étoile ! Gare aux malus ⚡ 🙃 −.",
   commandes: "Glisse la souris ou le doigt, ou flèches ← → · avec l'aimant : clic, toucher ou espace pour relancer",
   sens: "desc",
@@ -38,6 +39,9 @@ JEUX.push({
     ];
     const DUREE = { laser: 8, metal: 8, feu: 8, ralenti: 8, turbo: 6, inverse: 5, etoile: 10 };
     const ICONE = { laser: "🔫", metal: "⚙️", feu: "🔥", ralenti: "🐢", turbo: "⚡", inverse: "🙃", etoile: "🌟" };
+    // 🎨 les dessins des bonus (l'emoji ne sert que si l'image n'est pas encore chargée)
+    const DESSIN = { laser: "bonus-laser", metal: "bonus-metal", aimant: "bonus-aimant", feu: "bonus-feu", ralenti: "bonus-ralenti", turbo: "bonus-turbo", inverse: "bonus-inverse", etoile: "bonus-etoile", vie: "coeur", filet: "bonus-filet" };
+    const pictogramme = (id, e, x, y, t) => { if (!(DESSIN[id] && M.sprite(ctx, DESSIN[id], x, y + t / 2, t))) M.emoji(ctx, e, x, y, t); };
 
     // Les formes : o = boule, O = boule à bouclier (2 coups), g = boule dorée (30 pts)
     const FORMES = [
@@ -315,7 +319,9 @@ JEUX.push({
         ctx.roundRect(b.x - 17, b.y - 11, 34, 22, 11);
         ctx.fill();
         ctx.restore();
-        if (b.type.e.length <= 2 && /^[×↔−❤]/.test(b.type.e)) M.texte(ctx, b.type.e, b.x, b.y + 1, 13, C.nuit);
+        if (b.type.id === "darwin" && M.dessinerImage(ctx, imDarwin, b.x, b.y, 26)) { /* la tête de Darwin */ }
+        else if (DESSIN[b.type.id]) pictogramme(b.type.id, b.type.e, b.x, b.y, 20);
+        else if (b.type.e.length <= 2 && /^[×↔−❤]/.test(b.type.e)) M.texte(ctx, b.type.e, b.x, b.y + 1, 13, C.nuit);
         else M.emoji(ctx, b.type.e, b.x, b.y + 1, 15);
       });
       // 🥅 le filet
@@ -356,17 +362,17 @@ JEUX.push({
       // l'affichage du haut
       M.texte(ctx, score + " pts" + (E.etoile > 0 ? " ×2" : ""), W - 12, 18, 16, E.etoile > 0 ? "#FFF59D" : C.blanc, "right");
       M.badge(ctx, "NIV. " + niveau, 10, 18);
-      M.texte(ctx, "❤️".repeat(vies), 82, 18, 13, C.blanc, "left");
+      M.coeurs(ctx, vies, 82, 18, 13);
       // les effets actifs, avec une barre qui se vide
-      const actifs = Object.keys(E).filter((k) => E[k] > 0).map((k) => ({ e: ICONE[k], f: E[k] / DUREE[k] }));
-      if (aimant > 0) actifs.push({ e: "🧲", n: aimant });
-      if (filet) actifs.push({ e: "🥅" });
+      const actifs = Object.keys(E).filter((k) => E[k] > 0).map((k) => ({ id: k, e: ICONE[k], f: E[k] / DUREE[k] }));
+      if (aimant > 0) actifs.push({ id: "aimant", e: "🧲", n: aimant });
+      if (filet) actifs.push({ id: "filet", e: "🥅" });
       // entre les cœurs (à gauche) et le score (à droite)
       const pas = Math.min(32, 200 / Math.max(1, actifs.length));
       const x0 = 175 + (200 - pas * actifs.length) / 2 + pas / 2;
       actifs.forEach((a, k) => {
         const x = x0 + k * pas;
-        M.emoji(ctx, a.e, x, 16, 16);
+        pictogramme(a.id, a.e, x, 16, 18);
         if (a.f !== undefined) {
           ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.fillRect(x - 13, 28, 26, 3);
           ctx.fillStyle = a.f < 0.25 ? "#E57373" : C.or; ctx.fillRect(x - 13, 28, 26 * a.f, 3);

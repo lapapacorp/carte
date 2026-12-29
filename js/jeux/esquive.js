@@ -4,6 +4,7 @@ JEUX.push({
   id: "esquive",
   nom: "Esquive les boules",
   emoji: "🦌",
+  image: "img/sprites/renne.webp",
   desc: "Les boules de neige pleuvent sur ton renne : tiens le plus longtemps possible. Toutes les 10 s, le vent souffle plus fort !",
   commandes: "Glisse la souris ou le doigt, ou flèches ← →",
   sens: "desc",

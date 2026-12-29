@@ -209,7 +209,7 @@ JEUX.push({
       ctx.fillRect(0, H - 12, W, 2);
       M.texte(ctx, score + " pts", W - 12, 16, 15, C.blanc, "right");
       M.badge(ctx, "VAGUE " + vague, 10, 16);
-      M.texte(ctx, "❤️".repeat(Math.max(0, vies)), 100, 16, 12, C.blanc, "left");
+      M.coeurs(ctx, Math.max(0, vies), 100, 16, 12);
       if (annonce > 0) M.annonce(ctx, "Vague " + vague, annonce, W, H, vague === 1 ? "Les emotes attaquent !" : "Ils reviennent, plus vite…");
 
       // Fin de vague / fin de partie

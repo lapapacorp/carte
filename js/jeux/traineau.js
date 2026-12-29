@@ -3,6 +3,7 @@ JEUX.push({
   id: "traineau",
   nom: "Renne volant",
   emoji: "🦌",
+  image: "img/sprites/renne-volant.webp",
   desc: "Fais voler le renne au nez rouge entre les cheminées et les glaçons. Chaque passage = 1 point.",
   commandes: "Espace, flèche ↑ ou toucher l'écran pour reprendre de la hauteur",
   sens: "desc",

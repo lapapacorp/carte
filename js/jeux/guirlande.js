@@ -3,6 +3,7 @@ JEUX.push({
   id: "guirlande",
   nom: "Guirlande",
   emoji: "💡",
+  image: "img/sprites/ampoule-rouge.webp",
   desc: "Ta guirlande s'allonge à chaque boule dorée mangée. Ne touche ni les bords ni ta propre guirlande !",
   commandes: "Flèches, Z Q S D, ou glisser le doigt",
   sens: "desc",

@@ -217,7 +217,7 @@ JEUX.push({
         ctx.save();
         ctx.translate(c.x - cam, c.y - 13);
         if (c.vx > 0) ctx.scale(-1, 1);
-        M.emoji(ctx, "🐈", 0, 0, 30);
+        if (!M.sprite(ctx, "chat-gouttiere", 0, 16, 46)) M.emoji(ctx, "🐈", 0, 0, 30);
         ctx.restore();
       });
 
@@ -235,14 +235,16 @@ JEUX.push({
           const a = k / 7 * Math.PI * 2 + bagarre * 12;
           M.rond(ctx, darwin.sx + 10 + Math.cos(a) * 26, darwin.y - 20 + Math.sin(a) * 16, 12, "rgba(200,210,225,0.85)");
         }
-        M.emoji(ctx, "💢", darwin.sx + 30, darwin.y - 50, 20);
-        M.emoji(ctx, "⭐", darwin.sx - 14, darwin.y - 44, 14);
+        if (!M.sprite(ctx, "bagarre", darwin.sx + 10, darwin.y + 4, 92)) {
+          M.emoji(ctx, "💢", darwin.sx + 30, darwin.y - 50, 20);
+          M.emoji(ctx, "⭐", darwin.sx - 14, darwin.y - 44, 14);
+        }
       }
       textes.forEach((t) => M.texte(ctx, t.txt, t.x - cam, t.y, 14, t.coul));
 
       M.texte(ctx, score + " pts", W - 12, 20, 17, C.blanc, "right");
       M.badge(ctx, "NIV. " + niveau, 10, 20);
-      M.texte(ctx, "❤️".repeat(Math.max(0, vies)), 84, 20, 13, C.blanc, "left");
+      M.coeurs(ctx, Math.max(0, vies), 84, 20, 13);
       if (annonce > 0) M.annonce(ctx, "Niveau " + niveau, annonce, W, H - 80,
         niveau === 1 ? "Attrape les saucisses !" : niveau === 3 ? "Bienvenue au village !" : niveau === 5 ? "En route pour la grande ville !" : "Ça accélère !");
     }

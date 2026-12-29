@@ -4,6 +4,7 @@ JEUX.push({
   id: "simon",
   nom: "Simon lumineux",
   emoji: "🔔",
+  image: "img/sprites/mem-cloche.webp",
   desc: "Regarde quelles ampoules s'allument, puis répète la séquence. Au niveau 10, mode expert : 6 ampoules !",
   commandes: "Clic ou toucher sur les ampoules (son conseillé 🔊)",
   pause: false,

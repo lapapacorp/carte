@@ -3,6 +3,7 @@ JEUX.push({
   id: "memory",
   nom: "Memory des fêtes",
   emoji: "🧦",
+  image: "img/sprites/mem-chaussette.webp",
   desc: "Retrouve toutes les paires le plus vite possible. Choisis ta difficulté : plus il y a de cartes, moins la chance compte !",
   commandes: "Clic ou toucher sur les cartes",
   pause: false,

@@ -3,6 +3,7 @@ JEUX.push({
   id: "cadeaux",
   nom: "Attrape-cadeaux",
   emoji: "🎁",
+  image: "img/sprites/cadeau-rouge.webp",
   desc: "Attrape les cadeaux (+1) et les étoiles dorées (+5). Le charbon te coûte une vie, tu en as 3 !",
   commandes: "Glisse la souris ou le doigt, ou flèches ← →",
   sens: "desc",
@@ -61,7 +62,7 @@ JEUX.push({
         ctx.fillRect(0, 0, 480, 320);
       }
       M.texte(ctx, score + " pts", 468, 22, 18, C.blanc, "right");
-      M.texte(ctx, "❤️".repeat(Math.max(0, vies)), 12, 22, 16, C.blanc, "left");
+      M.coeurs(ctx, Math.max(0, vies), 12, 22, 16);
 
       if (vies <= 0) p.terminer(score);
     });

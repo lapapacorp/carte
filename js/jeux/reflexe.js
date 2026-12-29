@@ -3,6 +3,7 @@ JEUX.push({
   id: "reflexe",
   nom: "Réflexe étoilé",
   emoji: "⚡",
+  image: "img/sprites/eclair-chrono.webp",
   desc: "Clique dès que l'étoile s'allume. 5 essais, on garde ta moyenne. Trop tôt (ou moins de 100 ms, impossible pour un humain !) = essai à refaire.",
   commandes: "Clic, toucher ou Espace",
   pause: false,

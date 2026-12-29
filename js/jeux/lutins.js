@@ -5,6 +5,7 @@ JEUX.push({
   ancien: "lutins",
   nom: "Tape-lutins",
   emoji: "🧝",
+  image: "img/sprites/lutin.webp",
   desc: "Tape les lutins : plus tu es rapide, plus tu gagnes de temps (de +0,5 à +1,2 s). Le Père Noël coûte 3 pts et 2 s, les bombes 5 pts et 5 s. Attention aux vagues où un seul lutin se cache parmi les pièges !",
   commandes: "Clic ou toucher",
   sens: "desc",
@@ -79,8 +80,8 @@ JEUX.push({
       cacher(tr);
     }));
 
-    p.boucle((dt) => {
-      temps -= dt;
+    p.boucle((dt, reel) => {
+      temps -= reel; // ⏱ le chrono suit la VRAIE horloge, même sur un téléphone qui rame
       horloge += dt * 1000;
       const maintenant = horloge;
       trous.forEach((tr) => {
