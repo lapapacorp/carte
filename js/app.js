@@ -377,6 +377,7 @@
     jeuActuel = null;
     $("#vue-liste").hidden = true;
     $("#vue-jeu").hidden = false;
+    aide(false);
     $("#jeu-titre").textContent = "🧑‍🎨 Mon avatar";
     $("#jeu-desc").textContent = "Crée ton perso en pixel art ! Il te représente dans Papapêche, à côté de ton pseudo dans les classements, et il te salue en arrivant.";
     $("#jeu-commandes").textContent = "🎮 Touche les couleurs et les options · la boutique se paie en pièces 🪙";
@@ -387,7 +388,11 @@
     arreterJeu = window.EditeurAvatar(zone);
     $("#salle-fond").scrollTop = 0;
   }
+  // ❓ l'aide du jeu, rangée dans une boîte qui s'ouvre avec le bouton « Aide »
+  function aide(ouvert) { const b = $("#bouton-aide"), z = $("#jeu-aide"); if (!b || !z) return; z.hidden = !ouvert; b.setAttribute("aria-expanded", ouvert ? "true" : "false"); }
+  if ($("#bouton-aide")) $("#bouton-aide").onclick = () => aide($("#jeu-aide").hidden);
   function ouvrirJeu(jeu) {
+    aide(false);
     const mini = document.querySelector(".mini-classement");
     if (mini) mini.hidden = false;
     if (jeu.versionTest && !accesOk(jeu)) return demanderMotDePasse(jeu);
@@ -515,6 +520,14 @@
     zone.append(ecran);
     rejouer.focus();
 
+    if (M.derniereRalentie) { // 🐢 le jeu a tourné au ralenti : score affiché mais pas envoyé
+      M.derniereRalentie = false;
+      M.son("fin");
+      message.innerHTML = "";
+      message.append(M.el("div", null, "🐢 Ton appareil a fait tourner le jeu au ralenti, ce score n'entre pas au classement."),
+        M.el("div", "ecran-astuce", "Astuce : ferme les autres applis ou onglets, puis réessaie."));
+      return;
+    }
     const res = await enregistrer(jeu, score, v);
     M.son(res.record ? "record" : "fin");
     message.innerHTML = "";
@@ -628,10 +641,13 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) pauser(); });
   window.addEventListener("blur", pauser);
 
-  // Lien direct vers la salle (depuis la page des classements) : ?jeux
+  // Lien direct vers la salle (depuis la page des classements) : ?jeux, ou ?jeux=runner pour ouvrir un jeu
   if (new URLSearchParams(location.search).has("jeux")) {
     document.body.classList.add("ouverte");
     ouvrirSalle();
+    const id = new URLSearchParams(location.search).get("jeux");
+    const jeu = id && JEUX.find((j) => j.id === id || (j.variantes || []).some((v) => v.id === id));
+    if (jeu) ouvrirJeu(jeu);
   }
 
   // Retour après la connexion Twitch : on rouvre là où on était

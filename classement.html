@@ -23,7 +23,13 @@
     body.obs .entete-emote { display: none; }
     .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; max-width: 1100px; margin: 0 auto; }
     .bloc { background: var(--fond-carte); border-radius: 18px; padding: 16px 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.35); }
-    .bloc h2 { margin: 0 0 10px; font-size: 1.15em; color: var(--bleu-vif); }
+    .bloc h2 { margin: 0 0 10px; font-size: 1.15em; color: var(--bleu-vif); display: flex; align-items: center; gap: 8px; }
+    /* 🎮 cliquer dans la boîte d'un jeu pour y jouer */
+    body:not(.obs) .bloc { cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+    body:not(.obs) .bloc:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(0,0,0,0.45), 0 0 0 2px var(--bleu-vif); }
+    .bloc .jouer { margin-left: auto; font-size: 0.72em; font-weight: 700; color: #fff; background: var(--bleu-vif); border-radius: 999px; padding: 3px 10px; text-decoration: none; white-space: nowrap; opacity: 0.85; }
+    .bloc:hover .jouer { opacity: 1; }
+    body.obs .bloc .jouer { display: none; }
     ol { margin: 0; padding: 0; list-style: none; counter-reset: rang; }
     li { counter-increment: rang; display: flex; gap: 8px; align-items: baseline; height: 31px; box-sizing: border-box; padding: 5px 0; border-bottom: 1px solid rgba(169,214,245,0.6); }
     /* Top 5 visible, top 10 qui se déplie au survol, tous les scores au clic */
@@ -105,29 +111,29 @@
   <div class="grille" id="grille"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=20261229i"></script>
-  <script src="js/moteur.js?v=20261229i"></script>
-  <script src="js/bourse.js?v=20261229i"></script>
-  <script src="js/avatar.js?v=20261229i"></script>
-  <script src="js/jeux/runner.js?v=20261229i"></script>
-  <script src="js/jeux/esquive.js?v=20261229i"></script>
-  <script src="js/jeux/traineau.js?v=20261229i"></script>
-  <script src="js/jeux/reflexe.js?v=20261229i"></script>
-  <script src="js/jeux/cadeaux.js?v=20261229i"></script>
-  <script src="js/jeux/lutins.js?v=20261229i"></script>
-  <script src="js/jeux/guirlande.js?v=20261229i"></script>
-  <script src="js/jeux/casse.js?v=20261229i"></script>
-  <script src="js/jeux/simon.js?v=20261229i"></script>
-  <script src="js/jeux/memory.js?v=20261229i"></script>
-  <script src="js/jeux/darwin.js?v=20261229i"></script>
-  <script src="js/jeux/invaders.js?v=20261229i"></script>
-  <script src="js/jeux/emote-commune.js?v=20261229i"></script>
-  <script src="js/jeux/confettis.js?v=20261229i"></script>
-  <script src="js/jeux/peche.js?v=20261229i"></script>
-  <script src="js/jeux/sudoku.js?v=20261229i"></script>
-  <script src="js/jeux/chacun.js?v=20261229i"></script>
-  <script src="js/jeux/aventure.js?v=20261229i"></script>
-  <script src="js/jeux/demineur.js?v=20261229i"></script>
+  <script src="js/config.js?v=20261229k"></script>
+  <script src="js/moteur.js?v=20261229k"></script>
+  <script src="js/bourse.js?v=20261229k"></script>
+  <script src="js/avatar.js?v=20261229k"></script>
+  <script src="js/jeux/runner.js?v=20261229k"></script>
+  <script src="js/jeux/esquive.js?v=20261229k"></script>
+  <script src="js/jeux/traineau.js?v=20261229k"></script>
+  <script src="js/jeux/reflexe.js?v=20261229k"></script>
+  <script src="js/jeux/cadeaux.js?v=20261229k"></script>
+  <script src="js/jeux/lutins.js?v=20261229k"></script>
+  <script src="js/jeux/guirlande.js?v=20261229k"></script>
+  <script src="js/jeux/casse.js?v=20261229k"></script>
+  <script src="js/jeux/simon.js?v=20261229k"></script>
+  <script src="js/jeux/memory.js?v=20261229k"></script>
+  <script src="js/jeux/darwin.js?v=20261229k"></script>
+  <script src="js/jeux/invaders.js?v=20261229k"></script>
+  <script src="js/jeux/emote-commune.js?v=20261229k"></script>
+  <script src="js/jeux/confettis.js?v=20261229k"></script>
+  <script src="js/jeux/peche.js?v=20261229k"></script>
+  <script src="js/jeux/sudoku.js?v=20261229k"></script>
+  <script src="js/jeux/chacun.js?v=20261229k"></script>
+  <script src="js/jeux/aventure.js?v=20261229k"></script>
+  <script src="js/jeux/demineur.js?v=20261229k"></script>
   <script>
     const C = window.CONFIG;
     const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseCle);
@@ -146,7 +152,17 @@
       const liste = Moteur.el("ol");
       const enveloppe = Moteur.el("div", "liste");
       enveloppe.append(liste);
-      bloc.append(Moteur.el("h2", null, jeu.emoji + " " + jeu.nom));
+      const titre = Moteur.el("h2", null, jeu.emoji + " " + jeu.nom);
+      const jouer = Moteur.el("a", "jouer", "▶ Jouer");
+      jouer.href = "index.html?jeux=" + encodeURIComponent(jeu.id);
+      titre.append(jouer);
+      bloc.append(titre);
+      // un clic n'importe où dans la boîte (sauf sur les onglets et les boutons) ouvre le jeu
+      bloc.addEventListener("click", (e) => {
+        if (modeObs || e.target.closest("button, a, input")) return;
+        if (window.getSelection && String(window.getSelection())) return; // on sélectionnait un pseudo
+        location.href = jouer.href;
+      });
       const principale = jeu.variantes ? (jeu.variantes.find((x) => x.principale) || jeu.variantes[jeu.variantes.length - 1]) : null;
       const b = { jeu, id: principale ? principale.id : jeu.id, bloc, liste, tout: false };
       if (jeu.variantes) {

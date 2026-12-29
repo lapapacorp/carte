@@ -36,7 +36,7 @@
     .mini { border: 0; background: rgba(255,255,255,0.12); color: #fff; border-radius: 8px; padding: 3px 7px; font-size: 15px; cursor: pointer; }
     .mini:hover { background: rgba(255,255,255,0.25); }
     /* 📻 la radio façon Winamp (habillage dessiné par Gemini, zones cliquables par-dessus) */
-    #radio { position: fixed; left: 10px; top: 10px; width: min(400px, 46vw); aspect-ratio: 900 / 327; background: url("img/feu/radio.webp") center / 100% 100% no-repeat; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); }
+    #radio { position: fixed; left: 10px; top: 10px; width: min(400px, 46vw); aspect-ratio: 900 / 328; background: url("img/feu/radio.webp") center / 100% 100% no-repeat; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); }
     #radio-ecran { position: absolute; left: 4.85%; top: 12.7%; width: 25%; height: 30.4%; image-rendering: pixelated; }
     #radio-titre-boite { position: absolute; left: 38.5%; top: 12.7%; width: 56.5%; height: 30.4%; overflow: hidden; display: flex; align-items: center; }
     #radio-titre { white-space: nowrap; font: 700 clamp(10px, 1.1vw, 15px) "Courier New", monospace; color: #7dff6a; text-shadow: 0 0 6px rgba(125,255,106,0.6); padding-left: 100%; animation: defile 14s linear infinite; }
@@ -47,7 +47,7 @@
     .r-btn:hover { background: rgba(255,220,140,0.18); box-shadow: 0 0 10px rgba(255,200,100,0.6); }
     .r-btn:active { background: rgba(0,0,0,0.25); }
     .r-btn.actif { box-shadow: 0 0 0 2px #ffd23a, 0 0 12px rgba(255,210,58,0.8); }
-    #radio-volume { position: absolute; left: 68.4%; top: 79%; width: 25.6%; transform: translateY(-50%); margin: 0; -webkit-appearance: none; appearance: none; background: transparent; height: 14%; cursor: pointer; }
+    #radio-volume { position: absolute; left: 68.5%; top: 79%; width: 19.3%; transform: translateY(-50%); margin: 0; -webkit-appearance: none; appearance: none; background: transparent; height: 14%; cursor: pointer; }
     #radio-volume::-webkit-slider-runnable-track { background: transparent; height: 100%; }
     #radio-volume::-moz-range-track { background: transparent; }
     #radio-volume::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 26px; margin-top: -2px; border-radius: 3px; background: linear-gradient(#e0b070, #8a5a2a); border: 2px solid #3a2410; }
@@ -55,9 +55,9 @@
     #activer-son { position: fixed; right: 12px; top: 12px; background: rgba(10,14,30,0.7); padding: 6px 12px; border-radius: 999px; font-size: 13px; }
     .bandeau { left: auto; right: 10px; transform: none; top: 52px; }
     /* 📜 la playlist (habillage Gemini), sous la radio */
-    #btn-playlist { position: fixed; left: 10px; top: calc(10px + min(400px, 46vw) * 327 / 900 + 4px); font: 700 12px "Courier New", monospace; color: #ffd9a0; background: linear-gradient(#7a4a24, #4a2a12); border: 2px solid #2a160a; border-radius: 0 0 8px 8px; padding: 3px 10px; cursor: pointer; letter-spacing: 1px; }
-    #btn-playlist:hover { color: #fff; }
-    #playlist { position: fixed; left: 10px; top: calc(10px + min(400px, 46vw) * 327 / 900 + 30px); width: min(280px, 34vw); aspect-ratio: 721 / 937; background: url("img/feu/playlist.webp") center / 100% 100% no-repeat; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); }
+    #btn-playlist { position: absolute; left: 89.9%; top: 74.4%; width: 5.1%; height: 10%; background: transparent; border: 0; border-radius: 4px; cursor: pointer; padding: 0; }
+    #btn-playlist:hover, #btn-playlist.actif { box-shadow: 0 0 8px 2px rgba(255,190,90,0.75); }
+    #playlist { position: fixed; left: 10px; top: calc(10px + min(400px, 46vw) * 328 / 900 + 6px); width: min(280px, 34vw); aspect-ratio: 721 / 937; background: url("img/feu/playlist.webp") center / 100% 100% no-repeat; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); }
     #playlist[hidden] { display: none !important; }
     #pl-liste { position: absolute; left: 6.9%; top: 12.6%; width: 80.5%; height: 72.4%; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; font: 700 clamp(9px, 0.9vw, 12px) "Courier New", monospace; scrollbar-width: none; }
     #pl-liste::-webkit-scrollbar { display: none; }
@@ -85,8 +85,8 @@
     <button class="r-btn" id="radio-stop" type="button" title="Stop" style="left:43.55%"></button>
     <button class="r-btn" id="radio-suivante" type="button" title="Morceau suivant" style="left:54.6%"></button>
     <input id="radio-volume" type="range" min="0" max="100" aria-label="Volume de la musique">
+    <button id="btn-playlist" type="button" title="Afficher / cacher la playlist"></button>
   </div>
-  <button id="btn-playlist" type="button" title="Afficher / cacher la liste des morceaux">☰ PLAYLIST</button>
   <div id="playlist" hidden aria-label="Liste des morceaux">
     <button id="pl-fermer" type="button" title="Cacher la playlist"></button>
     <ul id="pl-liste"></ul>
@@ -101,9 +101,9 @@
   <div id="bulle-clic" hidden></div>
   <div id="info-connexion" hidden>Connecte-toi avec Twitch sur <a href="index.html">la Pap'arcade</a> pour t'asseoir au coin du feu avec ton avatar 🔥</div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=20261229i"></script>
-  <script src="js/avatar.js?v=20261229i"></script>
-  <script src="js/feu-radio-liste.js?v=20261229i"></script>
-  <script src="js/feu.js?v=20261229i"></script>
+  <script src="js/config.js?v=20261229k"></script>
+  <script src="js/avatar.js?v=20261229k"></script>
+  <script src="js/feu-radio-liste.js?v=20261229k"></script>
+  <script src="js/feu.js?v=20261229k"></script>
 </body>
 </html>
