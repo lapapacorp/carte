@@ -53,12 +53,15 @@
     boisG:   { x: 140, y: 478, duree: [7, 10], fin: () => "Une bûche pour le feu ! 🪵", indice: "hache", bois: true },
     boisD:   { x: 1110, y: 462, duree: [7, 10], fin: () => "Une bûche pour le feu ! 🪵", indice: "hache", bois: true },
     pause:   { x: 34, y: 612, duree: [6, 9], fin: () => choisir(["Ah, ça va mieux ! 😌", "Pause nature terminée 🌿"]) },
+    // 🎣 les deux coins de pêche, au fond, de l'autre côté de l'étang : on part par le chemin et on réapparaît tout petit
+    pecheG:  { x: 34, y: 612, duree: [7, 7], peche: { x: 470, y: 236, sens: 1 } },
+    pecheD:  { x: 1312, y: 606, duree: [7, 7], peche: { x: 842, y: 231, sens: -1 } },
     champi:  { x: 1312, y: 606, duree: [8, 12], fin: (c) => { const tr = TROUVAILLES[hache(c.id + (c.sorties || 0)) % TROUVAILLES.length]; if (tr[1]) setTimeout(() => { c.cuit = tr[1]; c.cuitT = 0; c.minuteur = 999; menuNourriture(c); }, 50); return tr[0]; } }
   };
   function allerLieu(c, nom) {
     const L = LIEUX[nom]; if (!c || !L || occupe(c)) return;
     if (c.cuit) manger(c);
-    allerVers(c, L.x, L.y, (x) => { x.etat = "cache"; x.lieu = nom; x.sorties = (x.sorties || 0) + 1; x.minuteur = hasard(L.duree[0], L.duree[1]); x.tocT = 0; });
+    allerVers(c, L.x, L.y, (x) => { x.etat = "cache"; x.lieu = nom; x.sorties = (x.sorties || 0) + 1; x.minuteur = L.duree[0] + (hache(x.id + x.sorties) % 100) / 100 * (L.duree[1] - L.duree[0]); x.tocT = 0; });
   }
   // les places assises : x, y (= les hanches), dos = on le voit de dos (devant le feu)
   const SIEGES = [
@@ -102,7 +105,13 @@
     liste.forEach((info) => {
       vus.add(info.id);
       const c = campeurs.get(info.id);
-      if (!c) campeurs.set(info.id, nouveauCampeur(info.id, info));
+      if (!c) {
+        const n = nouveauCampeur(info.id, info); campeurs.set(info.id, n);
+        // arrivé en cours : on le met tout de suite là où il est (à la pêche, avec sa bûche)
+        const L = LIEUX[info.peche];
+        if (L && L.peche) { n.etat = "peche"; n.retour = { x: L.x + (L.x < 672 ? 30 : -30), y: L.y }; n.x = L.peche.x + ((hache(n.id) % 5) - 2) * 24; n.y = L.peche.y + (hache(n.id) % 3); n.sens = L.peche.sens; n.prise = 30; }
+        if (info.porte === "bois") { n.porte = "bois"; n.porteT = 0; }
+      }
       else { c.cfg = A.nettoyer(info.cfg || A.DEFAUT); c.pseudo = info.pseudo || c.pseudo; c.login = (info.login || c.login).toLowerCase(); }
     });
     campeurs.forEach((c, id) => { if (!vus.has(id) && !c.demo) { liberer(c); campeurs.delete(id); } });
@@ -133,6 +142,7 @@
     c.y = s.dos ? s.y - 4 : s.y + 24; c.etat = "debout"; c.minuteur = 3;
   }
   function allerVers(c, x, y, puis) {
+    if (c.etat === "peche") { c.x = c.retour ? c.retour.x : 60; c.y = c.retour ? c.retour.y : 612; c.etat = "debout"; }
     if (c.etat === "assis") seLever(c);
     liberer(c); c.cible = { x, y }; c.etat = "marche"; c.arrivee = puis || null;
   }
@@ -145,12 +155,21 @@
       const L = LIEUX[c.lieu] || LIEUX.tente;
       c.minuteur -= dt;
       if (L.indice === "hache") { c.tocT -= dt; if (c.tocT <= 0) { c.tocT = 1.1; son("toc"); } }
+      if (c.minuteur <= 0 && L.peche) {
+        c.etat = "peche"; c.lieu = null; c.retour = { x: L.x + (L.x < 672 ? 30 : -30), y: L.y };
+        c.x = L.peche.x + ((hache(c.id) % 5) - 2) * 24; c.y = L.peche.y + (hache(c.id) % 3); c.sens = L.peche.sens; c.prise = 20 + hache(c.id + c.sorties) % 30;
+        return;
+      }
       if (c.minuteur <= 0) {
         c.etat = "debout"; c.minuteur = 2; c.x = L.x + (L.x < 672 ? 30 : -30); c.y = L.y + (c.lieu === "tente" ? 14 : 0); dire(c, L.fin(c), 2.8); c.salut = 1.5;
         // la bûche rapportée de la forêt : on va la mettre dans le feu
-        if (L.bois) { c.porte = "bois"; c.porteT = 0; if (c === moi) message("Tu as une bûche ! Clique sur le feu pour l'ajouter 🔥"); if (c.demo) setTimeout(() => appliquer({ t: "buche", id: c.id }), 2500); }
+        if (L.bois && c.bucheFaite !== c.sorties) { c.porte = "bois"; c.porteT = 0; if (c === moi) message("Tu as une bûche ! Clique sur le feu pour l'ajouter 🔥"); if (c.demo) setTimeout(() => appliquer({ t: "buche", id: c.id }), 2500); }
         c.lieu = null;
       }
+      return;
+    }
+    if (c.etat === "peche") { // 🎣 en lurk : on pêche tranquille, une prise de temps en temps
+      c.prise -= dt; if (c.prise <= 0) { c.prise = 30 + Math.random() * 40; dire(c, choisir(["🐟 !", "Ça mord ! 🎣", "Une belle prise ! 🐠", "Encore une botte… 👢"]), 2.5); }
       return;
     }
     if (c.etat === "grille") {
@@ -159,6 +178,7 @@
       return;
     }
     if (c.cuit) { c.cuitT += dt; if (c.cuitT > 30 && c.etat !== "offre") manger(c); }
+    if (c.porte === "bois" && c !== moi && !c.demo && canal && c.porteT > 60) c.porte = null; // jamais de bûche fantôme chez les autres
     if (c.porte === "bois") { c.porteT += dt; if (c.porteT > 45 && c.etat !== "marche" && (c === moi || !canal || c.demo)) { c.porteT = -999; if (c === moi && canal) diffuser({ t: "buche", id: c.id }); else ajouterBuche(c); } } // oubliée ? on la met au feu toute seule
     if (c.etat === "marche" || c.etat === "offre") {
       if (c.etat === "offre") { const r = campeurs.get(c.offreA); if (!r) { c.etat = "debout"; c.minuteur = 2; return; } c.cible = { x: r.x + (c.x < r.x ? -46 : 46), y: r.y + 2 }; }
@@ -331,7 +351,10 @@
     if (ev.t === "action") lancerAction(c, ev.action);
     if (ev.t === "manger") manger(c);
     if (ev.t === "lieu") allerLieu(c, ev.lieu);
-    if (ev.t === "buche") ajouterBuche(c);
+    if (ev.t === "buche" && c) {
+      if (c.etat === "cache" && LIEUX[c.lieu] && LIEUX[c.lieu].bois) { const L = LIEUX[c.lieu]; c.etat = "debout"; c.x = L.x + (L.x < 672 ? 30 : -30); c.y = L.y; c.lieu = null; }
+      c.bucheFaite = c.sorties; c.porte = "bois"; ajouterBuche(c);
+    }
     if (ev.t === "feu") reglerFeu(ev.feu);
     if (ev.t === "etang" && c && !occupe(c)) allerVers(c, +ev.x, 432, (x) => { x.etat = "debout"; x.dos = true; x.minuteur = 10; dire(x, choisir(["Que c'est beau… 🌙", "Regardez la lune ! 🌕", "Une étoile filante ! 🌠"]), 3); });
     if (ev.t === "aller" && c && !occupe(c)) { allerVers(c, +ev.x, +ev.y, (x) => { x.etat = "debout"; x.minuteur = hasard(8, 14); }); }
@@ -483,7 +506,7 @@
     if (v) { v.value = Math.round(reglage.volume * 100); v.oninput = () => { reglage.volume = v.value / 100; garderReglages(); majRadio(); }; }
     // 📜 la playlist : clic sur un morceau pour le jouer
     const pl = $("playlist"), ul = $("pl-liste"), duree = {};
-    const ouvrirPL = (o) => { if (!pl) return; pl.hidden = !o; try { localStorage.setItem("feu-playlist", o ? "1" : "0"); } catch (e) {} if (o) { remplirPL(); allerEnCours(); } };
+    const ouvrirPL = (o) => { if (!pl) return; pl.hidden = !o; if ($("btn-playlist")) $("btn-playlist").classList.toggle("actif", !!o); try { localStorage.setItem("feu-playlist", o ? "1" : "0"); } catch (e) {} if (o) { remplirPL(); allerEnCours(); } };
     function remplirPL() {
       if (!ul || pl.hidden) return;
       ul.innerHTML = "";
@@ -554,8 +577,27 @@
     if (c.cuit) return c.cuit === "brule" ? "chamallow-brule" : "chamallow-grille";
     const k = c.cuisson; return k < 2.2 ? "chamallow-cru" : k < 4.5 ? "chamallow-dore" : "chamallow-grille";
   }
+  function dessinerPecheur(c) {
+    const g = c.tampon.getContext("2d"), k = 0.36, s = c.sens || 1;
+    g.clearRect(0, 0, AW, AH); A.dessiner(g, c.cfg, { x: AW / 2, y: AH, taille: T, vue: "face", t: c.t });
+    ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(c.x, c.y - 1, 10, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(c.x, c.y + c.pied * k); ctx.scale(k * s, k); ctx.imageSmoothingEnabled = false; ctx.drawImage(c.tampon, -AW / 2, -AH); ctx.restore();
+    // la canne et le bouchon qui danse sur l'eau
+    const hx = c.x + 7 * s, hy = c.y - AH * k * 0.42, px = hx + 22 * s, py = hy - 18;
+    const bx = px + 10 * s, by = c.y + 16 + Math.sin(c.t * 2.2) * 1.2;
+    ctx.strokeStyle = "#4a2e14"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(px, py); ctx.stroke();
+    ctx.strokeStyle = "rgba(235,235,235,0.55)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(px + 6 * s, (py + by) / 2, bx, by); ctx.stroke();
+    ctx.fillStyle = "#ff4a3a"; ctx.beginPath(); ctx.arc(bx, by, 2.2, Math.PI, 0); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx, by, 2.2, 0, Math.PI); ctx.fill();
+    const r = (c.t * 0.6) % 1; ctx.strokeStyle = "rgba(210,225,255," + (0.4 * (1 - r)) + ")"; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(bx, by + 1, 3 + r * 9, 1 + r * 2.5, 0, 0, Math.PI * 2); ctx.stroke();
+    // le pseudo, en petit
+    const haut = c.y - AH * k - 3;
+    ctx.font = "700 9px Quicksand, Nunito, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(10,14,30,0.85)";
+    ctx.fillStyle = c === moi ? "#FFD966" : "#ffffff"; ctx.strokeText(c.pseudo, c.x, haut); ctx.fillText(c.pseudo, c.x, haut);
+    c.haut = haut;
+  }
   function dessinerCampeur(c) {
     if (c.etat === "cache") return;
+    if (c.etat === "peche") { if (c.cleCfg !== JSON.stringify(c.cfg)) mesurerPieds(c); dessinerPecheur(c); return; }
     if (c.cleCfg !== JSON.stringify(c.cfg)) mesurerPieds(c);
     const assis = c.etat === "assis", g = c.tampon.getContext("2d");
     const danse = c.action === "danse", ph = danse ? 5 - c.actionT : 0;
@@ -581,7 +623,7 @@
       ctx.drawImage(c.tampon, 0, 0, AW, hanche, -AW / 2, -hanche, AW, hanche);
       if (!c.siege.dos) ctx.drawImage(c.tampon, 0, hanche, AW, AH - c.pied - hanche, -AW / 2, 0, AW, (AH - c.pied - hanche) * 0.45);
     } else ctx.drawImage(c.tampon, -AW / 2, -AH);
-    if (c.porte === "bois") { const yb = -AH + 47 * T; ctx.fillStyle = "#7a4a22"; ctx.strokeStyle = "#3a2010"; ctx.lineWidth = 2; [[-22, 0], [-18, -9]].forEach(([x, y]) => { ctx.beginPath(); ctx.roundRect(x, yb + y, 44, 9, 4); ctx.fill(); ctx.stroke(); }); ctx.fillStyle = "#d9b27a"; ctx.beginPath(); ctx.arc(22, yb + 4, 4, 0, Math.PI * 2); ctx.fill(); }
+    if (c.porte === "bois") { const yb = -AH + 47 * T, im = sprite("buche"); if (im) ctx.drawImage(im, -30, yb - 18, 64, 37); else { ctx.fillStyle = "#7a4a22"; ctx.fillRect(-22, yb - 4, 44, 12); } } // 🪵 la bûche dans les bras
     // 🍡 le bâton de chamallow, tenu dans la main (à droite de l'écran)
     if (c.cuit === "mures") { const im = sprite("icone-mures"); const yb = -AH + 44 * T; if (im) ctx.drawImage(im, 8, yb - 22, 34, 34); }
     else if (c.etat === "grille" || c.cuit) {
@@ -599,12 +641,13 @@
     ctx.strokeText(c.pseudo, c.x, haut); ctx.fillText(c.pseudo, c.x, haut);
     c.haut = haut;
   }
-  function dessinerBulle(x, y, txt, reste) {
+  function dessinerBulle(x, y, txt, reste, k) {
     ctx.save();
+    if (k && k !== 1) { ctx.translate(x, y); ctx.scale(k, k); x = 0; y = 0; } // bulle en tout petit (au loin, à la pêche)
     ctx.globalAlpha = Math.min(1, reste * 2);
     ctx.font = "700 15px Quicksand, Nunito, sans-serif";
     const lg = Math.max(46, Math.min(280, ctx.measureText(txt).width + 22)), h = 30;
-    x = Math.max(lg / 2 + 4, Math.min(W - lg / 2 - 4, x));
+    if (!k || k === 1) x = Math.max(lg / 2 + 4, Math.min(W - lg / 2 - 4, x));
     ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#1c2440"; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.roundRect(x - lg / 2, y - h, lg, h, 12); ctx.moveTo(x - 6, y); ctx.lineTo(x, y + 9); ctx.lineTo(x + 6, y); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#1c2440"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -722,6 +765,13 @@
   }
 
   let tScene = 0, dernierT = performance.now();
+  let etatPartage = "";
+  function partagerMonEtat() {
+    if (!canal || !maPresence || !moi) return;
+    const e = (moi.etat === "peche" ? moi.retour && moi.retour.x < 672 ? "pecheG" : "pecheD" : "") + "|" + (moi.porte || "");
+    if (e === etatPartage) return; etatPartage = e;
+    const [peche, porte] = e.split("|"); maPresence.peche = peche || null; maPresence.porte = porte || null; canal.track(maPresence);
+  }
   function boucle(now) {
     const dt = Math.min(0.05, (now - dernierT) / 1000); dernierT = now; tScene += dt;
     ctx.clearRect(0, 0, W, H);
@@ -730,14 +780,14 @@
     animerDecor(dt, tScene);
     if (fondPret) dessinerDecorFond(tScene);
     animerFlammes(dt); animerEffets(dt); animerParties(dt);
-    campeurs.forEach((c) => avancer(c, dt));
+    campeurs.forEach((c) => avancer(c, dt)); partagerMonEtat();
     if (FOND) dessinerFeu(tScene);
     const ordre = [...campeurs.values()].sort((a, b) => a.y - b.y);
     // ceux qui sont derrière le feu, puis les flammes par-dessus eux, puis tous les autres
     ordre.filter((c) => c.y < FEU.y - 2).forEach(dessinerCampeur);
     dessinerFoyer(dt);
     ordre.filter((c) => c.y >= FEU.y - 2).forEach(dessinerCampeur);
-    ordre.forEach((c) => { if (c.bulle && c.etat !== "cache" && c.haut != null) dessinerBulle(c.x, c.haut - 18, c.bulle.txt, c.bulle.t); }); // les bulles passent devant les pseudos
+    ordre.forEach((c) => { if (c.bulle && c.etat !== "cache" && c.haut != null) dessinerBulle(c.x, c.haut - (c.etat === "peche" ? 6 : 18), c.bulle.txt, c.bulle.t, c.etat === "peche" ? 0.5 : 1); }); // les bulles passent devant les pseudos
     dessinerEffets();
     if (fondPret) dessinerDecorDevant(tScene);
     if (!OVERLAY) dessinerRadio(tScene);
@@ -853,6 +903,11 @@
     if (p.x > 1170 && p.y > 560 && p.y <= 640) { proposer(ev, [["Chercher des champignons", lieu("champi"), "champi"]]); return; }
     // 🌲 la forêt : couper du bois
     if ((p.x < 175 && p.y > 230 && p.y <= 560) || (p.x > 1040 && p.y > 230 && p.y <= 560 && Math.hypot(p.x - 1190, p.y - 400) > 70)) { proposer(ev, [["Aller couper du bois", lieu(p.x < 672 ? "boisG" : "boisD"), "hache"]]); return; }
+    // 🎣 les deux rives du fond : aller pêcher (en lurk)
+    if (p.y > 190 && p.y < 252 && ((p.x > 380 && p.x < 580) || (p.x > 740 && p.x < 980))) {
+      if (moi.etat === "peche") { proposer(ev, [["Revenir au camp", () => diffuser({ t: "aller", id: moi.id, x: moi.retour ? moi.retour.x : 80, y: moi.retour ? moi.retour.y : 612 }), "aller"]]); return; }
+      proposer(ev, [["Aller pêcher là-bas (lurk)", lieu(p.x < 672 ? "pecheG" : "pecheD"), "etang"]]); return;
+    }
     // 🌙 l'étang
     if (p.y > 215 && p.y < 360 && p.x > 330 && p.x < 1010) { proposer(ev, [["Admirer l'étang", () => diffuser({ t: "etang", id: moi.id, x: Math.round(Math.max(420, Math.min(960, p.x))) }), "etang"]]); return; }
     // 🪵 un rondin ou un caillou pour s'asseoir
