@@ -19,8 +19,8 @@
   if (!FOND) document.body.classList.add("sans-fond");
 
   // ---------- le décor ----------
-  const fond = new Image(); fond.src = "img/feu/campement-eteint.webp";
-  const imgFlammes = new Image(); imgFlammes.src = "img/feu/flammes.webp"; // 4 images de flamme (Gemini), 148×190 chacune
+  const fond = new Image(); fond.src = "img/feu/campement-eteint.webp?v=2"; // ?v= : oblige le navigateur à reprendre la nouvelle image
+  const imgFlammes = new Image(); imgFlammes.src = "img/feu/flammes.webp?v=2"; // 4 images de flamme (Gemini), 148×190 chacune
   const sprites = {};
   const sprite = (nom) => { if (!sprites[nom]) { sprites[nom] = new Image(); sprites[nom].src = "img/sprites/" + nom + ".webp"; } const i = sprites[nom]; return i.complete && i.naturalWidth ? i : null; };
   const FEU = { x: 672, y: 522, rx: 108, ry: 58, ryH: 20 }; // la zone des flammes où l'on ne marche pas (on peut toucher les cailloux)
@@ -743,6 +743,19 @@
     if (Math.random() < dt * 0.5) { const g = Math.random() < 0.5; feuilles.push({ x: g ? hasard(30, 300) : hasard(1040, 1320), y: hasard(80, 250), vx: hasard(-15, 15), vy: hasard(18, 34), r: hasard(0, 6), t: 0, c: Math.random() < 0.5 ? "#d9822b" : "#7fa046" }); }
     for (let i = feuilles.length - 1; i >= 0; i--) { const f = feuilles[i]; f.t += dt; f.x += (f.vx + Math.sin(f.t * 2) * 20) * dt; f.y += f.vy * dt; f.r += dt * 2; if (f.y > H + 10) feuilles.splice(i, 1); }
   }
+  // 🎣 un petit panneau qui flotte au-dessus des deux coins de pêche, pour montrer qu'on peut y aller
+  function dessinerPanneauxPeche(t) {
+    [LIEUX.pecheG.peche, LIEUX.pecheD.peche].forEach((p, k) => {
+      if ([...campeurs.values()].some((c) => c.etat === "peche" && Math.abs(c.x - p.x) < 60)) return; // quelqu'un y pêche déjà : pas besoin du panneau
+      const y = p.y - 34 + Math.sin(t * 1.6 + k) * 3;
+      ctx.save(); ctx.globalAlpha = 0.7 + 0.25 * Math.sin(t * 2 + k * 2);
+      ctx.fillStyle = "rgba(255,250,235,0.92)"; ctx.strokeStyle = "#5a3b1a"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.x, y, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p.x - 4, y + 12); ctx.lineTo(p.x, y + 19); ctx.lineTo(p.x + 4, y + 12); ctx.fill();
+      ctx.font = "15px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#000"; ctx.fillText("🎣", p.x, y + 1);
+      ctx.restore();
+    });
+  }
   function dessinerDecorFond(t) {
     // ☁️ les nuages
     ctx.save();
@@ -942,7 +955,7 @@
     // 🌲 la forêt : couper du bois
     if ((p.x < 175 && p.y > 230 && p.y <= 560) || (p.x > 1040 && p.y > 230 && p.y <= 560 && Math.hypot(p.x - 1190, p.y - 400) > 70)) { proposer(ev, [["Aller couper du bois", lieu(p.x < 672 ? "boisG" : "boisD"), "hache"]]); return; }
     // 🎣 les deux rives du fond : aller pêcher (en lurk)
-    if (p.y > 190 && p.y < 252 && ((p.x > 380 && p.x < 580) || (p.x > 740 && p.x < 980))) {
+    if (p.y > 192 && p.y < 262 && ((p.x > 330 && p.x < 610) || (p.x > 720 && p.x < 1010))) {
       if (moi.etat === "peche") { proposer(ev, [["Revenir au camp", () => diffuser({ t: "aller", id: moi.id, x: moi.retour ? moi.retour.x : 80, y: moi.retour ? moi.retour.y : 612 }), "aller"]]); return; }
       proposer(ev, [["Aller pêcher là-bas (lurk)", lieu(p.x < 672 ? "pecheG" : "pecheD"), "etang"]]); return;
     }
