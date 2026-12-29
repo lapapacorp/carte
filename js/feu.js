@@ -27,12 +27,34 @@
   const TENTE = { x: 262, y: 428 };
   // 🔥 la taille du feu : 0,5 = des braises (personne autour), 1 = normal, 2 et 3 = on a remis du bois
   // Le même pour tout le monde : on partage {n: niveau atteint, t: heure de la dernière bûche} ; le feu baisse d'un cran toutes les 70 s
-  let niveauFeu = 1, feuEtat = { n: 1, t: 0 };
+  // r = bûches rangées dans la réserve à côté de la tente, v = version (la plus récente gagne)
+  let niveauFeu = 1, feuEtat = { n: 1, t: 0, r: 0, v: 0 };
+  const RESERVE = { x: 404, y: 432, max: 8 };
   function niveauCalcule() { return Math.max(1, feuEtat.n - Math.floor((Date.now() - feuEtat.t) / 70000)); }
   function reglerFeu(f) {
-    if (!f || !(f.t > feuEtat.t)) return; // on garde toujours la bûche la plus récente
-    feuEtat = { n: Math.min(3, Math.max(1, f.n | 0)), t: f.t };
+    if (!f || !((f.v || f.t) > (feuEtat.v || feuEtat.t))) return; // on garde toujours l'état le plus récent
+    feuEtat = { n: Math.min(3, Math.max(1, f.n | 0)), t: f.t || 0, r: Math.max(0, Math.min(RESERVE.max, f.r | 0)), v: f.v || f.t };
     if (canal && maPresence) { maPresence.feu = feuEtat; canal.track(maPresence); }
+  }
+  // celui qui agit calcule le nouvel état et l'envoie à tout le monde
+  function changerFeu(modif, x) {
+    if (canal && x !== moi && !x.demo) return;
+    const f = Object.assign({ n: niveauCalcule(), t: feuEtat.t, r: feuEtat.r }, modif, { v: Date.now() });
+    if (canal && x === moi) diffuser({ t: "feu", feu: f }); else reglerFeu(f);
+  }
+  // 🪵 la réserve de bois : y ranger sa bûche (feu plein) ou en reprendre une
+  function reserveBois(c, sens) {
+    if (!c) return;
+    allerVers(c, RESERVE.x + 34, RESERVE.y + 12, (x) => {
+      x.etat = "debout"; x.minuteur = 3; x.sens = -1;
+      if (sens > 0 && x.porte === "bois") { x.porte = null; changerFeu({ r: Math.min(RESERVE.max, feuEtat.r + 1) }, x); dire(x, "Rangée dans la réserve ! 🪵", 2.5); son("toc"); }
+      else if (sens < 0 && !x.porte) { x.porte = "bois"; x.porteT = 0; changerFeu({ r: Math.max(0, feuEtat.r - 1) }, x); dire(x, "Une bûche de la réserve 🪵", 2.5); son("toc"); }
+    });
+  }
+  function dessinerReserve() {
+    const im = sprite("buche"); if (!im) return;
+    const n = feuEtat.r, pos = [[0, 0], [30, 0], [60, 0], [15, -15], [45, -15], [30, -30], [0, -30], [60, -30]];
+    for (let k = 0; k < n; k++) ctx.drawImage(im, RESERVE.x - 44 + pos[k][0], RESERVE.y - 18 + pos[k][1], 36, 21);
   }
   function ajouterBuche(c) {
     if (!c || c.porte !== "bois") return;
@@ -40,7 +62,7 @@
     allerVers(c, b.x, b.y, (x) => {
       x.porte = null; x.etat = "debout"; x.minuteur = 3;
       // c'est celui qui pose la bûche qui calcule le nouveau feu et l'envoie à tous
-      if (!canal || x === moi || x.demo) { const f = { n: Math.min(3, niveauCalcule() + 1), t: Date.now() }; if (canal && x === moi) diffuser({ t: "feu", feu: f }); else reglerFeu(f); }
+      if (!canal || x === moi || x.demo) { changerFeu({ n: Math.min(3, niveauCalcule() + 1), t: Date.now() }, x); }
       dire(x, niveauCalcule() >= 3 ? "Le feu est énorme ! 🔥🔥🔥" : "Et hop, dans le feu ! 🔥", 2.5);
       for (let k = 0; k < 40; k++) flammes.push({ x: FEU.x + hasard(-30, 30), y: FEU.y - 10, vy: -hasard(120, 260), vx: hasard(-40, 40), vie: hasard(0.8, 1.6), t: 0, r: 1.8, etincelle: true });
     });
@@ -179,10 +201,11 @@
     }
     if (c.cuit) { c.cuitT += dt; if (c.cuitT > 30 && c.etat !== "offre") manger(c); }
     if (c.porte === "bois" && c !== moi && !c.demo && canal && c.porteT > 60) c.porte = null; // jamais de bûche fantôme chez les autres
-    if (c.porte === "bois") { c.porteT += dt; if (c.porteT > 45 && c.etat !== "marche" && (c === moi || !canal || c.demo)) { c.porteT = -999; if (c === moi && canal) diffuser({ t: "buche", id: c.id }); else ajouterBuche(c); } } // oubliée ? on la met au feu toute seule
+    if (c.porte === "bois") { c.porteT += dt; if (c.porteT > 45 && c.etat !== "marche" && (c === moi || !canal || c.demo)) { c.porteT = -999; const plein = niveauCalcule() >= 3 && feuEtat.r < RESERVE.max, evt = plein ? { t: "reserve", id: c.id, sens: 1 } : { t: "buche", id: c.id };
+        if (c === moi && canal) diffuser(evt); else if (plein) reserveBois(c, 1); else ajouterBuche(c); } } // oubliée ? on la met au feu toute seule
     if (c.etat === "marche" || c.etat === "offre") {
       if (c.etat === "offre") { const r = campeurs.get(c.offreA); if (!r) { c.etat = "debout"; c.minuteur = 2; return; } c.cible = { x: r.x + (c.x < r.x ? -46 : 46), y: r.y + 2 }; }
-      const dx = c.cible.x - c.x, dy = c.cible.y - c.y, d = Math.hypot(dx, dy), v = 70 * dt;
+      const dx = c.cible.x - c.x, dy = c.cible.y - c.y, d = Math.hypot(dx, dy), v = 70 * (c.vite || 1) * dt;
       if (Math.abs(dx) > 2) c.sens = dx > 0 ? 1 : -1;
       c.dos = dy < -Math.abs(dx) * 0.8;
       if (d <= v) {
@@ -232,6 +255,14 @@
       for (let k = 0; k < 16; k++) effets.push({ type: "pet", x: c.x - c.sens * 14 + hasard(-8, 8), y: c.y - (c.etat === "assis" ? 4 : 44), vx: -c.sens * hasard(10, 50) + hasard(-20, 20), vy: -hasard(10, 40), vie: hasard(1.5, 2.6), t: 0, r: hasard(6, 14) });
       son("prout"); dire(c, choisir(["Oups 😇", "C'est pas moi !", "Pardon… 🙊"]), 2.5);
       [...campeurs.values()].filter((o) => o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 190).forEach((o, k) => setTimeout(() => dire(o, choisir(["😷 Beurk !", "Qui a fait ça ?!", "🤢", "Ça sent le chamallow brûlé…"]), 2.5), 400 + k * 250));
+      // 💨 et ceux qui sont tout près s'enfuient en se bouchant le nez
+      [...campeurs.values()].filter((o) => o !== c && ["debout", "assis", "marche"].includes(o.etat) && Math.hypot(o.x - c.x, o.y - c.y) < 150).forEach((o, k) => setTimeout(() => {
+        if (!["debout", "assis", "marche"].includes(o.etat)) return;
+        let dx = o.x - c.x, dy = o.y - c.y; const l = Math.hypot(dx, dy) || 1; if (l < 2) { dx = (hache(o.id) % 2 ? 1 : -1); dy = 0.3; }
+        let tx = Math.max(60, Math.min(1280, o.x + (dx / (l || 1)) * 170)), ty = Math.max(455, Math.min(720, o.y + (dy / (l || 1)) * 110));
+        if (dansFeu(tx, ty)) { const b = bordFeu(angleFeu(tx, ty), 1.15); tx = b.x; ty = b.y; }
+        o.vite = 1.8; allerVers(o, tx, ty, (x) => { x.vite = 1; x.etat = "debout"; x.minuteur = 4; });
+      }, 250 + k * 120));
     }
     if (nom === "tente") allerLieu(c, "tente");
     if (nom === "cachette") allerLieu(c, c.x < 672 ? "herbesG" : "herbesD");
@@ -356,6 +387,7 @@
       c.bucheFaite = c.sorties; c.porte = "bois"; ajouterBuche(c);
     }
     if (ev.t === "feu") reglerFeu(ev.feu);
+    if (ev.t === "reserve" && c) reserveBois(c, ev.sens);
     if (ev.t === "etang" && c && !occupe(c)) allerVers(c, +ev.x, 432, (x) => { x.etat = "debout"; x.dos = true; x.minuteur = 10; dire(x, choisir(["Que c'est beau… 🌙", "Regardez la lune ! 🌕", "Une étoile filante ! 🌠"]), 3); });
     if (ev.t === "aller" && c && !occupe(c)) { allerVers(c, +ev.x, +ev.y, (x) => { x.etat = "debout"; x.minuteur = hasard(8, 14); }); }
     if (ev.t === "assoir" && c && !occupe(c)) {
@@ -754,10 +786,6 @@
     if (hFeu > 6 && imgFlammes.complete && imgFlammes.naturalWidth) {
       const im = Math.floor(tScene * 7) % 4, sh = hFeu * (1 + Math.sin(tScene * 9) * 0.03), sw = sh * 148 / 190;
       ctx.save(); ctx.imageSmoothingEnabled = false;
-      // deux petites flammes sur les côtés quand le feu est gros
-      if (hFeu > 125) { const k = (hFeu - 110) / 85, ph = sh * 0.55 * k, pw = ph * 148 / 190;
-        ctx.drawImage(imgFlammes, ((im + 2) % 4) * 148, 0, 148, 190, BASE_FEU.x - 30 - pw / 2, BASE_FEU.y - ph + 4, pw, ph);
-        ctx.drawImage(imgFlammes, ((im + 1) % 4) * 148, 0, 148, 190, BASE_FEU.x + 30 - pw / 2, BASE_FEU.y - ph + 4, pw, ph); }
       ctx.drawImage(imgFlammes, im * 148, 0, 148, 190, BASE_FEU.x - sw / 2, BASE_FEU.y - sh, sw, sh);
       ctx.restore();
     }
@@ -781,7 +809,7 @@
     if (fondPret) dessinerDecorFond(tScene);
     animerFlammes(dt); animerEffets(dt); animerParties(dt);
     campeurs.forEach((c) => avancer(c, dt)); partagerMonEtat();
-    if (FOND) dessinerFeu(tScene);
+    if (FOND) { dessinerFeu(tScene); dessinerReserve(); }
     const ordre = [...campeurs.values()].sort((a, b) => a.y - b.y);
     // ceux qui sont derrière le feu, puis les flammes par-dessus eux, puis tous les autres
     ordre.filter((c) => c.y < FEU.y - 2).forEach(dessinerCampeur);
@@ -889,9 +917,19 @@
     // 🔥 le feu
     if (Math.abs(p.x - FEU.x) < 95 && p.y > FEU.y - 100 && p.y < FEU.y + 55) {
       const ch = [];
-      if (moi.porte === "bois") ch.push(["Ajouter ma bûche au feu", () => diffuser({ t: "buche", id: moi.id }), "buche"]);
+      if (moi.porte === "bois" && niveauCalcule() >= 3) { ch.push(["Le feu est plein : ranger ma bûche dans la réserve", () => diffuser({ t: "reserve", id: moi.id, sens: 1 }), "buche"]); ch.push(["L'ajouter quand même", () => diffuser({ t: "buche", id: moi.id }), "buche"]); }
+      else if (moi.porte === "bois") ch.push(["Ajouter ma bûche au feu", () => diffuser({ t: "buche", id: moi.id }), "buche"]);
+      else if (feuEtat.r > 0) { ch.push(["Prendre une bûche dans la réserve (" + feuEtat.r + ")", () => diffuser({ t: "reserve", id: moi.id, sens: -1 }), "buche"]); ch.push(["Aller en couper en forêt", lieu(moi.x < FEU.x ? "boisG" : "boisD"), "hache"]); }
       else ch.push(["Pas de bois… aller en chercher en forêt", lieu(moi.x < FEU.x ? "boisG" : "boisD"), "hache"]);
       if (!moi.cuit && moi.etat !== "grille") ch.push(["Griller un chamallow (" + ACTIONS.chamallow.prix + " PM)", () => cliquerAction("chamallow"), "chamallow-grille"]);
+      proposer(ev, ch); return;
+    }
+    // 🪵 la réserve de bois, à droite de la tente
+    if (p.x > 352 && p.x < 448 && p.y > 382 && p.y < 448) {
+      const ch = [];
+      if (moi.porte === "bois") ch.push(feuEtat.r < RESERVE.max ? ["Ranger ma bûche dans la réserve", () => diffuser({ t: "reserve", id: moi.id, sens: 1 }), "buche"] : ["La réserve est pleine !", () => {}, "buche"]);
+      else if (feuEtat.r > 0) ch.push(["Prendre une bûche (" + feuEtat.r + " en réserve)", () => diffuser({ t: "reserve", id: moi.id, sens: -1 }), "buche"]);
+      else ch.push(["Réserve vide… aller couper du bois", lieu("boisG"), "hache"]);
       proposer(ev, ch); return;
     }
     // ⛺ la tente

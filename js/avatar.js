@@ -97,7 +97,18 @@ window.Avatar = (() => {
     { id: "bouclier", type: "dos", nom: "Bouclier en bois", prix: 800 },
     { id: "bandanacou", type: "accessoire", nom: "Bandana au cou", prix: 200 },
     { id: "casquecou", type: "accessoire", nom: "Casque audio au cou", prix: 300 },
-    // 💸 les EXCLUSIFS : uniquement en papamoula (la monnaie du bot StreamElements), très rares
+    // 💸 les EXCLUSIFS : uniquement en papamoula (la monnaie du bot StreamElements)
+    // — les petits prix, pour les nouveaux du chat (1 h de live ≈ 60 PM)
+    { id: "sucette", type: "main", nom: "Sucette arc-en-ciel", pm: 500 },
+    { id: "noeudpap", type: "accessoire", nom: "Nœud papillon rouge", pm: 500 },
+    { id: "helice", type: "chapeau", nom: "Casquette à hélice", pm: 500 },
+    { id: "peluche", type: "main", nom: "Nounours en peluche", pm: 2000 },
+    { id: "drapeau", type: "main", nom: "Drapeau Papajoue", pm: 2000 },
+    { id: "lauriers", type: "chapeau", nom: "Couronne de lauriers", pm: 2000 },
+    { id: "sabrelaser", type: "main", nom: "Sabre lumineux", pm: 5000 },
+    { id: "echarpearc", type: "accessoire", nom: "Écharpe arc-en-ciel", pm: 5000 },
+    { id: "bonnetpj", type: "chapeau", nom: "Bonnet Papajoue", pm: 5000 },
+    // — les très rares
     { id: "aureole", type: "chapeau", nom: "Auréole dorée", pm: 150000 },
     { id: "dragon", type: "chapeau", nom: "Casque de dragon", pm: 300000 },
     { id: "diademe", type: "chapeau", nom: "Couronne de diamants", pm: 400000 },
@@ -180,8 +191,25 @@ window.Avatar = (() => {
 
   // ---------- Le dessin, pixel par pixel (grille de 40 × 64, façon chibi) ----------
   const GW = 40, GH = 64;
+  // 🪄 l'objet en main est dessiné à part puis recopié penché, pixel par pixel (rotation « au plus proche » : ça reste net)
+  let calque = null;
+  function calqueObjet() {
+    if (!calque) { const c = document.createElement("canvas"); c.width = GW; c.height = GH + 8; calque = c.getContext("2d", { willReadFrequently: true }); }
+    calque.clearRect(0, 0, GW, GH + 8); return calque;
+  }
+  function pencherObjet(g, px, py, a) {
+    const W2 = GW, H2 = GH + 8, d = calque.getImageData(0, 0, W2, H2).data, co = Math.cos(a), si = Math.sin(a);
+    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+      // pixel d'arrivée (x, y) : d'où vient-il avant la rotation ?
+      const dx = x + 0.5 - px, dy = y + 0.5 - py, sx = Math.floor(px + dx * co + dy * si), sy = Math.floor(py - dx * si + dy * co);
+      if (sx < 0 || sy < 0 || sx >= W2 || sy >= H2) continue;
+      const i = (sy * W2 + sx) * 4; if (d[i + 3] < 20) continue;
+      g.fillStyle = "rgba(" + d[i] + "," + d[i + 1] + "," + d[i + 2] + "," + (d[i + 3] / 255) + ")"; g.fillRect(x, y, 1, 1);
+    }
+  }
   function peindre(g, cfg, vue, t, salut) {
-    const P = (x, y, w, h, c) => { if (w > 0 && h > 0) { g.fillStyle = c; g.fillRect(x, y, w, h); } };
+    let cible = g; // où l'on dessine (l'objet en main passe par un calque à part, pour être penché)
+    const P = (x, y, w, h, c) => { if (w > 0 && h > 0) { cible.fillStyle = c; cible.fillRect(x, y, w, h); } };
     // un bloc avec un contour de la couleur sombre (pas du noir pur : plus doux, façon jeu de ferme)
     const bloc = (x, y, w, h, c, contour, arrondi) => {
       P(x - 1, y, w + 2, h, contour); P(x, y - 1, w, h + 2, contour);
@@ -350,6 +378,8 @@ window.Avatar = (() => {
     if (gant) { bloc(9, yT + 11, 3, 2, gant, teinte(gant, -0.5)); if (!coucou) bloc(28, yT + 11, 3, 2, gant, teinte(gant, -0.5)); }
     // l'objet tenu dans la main (celle de gauche à l'écran : l'autre fait coucou)
     const m = cfg.main, xm = 10, ym = yT + 12;
+    const penche = m && !["montre", "gants", "lanterne", "manette", "tasse", "pizza", "drapeau"].includes(m);
+    if (penche) { cible = calqueObjet(); }
     if (m === "montre") { P(9, yT + 9, 3, 2, "#3a3a46"); P(10, yT + 9, 1, 2, "#ffd966"); }
     if (m === "baguette") { for (let k = 0; k < 9; k++) P(xm - 2 - k * 0.6 | 0, ym - 1 - k, 1, 1, "#3a2418"); P(xm - 9, ym - 12, 3, 3, "#ffd966"); P(xm - 8, ym - 13, 1, 5, "#ffd966"); P(xm - 10, ym - 11, 5, 1, "#ffd966"); P(xm - 8, ym - 11, 1, 1, "#ffffff"); }
     if (m === "epee") { P(xm - 4, ym - 15, 2, 13, "#d9dee6"); P(xm - 4, ym - 15, 1, 13, "#ffffff"); P(xm - 3, ym - 16, 1, 1, "#d9dee6"); P(xm - 6, ym - 2, 6, 1, "#8a6a2a"); P(xm - 4, ym - 1, 2, 2, "#5a3b28"); }
@@ -370,8 +400,17 @@ window.Avatar = (() => {
     if (m === "pizza") { for (let r = 0; r < 7; r++) P(xm - 6 + (r >> 1), ym - 9 + r, 7 - r, 1, "#f2c14e"); P(xm - 6, ym - 10, 8, 2, "#c88a3a"); P(xm - 4, ym - 7, 1, 1, "#d0302a"); P(xm - 2, ym - 6, 1, 1, "#d0302a"); P(xm - 3, ym - 4, 1, 1, "#d0302a"); }
     if (m === "guitare") { for (let k = 0; k < 13; k++) P(xm + 1 + k, ym - 3 - Math.floor(k * 0.7), 1, 2, "#5a3b28"); P(xm + 13, ym - 13, 3, 3, "#1f1f26"); bloc(xm - 7, ym - 4, 9, 7, "#d0302a", "#7a1010", true); P(xm - 6, ym - 3, 3, 2, "#ff6a5a"); P(xm - 3, ym - 2, 2, 2, "#1f1f26"); P(xm - 6, ym + 1, 7, 1, "#f4f1ea"); }
     if (m === "micro") { P(xm - 2, ym - 5, 2, 6, "#2b2b33"); bloc(xm - 3, ym - 9, 4, 4, "#e8b42a", "#9a6f10", true); P(xm - 2, ym - 8, 1, 1, "#fff3b0"); }
+    if (m === "sucette") { P(xm - 2, ym - 8, 1, 9, "#f4f1ea"); bloc(xm - 6, ym - 15, 8, 8, "#ff6ab0", "#8a1050", true); ["#ffe066", "#7dd3ff", "#9af0b0"].forEach((c, k) => { P(xm - 5 + k * 2, ym - 14 + k, 2, 6 - k * 2, c); }); P(xm - 5, ym - 14, 1, 1, "#ffffff"); }
+    if (m === "peluche") { bloc(xm - 8, ym - 7, 7, 7, "#b07a40", "#5a3b1a", true); bloc(xm - 7, ym - 13, 5, 5, "#b07a40", "#5a3b1a", true); P(xm - 8, ym - 14, 2, 2, "#b07a40"); P(xm - 3, ym - 14, 2, 2, "#b07a40"); P(xm - 6, ym - 10, 3, 2, "#e8c89a"); P(xm - 6, ym - 12, 1, 1, "#241a24"); P(xm - 4, ym - 12, 1, 1, "#241a24"); P(xm - 5, ym - 10, 1, 1, "#241a24"); P(xm - 6, ym - 5, 3, 3, "#e8c89a"); P(xm - 7, ym - 7, 5, 1, "#d0302a"); }
+    if (m === "drapeau") { const o = Math.sin((t || 0) * 5) > 0 ? 1 : 0, ond = (x) => ((x + o) % 4 > 1 ? 1 : 0); P(xm - 2, ym - 22, 1, 23, "#5a3b28"); P(xm - 2, ym - 23, 1, 1, "#ffd23a"); // le drapeau flotte vers l'extérieur (sinon la tête le cache)
+      for (let x = 0; x < 8; x++) P(xm - 3 - x, ym - 22 + ond(x), 1, 7, "#7cc4f0");
+      [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [1, 0], [2, 0], [2, 1], [1, 2], [5, 0], [5, 1], [5, 2], [5, 3], [4, 4], [3, 3]].forEach(([x, y]) => P(xm - 10 + x, ym - 21 + y + ond(7 - x), 1, 1, "#1a3a6a")); }
+    if (m === "sabrelaser") { const c = ["#5affff", "#ff5ad0", "#8dff5a"][Math.floor((t || 0) * 0.5) % 3], v = Math.sin((t || 0) * 20) > 0 ? 0.35 : 0.22; P(xm - 3, ym - 3, 2, 4, "#5a5a66"); P(xm - 4, ym - 3, 4, 1, "#2b2b33"); P(xm - 5, ym - 21, 4, 18, "rgba(255,255,255," + v + ")"); P(xm - 4, ym - 21, 2, 18, c); P(xm - 4, ym - 21, 1, 18, "#ffffff"); }
+    if (penche) { cible = g; pencherObjet(g, xm - 1, ym, -0.17); } // ≈ 10° vers l'extérieur, autour de la main
     if (cfg.accessoire === "bandanacou" && face) { P(14, yT, 12, 2, "#c0392b"); for (let r = 0; r < 4; r++) P(16 + r, yT + 2 + r, 8 - r * 2, 1, "#c0392b"); P(16, yT, 1, 1, "#f4f1ea"); P(21, yT + 1, 1, 1, "#f4f1ea"); P(19, yT + 3, 1, 1, "#f4f1ea"); }
     if (cfg.accessoire === "casquecou") { P(12, yT, 16, 1, "#2b2b33"); bloc(11, yT - 1, 3, 3, "#e74c3c", "#7a1010"); bloc(26, yT - 1, 3, 3, "#e74c3c", "#7a1010"); }
+    if (cfg.accessoire === "noeudpap" && face) { P(15, yT, 4, 3, "#d0302a"); P(21, yT, 4, 3, "#d0302a"); P(19, yT, 2, 3, "#8a1010"); P(15, yT, 1, 1, "#ff6a5a"); P(24, yT + 2, 1, 1, "#8a1010"); }
+    if (cfg.accessoire === "echarpearc") { const arc = ["#ff5a5a", "#ffb347", "#ffe066", "#7dde6a", "#5ab8ff", "#b48aff"]; for (let x = 12; x < 28; x++) P(x, yT - 1, 1, 3, arc[Math.floor((x - 12) / 3) % 6]); if (face) for (let y = 0; y < 8; y++) P(23, yT + 2 + y, 3, 1, arc[y % 6]); P(23, yT + 10, 1, 1, "#f4f1ea"); P(25, yT + 10, 1, 1, "#f4f1ea"); }
     if (cfg.accessoire === "collieror") { for (let k = 0; k < 9; k++) P(14 + k, yT + (k < 2 || k > 6 ? 1 : k < 4 || k > 4 ? 2 : 3), 2, 1, k % 2 ? "#ffe066" : "#c9961a"); bloc(18, yT + 3, 4, 4, "#ffd23a", "#9a6f10"); P(19, yT + 4, 1, 1, "#ffffff"); }
     // 🐾 le compagnon, assis à côté (à droite de l'écran)
     if (["chatroux", "hibou", "minilicorne", "lapin", "cochondinde"].includes(cfg.compagnon)) {
@@ -558,6 +597,10 @@ window.Avatar = (() => {
       bloc(5, 9 + y0, 30, 2, "#4a2f80", "#2a1850"); P(11, 6 + y0, 18, 2, "#e8b42a");
       [[15, 4], [21, 1], [19, 6]].forEach(([x, y]) => { P(x, y + y0, 1, 1, "#ffd966"); P(x - 1, y + 1 + y0, 3, 1, "#ffd966"); P(x, y + 2 + y0, 1, 1, "#ffd966"); });
     }
+    if (ch === "helice") { const f = Math.floor((t || 0) * 14) % 3, w = [14, 7, 2][f]; bloc(11, 3 + y0, 18, 6, "#3a8dde", "#1a4a8a", true); P(12, 4 + y0, 4, 2, "#7cc4f0"); P(13, 3 + y0, 2, 6, "#ffd23a"); P(25, 3 + y0, 2, 6, "#e74c3c"); P(face ? 26 : 8, 8 + y0, 7, 2, "#1a4a8a"); P(19, 0 + y0, 2, 3, "#5a5a66"); P(20 - w / 2 | 0, -1 + y0, w, 1, f === 1 ? "#ffd23a" : "#e74c3c"); }
+    if (ch === "lauriers") { [0, 1, 2, 3].forEach((k) => { P(10 + k * 2, 8 + y0 - k, 2, 2, k % 2 ? "#e8b42a" : "#ffd966"); P(28 - k * 2, 8 + y0 - k, 2, 2, k % 2 ? "#e8b42a" : "#ffd966"); P(11 + k * 2, 7 + y0 - k, 1, 1, "#9a6f10"); P(28 - k * 2, 7 + y0 - k, 1, 1, "#9a6f10"); }); if (Math.sin((t || 0) * 3) > 0.6) P(14, 4 + y0, 1, 1, "#ffffff"); }
+    if (ch === "bonnetpj") { bloc(10, 1 + y0, 20, 8, "#7cc4f0", "#2a6a9a", true); P(9, 8 + y0, 22, 3, "#f4f1ea"); for (let x = 10; x < 30; x += 2) P(x, 9 + y0, 1, 1, "#d6e6f0"); bloc(18, -3 + y0, 4, 4, "#ffffff", "#b8c8d8", true);
+      if (face) [[14, 3], [14, 4], [14, 5], [14, 6], [15, 3], [16, 3], [16, 4], [15, 5], [21, 3], [21, 4], [21, 5], [21, 6], [20, 6], [19, 5]].forEach(([x, y]) => P(x + 1, y + y0, 1, 1, "#1a3a6a")); }
     if (ch === "aureole") { const lum = Math.sin((t || 0) * 3) > 0 ? "#fff3b0" : "#ffe066"; P(13, -2 + y0, 14, 1, lum); P(12, -1 + y0, 1, 2, lum); P(27, -1 + y0, 1, 2, lum); P(13, 1 + y0, 14, 1, "#e8b42a"); P(14, -1 + y0, 12, 2, "rgba(255,240,160,0.25)"); }
     if (ch === "dragon") { bloc(9, 3 + y0, 22, 9, "#3f9a4a", "#1f5a2a", true); P(9, 3 + y0, 4, 9, "#2f7a3a"); P(12, 6 + y0, 2, 2, "#ffe066"); P(26, 6 + y0, 2, 2, "#ffe066"); P(12, 7 + y0, 1, 1, "#1a1a1a"); P(27, 7 + y0, 1, 1, "#1a1a1a"); [15, 19, 23].forEach((x, k) => P(x, 1 + y0 - (k === 1 ? 1 : 0), 2, 2 + (k === 1 ? 1 : 0), "#2a7a3a")); P(8, 0 + y0, 2, 4, "#f4ecd8"); P(30, 0 + y0, 2, 4, "#f4ecd8"); for (let k = 0; k < 10; k++) P(10 + k * 2, 12 + y0, 1, 1, "#f4f1ea"); }
     if (ch === "diademe") { bloc(11, 4 + y0, 18, 4, "#d8e4f0", "#7a8aa0"); [11, 15, 19, 23, 27].forEach((x, k) => { P(x, (k === 2 ? -1 : 1) + y0, 2, k === 2 ? 5 : 3, "#d8e4f0"); P(x, (k === 2 ? 0 : 2) + y0, 2, 1, "#5ab0ff"); }); P(18, 4 + y0, 4, 3, "#3a8dde"); P(18, 4 + y0, 1, 1, "#ffffff"); P(13, 5 + y0, 2, 2, "#5ab0ff"); P(25, 5 + y0, 2, 2, "#5ab0ff"); if (Math.sin((t || 0) * 5) > 0.6) P(24, 0 + y0, 1, 1, "#ffffff"); }
