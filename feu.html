@@ -54,6 +54,21 @@
     #radio-volume::-moz-range-thumb { width: 9px; height: 22px; border-radius: 3px; background: linear-gradient(#e0b070, #8a5a2a); border: 2px solid #3a2410; }
     #activer-son { position: fixed; right: 12px; top: 12px; background: rgba(10,14,30,0.7); padding: 6px 12px; border-radius: 999px; font-size: 13px; }
     .bandeau { left: auto; right: 10px; transform: none; top: 52px; }
+    /* 📜 la playlist (habillage Gemini), sous la radio */
+    #btn-playlist { position: fixed; left: 10px; top: calc(10px + min(400px, 46vw) * 327 / 900 + 4px); font: 700 12px "Courier New", monospace; color: #ffd9a0; background: linear-gradient(#7a4a24, #4a2a12); border: 2px solid #2a160a; border-radius: 0 0 8px 8px; padding: 3px 10px; cursor: pointer; letter-spacing: 1px; }
+    #btn-playlist:hover { color: #fff; }
+    #playlist { position: fixed; left: 10px; top: calc(10px + min(400px, 46vw) * 327 / 900 + 30px); width: min(280px, 34vw); aspect-ratio: 721 / 937; background: url("img/feu/playlist.webp") center / 100% 100% no-repeat; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); }
+    #playlist[hidden] { display: none !important; }
+    #pl-liste { position: absolute; left: 6.9%; top: 12.6%; width: 80.5%; height: 72.4%; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; font: 700 clamp(9px, 0.9vw, 12px) "Courier New", monospace; scrollbar-width: none; }
+    #pl-liste::-webkit-scrollbar { display: none; }
+    #pl-liste li { color: #3fae3f; padding: 3px 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #pl-liste li:hover { color: #b8ffb0; background: rgba(125,255,106,0.08); }
+    #pl-liste li.en-cours { color: #fff; background: rgba(40,90,200,0.55); }
+    #pl-liste li .duree { float: right; padding-left: 6px; color: inherit; opacity: 0.8; }
+    #playlist .pl-btn { position: absolute; top: 90.3%; height: 6.6%; width: 21%; background: transparent; border: 0; cursor: pointer; font: 700 clamp(7px, 0.65vw, 9px) "Courier New", monospace; color: #3a2410; white-space: nowrap; padding: 0; }
+    #playlist .pl-btn:hover { color: #000; filter: brightness(1.2); }
+    #pl-fermer { position: absolute; left: 91%; top: 1.4%; width: 5.5%; height: 4.4%; background: transparent; border: 0; cursor: pointer; }
+    body.overlay #btn-playlist, body.overlay #playlist,
     body.overlay #radio, body.overlay #activer-son, body.overlay .bandeau, body.overlay #actions, body.overlay #info-connexion, body.overlay #panneau, body.overlay #toast { display: none !important; }
   </style>
 </head>
@@ -71,6 +86,14 @@
     <button class="r-btn" id="radio-suivante" type="button" title="Morceau suivant" style="left:54.6%"></button>
     <input id="radio-volume" type="range" min="0" max="100" aria-label="Volume de la musique">
   </div>
+  <button id="btn-playlist" type="button" title="Afficher / cacher la liste des morceaux">☰ PLAYLIST</button>
+  <div id="playlist" hidden aria-label="Liste des morceaux">
+    <button id="pl-fermer" type="button" title="Cacher la playlist"></button>
+    <ul id="pl-liste"></ul>
+    <button class="pl-btn" id="pl-melanger" type="button" style="left:10.7%" title="Mélanger la liste">MÉLANGE</button>
+    <button class="pl-btn" id="pl-encours" type="button" style="left:39.5%" title="Revenir au morceau en cours">EN COURS</button>
+    <button class="pl-btn" id="pl-cacher" type="button" style="left:68.6%" title="Cacher la playlist">CACHER</button>
+  </div>
   <div id="activer-son">🔈 Clique n'importe où pour entendre le feu</div>
   <div id="actions" aria-label="Tes actions au coin du feu"></div>
   <div id="panneau" hidden></div>
@@ -78,9 +101,9 @@
   <div id="bulle-clic" hidden></div>
   <div id="info-connexion" hidden>Connecte-toi avec Twitch sur <a href="index.html">la Pap'arcade</a> pour t'asseoir au coin du feu avec ton avatar 🔥</div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=20261229h"></script>
-  <script src="js/avatar.js?v=20261229h"></script>
-  <script src="js/feu-radio-liste.js?v=20261229h"></script>
-  <script src="js/feu.js?v=20261229h"></script>
+  <script src="js/config.js?v=20261229i"></script>
+  <script src="js/avatar.js?v=20261229i"></script>
+  <script src="js/feu-radio-liste.js?v=20261229i"></script>
+  <script src="js/feu.js?v=20261229i"></script>
 </body>
 </html>

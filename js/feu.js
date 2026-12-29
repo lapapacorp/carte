@@ -19,20 +19,29 @@
   if (!FOND) document.body.classList.add("sans-fond");
 
   // ---------- le décor ----------
-  const fond = new Image(); fond.src = "img/feu/campement.webp";
+  const fond = new Image(); fond.src = "img/feu/campement-eteint.webp";
+  const imgFlammes = new Image(); imgFlammes.src = "img/feu/flammes.webp"; // 4 images de flamme (Gemini), 148×190 chacune
   const sprites = {};
   const sprite = (nom) => { if (!sprites[nom]) { sprites[nom] = new Image(); sprites[nom].src = "img/sprites/" + nom + ".webp"; } const i = sprites[nom]; return i.complete && i.naturalWidth ? i : null; };
   const FEU = { x: 672, y: 522, rx: 108, ry: 58, ryH: 20 }; // la zone des flammes où l'on ne marche pas (on peut toucher les cailloux)
   const TENTE = { x: 262, y: 428 };
   // 🔥 la taille du feu : 0,5 = des braises (personne autour), 1 = normal, 2 et 3 = on a remis du bois
-  let niveauFeu = 1, boostFeu = 0;
+  // Le même pour tout le monde : on partage {n: niveau atteint, t: heure de la dernière bûche} ; le feu baisse d'un cran toutes les 70 s
+  let niveauFeu = 1, feuEtat = { n: 1, t: 0 };
+  function niveauCalcule() { return Math.max(1, feuEtat.n - Math.floor((Date.now() - feuEtat.t) / 70000)); }
+  function reglerFeu(f) {
+    if (!f || !(f.t > feuEtat.t)) return; // on garde toujours la bûche la plus récente
+    feuEtat = { n: Math.min(3, Math.max(1, f.n | 0)), t: f.t };
+    if (canal && maPresence) { maPresence.feu = feuEtat; canal.track(maPresence); }
+  }
   function ajouterBuche(c) {
     if (!c || c.porte !== "bois") return;
     const b = bordFeu(angleFeu(c.x, c.y), 1.04);
     allerVers(c, b.x, b.y, (x) => {
       x.porte = null; x.etat = "debout"; x.minuteur = 3;
-      niveauFeu = Math.min(3, Math.max(1, niveauFeu) + 1); boostFeu = 70;
-      dire(x, niveauFeu >= 3 ? "Le feu est énorme ! 🔥🔥🔥" : "Et hop, dans le feu ! 🔥", 2.5);
+      // c'est celui qui pose la bûche qui calcule le nouveau feu et l'envoie à tous
+      if (!canal || x === moi || x.demo) { const f = { n: Math.min(3, niveauCalcule() + 1), t: Date.now() }; if (canal && x === moi) diffuser({ t: "feu", feu: f }); else reglerFeu(f); }
+      dire(x, niveauCalcule() >= 3 ? "Le feu est énorme ! 🔥🔥🔥" : "Et hop, dans le feu ! 🔥", 2.5);
       for (let k = 0; k < 40; k++) flammes.push({ x: FEU.x + hasard(-30, 30), y: FEU.y - 10, vy: -hasard(120, 260), vx: hasard(-40, 40), vie: hasard(0.8, 1.6), t: 0, r: 1.8, etincelle: true });
     });
   }
@@ -150,7 +159,7 @@
       return;
     }
     if (c.cuit) { c.cuitT += dt; if (c.cuitT > 30 && c.etat !== "offre") manger(c); }
-    if (c.porte === "bois") { c.porteT += dt; if (c.porteT > 45 && c.etat !== "marche") ajouterBuche(c); } // oubliée ? on la met au feu toute seule
+    if (c.porte === "bois") { c.porteT += dt; if (c.porteT > 45 && c.etat !== "marche" && (c === moi || !canal || c.demo)) { c.porteT = -999; if (c === moi && canal) diffuser({ t: "buche", id: c.id }); else ajouterBuche(c); } } // oubliée ? on la met au feu toute seule
     if (c.etat === "marche" || c.etat === "offre") {
       if (c.etat === "offre") { const r = campeurs.get(c.offreA); if (!r) { c.etat = "debout"; c.minuteur = 2; return; } c.cible = { x: r.x + (c.x < r.x ? -46 : 46), y: r.y + 2 }; }
       const dx = c.cible.x - c.x, dy = c.cible.y - c.y, d = Math.hypot(dx, dy), v = 70 * dt;
@@ -265,8 +274,15 @@
   function pfcResultat(partie) {
     const P = parties[partie]; if (!P || P.etat !== "jeu") return;
     P.etat = "revele";
-    [P.a, P.b].forEach((id) => { if (!P.choix[id]) P.choix[id] = Object.keys(PFC)[hache(partie + id + P.manche) % 3]; }); // trop lent : choix au hasard (le même pour tous)
-    const A1 = campeurs.get(P.a), B1 = campeurs.get(P.b), ca = P.choix[P.a], cb = P.choix[P.b];
+    const A1 = campeurs.get(P.a), B1 = campeurs.get(P.b);
+    // quelqu'un est parti, ou personne ne choisit plus (ancienne version de la page, onglet fermé…) : on arrête
+    const absents = [P.a, P.b].filter((id) => !P.choix[id]);
+    P.vides = absents.length === 2 ? (P.vides || 0) + 1 : 0;
+    if (!A1 || !B1 || P.vides >= 2) { [A1, B1].forEach((c) => { if (c) { dire(c, "Partie annulée 🤷", 2.5); c.etat = "debout"; c.minuteur = 3; } }); delete parties[partie]; fermerPanneau(); return; }
+    // un seul n'a pas choisi à temps : il perd la manche
+    if (absents.length === 1) { const ok = absents[0] === P.a ? P.choix[P.b] : P.choix[P.a]; const perd = { pierre: "ciseaux", feuille: "pierre", ciseaux: "feuille" }[ok]; P.choix[absents[0]] = perd; }
+    [P.a, P.b].forEach((id) => { if (!P.choix[id]) P.choix[id] = Object.keys(PFC)[hache(partie + id + P.manche) % 3]; });
+    const ca = P.choix[P.a], cb = P.choix[P.b];
     const bat = { pierre: "ciseaux", feuille: "pierre", ciseaux: "feuille" };
     dire(A1, PFC[ca], 2.2); dire(B1, PFC[cb], 2.2);
     fermerPanneau();
@@ -287,6 +303,8 @@
           dire(g === A1 ? B1 : A1, sa === 1 && sbb === 1 ? "Revanche ! 😤" : "Grr… 😤", 2.4);
         }
       }
+      // au bout de 5 manches sans vainqueur, on s'arrête là
+      if (!fin && P.manche >= 5) { fin = true; dire(A1, "🤝 Match nul !", 3); dire(B1, "🤝 Match nul !", 3); }
       if (fin) { [A1, B1].forEach((c) => { if (c) { c.etat = "debout"; c.minuteur = 3; } }); delete parties[partie]; return; }
       // manche suivante
       setTimeout(() => {
@@ -314,6 +332,7 @@
     if (ev.t === "manger") manger(c);
     if (ev.t === "lieu") allerLieu(c, ev.lieu);
     if (ev.t === "buche") ajouterBuche(c);
+    if (ev.t === "feu") reglerFeu(ev.feu);
     if (ev.t === "etang" && c && !occupe(c)) allerVers(c, +ev.x, 432, (x) => { x.etat = "debout"; x.dos = true; x.minuteur = 10; dire(x, choisir(["Que c'est beau… 🌙", "Regardez la lune ! 🌕", "Une étoile filante ! 🌠"]), 3); });
     if (ev.t === "aller" && c && !occupe(c)) { allerVers(c, +ev.x, +ev.y, (x) => { x.etat = "debout"; x.minuteur = hasard(8, 14); }); }
     if (ev.t === "assoir" && c && !occupe(c)) {
@@ -462,6 +481,38 @@
     if ($("radio-prec")) $("radio-prec").onclick = () => { allume(); precedente(); };
     if ($("radio-progres")) $("radio-progres").onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); if (radio.duration) radio.currentTime = ((e.clientX - r.left) / r.width) * radio.duration; };
     if (v) { v.value = Math.round(reglage.volume * 100); v.oninput = () => { reglage.volume = v.value / 100; garderReglages(); majRadio(); }; }
+    // 📜 la playlist : clic sur un morceau pour le jouer
+    const pl = $("playlist"), ul = $("pl-liste"), duree = {};
+    const ouvrirPL = (o) => { if (!pl) return; pl.hidden = !o; try { localStorage.setItem("feu-playlist", o ? "1" : "0"); } catch (e) {} if (o) { remplirPL(); allerEnCours(); } };
+    function remplirPL() {
+      if (!ul || pl.hidden) return;
+      ul.innerHTML = "";
+      LISTE.forEach((m, i) => {
+        const li = document.createElement("li"); li.className = i === piste ? "en-cours" : "";
+        li.title = m.auteur + " — " + m.titre;
+        li.innerHTML = '<span class="duree"></span>'; li.querySelector(".duree").textContent = duree[m.fichier] || "";
+        li.appendChild(document.createTextNode((i + 1) + ". " + m.auteur + " — " + m.titre));
+        li.onclick = () => { allume(); piste = i - 1; suivante(); };
+        ul.appendChild(li);
+      });
+    }
+    function allerEnCours() { const li = ul && ul.children[piste]; if (li) li.scrollIntoView({ block: "nearest" }); }
+    // les durées, lues une seule fois (juste l'en-tête des mp3)
+    let dureesLues = false;
+    function lireDurees() {
+      if (dureesLues) return; dureesLues = true;
+      LISTE.forEach((m) => { const a = new Audio(); a.preload = "metadata"; a.onloadedmetadata = () => { duree[m.fichier] = mmss(a.duration); remplirPL(); a.src = ""; }; a.src = m.fichier; });
+    }
+    radio.addEventListener("play", () => { remplirPL(); allerEnCours(); });
+    if ($("btn-playlist")) $("btn-playlist").onclick = () => { lireDurees(); ouvrirPL(pl.hidden); };
+    ["pl-fermer", "pl-cacher"].forEach((id) => { if ($(id)) $(id).onclick = () => ouvrirPL(false); });
+    if ($("pl-encours")) $("pl-encours").onclick = allerEnCours;
+    if ($("pl-melanger")) $("pl-melanger").onclick = () => {
+      const cur = LISTE[piste]; LISTE.sort(() => Math.random() - 0.5);
+      if (cur) { LISTE.splice(LISTE.indexOf(cur), 1); LISTE.unshift(cur); piste = 0; }
+      remplirPL(); majRadio(); if (ul) ul.scrollTop = 0;
+    };
+    try { if (localStorage.getItem("feu-playlist") === "1" && !OVERLAY) { lireDurees(); ouvrirPL(true); } } catch (e) {}
     maj(); majRadio();
   }
   boutonsSon();
@@ -477,11 +528,8 @@
   function animerFlammes(dt) {
     // le feu baisse d'un niveau toutes les 70 s ; sans personne autour, il ne reste que des braises
     const personne = ![...campeurs.values()].some((c) => !c.demo || DEMO);
-    if (boostFeu > 0) { boostFeu -= dt; if (boostFeu <= 0 && niveauFeu > 1) { niveauFeu--; if (niveauFeu > 1) boostFeu = 70; } }
-    if (personne) niveauFeu = 0.5; else if (niveauFeu < 1) niveauFeu = 1;
-    const n = niveauFeu < 1 ? 1 : niveauFeu === 1 ? 3 : niveauFeu === 2 ? 6 : 10, haut = niveauFeu < 1 ? 30 : 110 + (niveauFeu - 1) * 70;
-    for (let k = 0; k < n; k++) flammes.push({ x: FEU.x + hasard(-26 - niveauFeu * 6, 26 + niveauFeu * 6), y: FEU.y - 4, vy: -hasard(40, haut), vx: hasard(-12, 12), vie: hasard(0.4, 0.8 + niveauFeu * 0.15), t: 0, r: hasard(3, 7 + niveauFeu * 2) });
-    if (Math.random() < 0.15) flammes.push({ x: FEU.x + hasard(-15, 15), y: FEU.y - 20, vy: -hasard(120, 200), vx: hasard(-30, 30), vie: hasard(1, 1.8), t: 0, r: 1.6, etincelle: true });
+    niveauFeu = personne ? 0.5 : niveauCalcule();
+        if (Math.random() < (niveauFeu < 1 ? 0.03 : 0.08 * niveauFeu)) flammes.push({ x: FEU.x + hasard(-15, 15), y: FEU.y - 20, vy: -hasard(120, 200), vx: hasard(-30, 30), vie: hasard(1, 1.8), t: 0, r: 1.6, etincelle: true });
     for (let i = flammes.length - 1; i >= 0; i--) { const p = flammes[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t > p.vie) flammes.splice(i, 1); }
   }
   function dessinerFlammes() {
@@ -650,29 +698,27 @@
     });
   }
 
-  // 🔥 les flammes du décor, découpées une fois, pour les redessiner DEVANT ceux qui passent derrière le feu
-  let foyer = null;
-  const FOYER = { x: 604, y: 420, w: 136, h: 140 };
-  function preparerFoyer() {
-    foyer = document.createElement("canvas"); foyer.width = FOYER.w; foyer.height = FOYER.h;
-    const g = foyer.getContext("2d");
-    g.drawImage(fond, FOYER.x, FOYER.y, FOYER.w, FOYER.h, 0, 0, FOYER.w, FOYER.h);
-    g.globalCompositeOperation = "destination-in";
-    g.save(); g.translate(FEU.x - FOYER.x, 494 - FOYER.y); g.scale(1, 1.2);
-    const m = g.createRadialGradient(0, 0, 10, 0, 0, 54); m.addColorStop(0, "#000"); m.addColorStop(0.78, "#000"); m.addColorStop(1, "rgba(0,0,0,0)");
-    g.fillStyle = m; g.beginPath(); g.arc(0, 0, 54, 0, Math.PI * 2); g.fill(); g.restore();
+  // 🔥 le feu : le décor est éteint, on pose par-dessus les flammes dessinées (Gemini) à la taille du niveau
+  const BASE_FEU = { x: 672, y: 542 };
+  let hFeu = 110; // hauteur affichée, qui grandit / rétrécit en douceur
+  function dessinerBraises() {
+    for (let k = 0; k < 10; k++) { const a = 0.35 + 0.35 * Math.sin(tScene * 2.6 + k * 2.1); ctx.fillStyle = "rgba(255," + (70 + k * 9) + ",20," + a + ")"; ctx.fillRect(BASE_FEU.x - 30 + k * 6, BASE_FEU.y - 14 + (k * 7 % 4) * 3, 4, 3); }
   }
-  function couvrirBraises() {
-    ctx.save(); ctx.translate(FEU.x, FEU.y - 30); ctx.scale(1, 1.15);
-    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 46);
-    g.addColorStop(0, "rgba(38,22,14,0.95)"); g.addColorStop(0.65, "rgba(38,22,14,0.8)"); g.addColorStop(1, "rgba(38,22,14,0)");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 46, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    for (let k = 0; k < 9; k++) { const a = 0.4 + 0.4 * Math.sin(tScene * 3 + k * 2.1); ctx.fillStyle = "rgba(255," + (90 + k * 10) + ",30," + a + ")"; ctx.fillRect(FEU.x - 34 + k * 8, FEU.y - 8 + (k % 3) * 3, 6, 3); }
-  }
-  function dessinerFoyer(derriere) {
-    if (derriere && FOND && fond.complete && fond.naturalWidth) { if (!foyer) preparerFoyer(); ctx.drawImage(foyer, FOYER.x, FOYER.y); }
-    if (FOND && niveauFeu < 1) couvrirBraises();
-    dessinerFlammes();
+  function dessinerFoyer(dt) {
+    const cible = niveauFeu < 1 ? 0 : niveauFeu === 1 ? 110 : niveauFeu === 2 ? 150 : 195;
+    hFeu += (cible - hFeu) * Math.min(1, dt * 2.5);
+    dessinerBraises();
+    if (hFeu > 6 && imgFlammes.complete && imgFlammes.naturalWidth) {
+      const im = Math.floor(tScene * 7) % 4, sh = hFeu * (1 + Math.sin(tScene * 9) * 0.03), sw = sh * 148 / 190;
+      ctx.save(); ctx.imageSmoothingEnabled = false;
+      // deux petites flammes sur les côtés quand le feu est gros
+      if (hFeu > 125) { const k = (hFeu - 110) / 85, ph = sh * 0.55 * k, pw = ph * 148 / 190;
+        ctx.drawImage(imgFlammes, ((im + 2) % 4) * 148, 0, 148, 190, BASE_FEU.x - 30 - pw / 2, BASE_FEU.y - ph + 4, pw, ph);
+        ctx.drawImage(imgFlammes, ((im + 1) % 4) * 148, 0, 148, 190, BASE_FEU.x + 30 - pw / 2, BASE_FEU.y - ph + 4, pw, ph); }
+      ctx.drawImage(imgFlammes, im * 148, 0, 148, 190, BASE_FEU.x - sw / 2, BASE_FEU.y - sh, sw, sh);
+      ctx.restore();
+    }
+    dessinerFlammes(); // les étincelles
   }
 
   let tScene = 0, dernierT = performance.now();
@@ -685,13 +731,11 @@
     if (fondPret) dessinerDecorFond(tScene);
     animerFlammes(dt); animerEffets(dt); animerParties(dt);
     campeurs.forEach((c) => avancer(c, dt));
-    if (FOND && niveauFeu < 1) couvrirBraises(); // 🌑 presque éteint : il ne reste que des braises
     if (FOND) dessinerFeu(tScene);
     const ordre = [...campeurs.values()].sort((a, b) => a.y - b.y);
     // ceux qui sont derrière le feu, puis les flammes par-dessus eux, puis tous les autres
-    const derriere = ordre.filter((c) => c.y < FEU.y - 2 && Math.abs(c.x - FEU.x) < 120 && c.etat !== "cache");
     ordre.filter((c) => c.y < FEU.y - 2).forEach(dessinerCampeur);
-    dessinerFoyer(derriere.length > 0);
+    dessinerFoyer(dt);
     ordre.filter((c) => c.y >= FEU.y - 2).forEach(dessinerCampeur);
     ordre.forEach((c) => { if (c.bulle && c.etat !== "cache" && c.haut != null) dessinerBulle(c.x, c.haut - 18, c.bulle.txt, c.bulle.t); }); // les bulles passent devant les pseudos
     dessinerEffets();
@@ -822,10 +866,10 @@
 
   // ---------- le temps réel (Supabase) ----------
   const sb = window.supabase && C.supabaseUrl ? window.supabase.createClient(C.supabaseUrl, C.supabaseCle) : null;
-  let canal = null;
+  let canal = null, maPresence = null;
   function lirePresence() {
     const etat = canal.presenceState(), liste = [];
-    Object.keys(etat).forEach((cle) => { const e = etat[cle][0]; if (e && e.id) liste.push(e); });
+    Object.keys(etat).forEach((cle) => { const e = etat[cle][0]; if (e && e.feu) reglerFeu(e.feu); if (e && e.id) liste.push(e); });
     majCampeurs(liste);
     moi = moiId ? campeurs.get(moiId) || null : null;
     document.body.classList.toggle("connecte", !!moi);
@@ -845,7 +889,8 @@
       const login = String(m.slug || m.preferred_username || m.user_name || m.name || pseudo).toLowerCase();
       let cfg = null; try { cfg = A.existe() ? A.charger() : null; } catch (e) {}
       moiId = u.id;
-      await canal.track({ id: u.id, pseudo, login, cfg, depuis: Date.now() });
+      maPresence = { id: u.id, pseudo, login, cfg, depuis: Date.now(), feu: feuEtat };
+      await canal.track(maPresence);
       try { const { data } = await sb.rpc("carte_papamoula_solde"); if (data && data.ok) { soldePM = data.solde; majSolde(); } } catch (e) {}
     });
     const info = document.getElementById("info-connexion");
