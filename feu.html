@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>🔥 Le feu de camp de Papajoue</title>
+  <link rel="icon" href="img/logo-pj.png">
+  <style>
+    html, body { margin: 0; height: 100%; background: #0b1020; color: #fff; font-family: Quicksand, Nunito, system-ui, sans-serif; overflow: hidden; }
+    body.overlay, body.sans-fond { background: transparent; }
+    .scene-boite { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #scene { width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.78vh; image-rendering: pixelated; display: block; }
+    .bandeau { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(10,14,30,0.7); padding: 6px 16px; border-radius: 999px; font-weight: 700; font-size: 15px; display: flex; gap: 14px; align-items: center; backdrop-filter: blur(4px); }
+    .bandeau a { color: #FFD966; text-decoration: none; }
+    #actions { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); display: none; gap: 6px; background: rgba(10,14,30,0.75); padding: 8px; border-radius: 16px; flex-wrap: wrap; justify-content: center; max-width: 96vw; }
+    body.connecte #actions { display: flex; }
+    #actions.ouvert { box-shadow: 0 0 0 3px #FFD966; }
+    .bouton-action { border: 0; border-radius: 12px; padding: 8px 12px; background: #27325a; color: #fff; font: 700 14px inherit; font-family: inherit; cursor: pointer; display: flex; gap: 6px; align-items: center; }
+    .bouton-action:hover { background: #3a4a80; }
+    .bouton-action .e { font-size: 18px; }
+    #info-connexion { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); background: rgba(10,14,30,0.8); padding: 10px 16px; border-radius: 14px; font-size: 14px; text-align: center; }
+    #info-connexion a { color: #FFD966; }
+    body.overlay .bandeau, body.overlay #actions, body.overlay #info-connexion { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="scene-boite"><canvas id="scene" aria-label="Le campement au coin du feu, avec les avatars des viewers connectés"></canvas></div>
+  <div class="bandeau"><span id="compteur">🔥 On allume le feu…</span><a href="index.html">← Retour à la Pap'arcade</a></div>
+  <div id="actions" aria-label="Tes actions au coin du feu"></div>
+  <div id="info-connexion" hidden>Connecte-toi avec Twitch sur <a href="index.html">la Pap'arcade</a> pour t'asseoir au coin du feu avec ton avatar 🔥</div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=20261229a"></script>
+  <script src="js/avatar.js?v=20261229a"></script>
+  <script src="js/feu.js?v=20261229a"></script>
+</body>
+</html>
