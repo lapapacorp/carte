@@ -26,7 +26,13 @@
     #panneau .titre { font-weight: 800; margin-bottom: 8px; text-align: center; }
     #panneau .choix { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-height: 40vh; overflow: auto; }
     #toast { position: fixed; top: 54px; left: 50%; transform: translateX(-50%); background: #c0392b; padding: 8px 14px; border-radius: 12px; font-weight: 700; font-size: 14px; z-index: 6; }
+    #bulle-clic[hidden], #panneau[hidden], #toast[hidden] { display: none !important; }
+    .bouton-action .ico { width: 22px; height: 22px; object-fit: contain; margin-right: 2px; }
     #bulle-clic { position: fixed; z-index: 7; display: flex; flex-direction: column; gap: 4px; background: rgba(16,22,44,0.95); border: 2px solid #FFD966; border-radius: 12px; padding: 6px; }
+    .reglage-son { position: relative; display: inline-flex; }
+    .pop-vol { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 6px; display: none; z-index: 8; }
+    .pop-vol input { width: 110px; accent-color: #FFD966; background: rgba(10,14,30,0.9); border-radius: 999px; padding: 6px 8px; }
+    .reglage-son:hover .pop-vol, .reglage-son:focus-within .pop-vol { display: block; }
     .mini { border: 0; background: rgba(255,255,255,0.12); color: #fff; border-radius: 8px; padding: 3px 7px; font-size: 15px; cursor: pointer; }
     .mini:hover { background: rgba(255,255,255,0.25); }
     /* 📻 la radio façon Winamp (habillage dessiné par Gemini, zones cliquables par-dessus) */
@@ -53,7 +59,7 @@
 </head>
 <body>
   <div class="scene-boite"><canvas id="scene" aria-label="Le campement au coin du feu, avec les avatars des viewers connectés"></canvas></div>
-  <div class="bandeau"><span id="compteur">🔥 On allume le feu…</span><button id="btn-sons" class="mini" type="button">🔊</button><button id="btn-ambiance" class="mini" type="button">🌲</button><a href="index.html">← Retour à la Pap'arcade</a></div>
+  <div class="bandeau"><span id="compteur">🔥 On allume le feu…</span><span class="reglage-son"><button id="btn-sons" class="mini" type="button">🔊</button><span class="pop-vol"><input id="vol-sons" type="range" min="0" max="100" aria-label="Volume des bruitages"></span></span><span class="reglage-son"><button id="btn-ambiance" class="mini" type="button">🌲</button><span class="pop-vol"><input id="vol-ambiance" type="range" min="0" max="100" aria-label="Volume de l'ambiance"></span></span><a href="index.html">← Retour à la Pap'arcade</a></div>
   <div id="radio" aria-label="La radio du feu de camp">
     <canvas id="radio-ecran" width="300" height="134"></canvas>
     <div id="radio-titre-boite"><div id="radio-titre">📻 Radio du feu de camp</div></div>
@@ -72,9 +78,9 @@
   <div id="bulle-clic" hidden></div>
   <div id="info-connexion" hidden>Connecte-toi avec Twitch sur <a href="index.html">la Pap'arcade</a> pour t'asseoir au coin du feu avec ton avatar 🔥</div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=20261229e"></script>
-  <script src="js/avatar.js?v=20261229e"></script>
-  <script src="js/feu-radio-liste.js?v=20261229e"></script>
-  <script src="js/feu.js?v=20261229e"></script>
+  <script src="js/config.js?v=20261229h"></script>
+  <script src="js/avatar.js?v=20261229h"></script>
+  <script src="js/feu-radio-liste.js?v=20261229h"></script>
+  <script src="js/feu.js?v=20261229h"></script>
 </body>
 </html>
