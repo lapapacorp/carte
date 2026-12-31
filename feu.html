@@ -70,6 +70,23 @@
     #playlist .pl-btn { position: absolute; top: 90.3%; height: 6.6%; width: 21%; background: transparent; border: 0; cursor: pointer; font: 700 clamp(7px, 0.65vw, 9px) "Courier New", monospace; color: #3a2410; white-space: nowrap; padding: 0; }
     #playlist .pl-btn:hover { color: #000; filter: brightness(1.2); }
     #pl-fermer { position: absolute; left: 91%; top: 1.4%; width: 5.5%; height: 4.4%; background: transparent; border: 0; cursor: pointer; }
+    /* 📱 petits écrans (téléphone) : tout en plus compact, pour laisser voir le feu */
+    @media (max-width: 760px), (max-height: 520px) {
+      .bandeau { top: calc(6px + min(400px, 58vw) * 328 / 900 + 4px); right: 6px; padding: 3px 10px; gap: 8px; font-size: 12px; }
+      .bandeau #compteur { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .bandeau a { font-size: 12px; }
+      #radio { left: 6px; top: 6px; width: min(400px, 58vw); }
+      #playlist { left: 6px; top: calc(6px + min(400px, 58vw) * 328 / 900 + 40px); width: min(240px, 56vw); }
+      #actions { bottom: 6px; gap: 4px; padding: 5px; border-radius: 12px; display: none; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); width: 96vw; max-height: 34vh; overflow-y: auto; }
+      body.connecte #actions { display: grid; }
+      .bouton-action { padding: 5px 6px; font-size: 11px; gap: 3px; border-radius: 9px; justify-content: center; }
+      .bouton-action .e { font-size: 14px; }
+      .bouton-action .ico { width: 16px; height: 16px; }
+      .bouton-action .prix { font-size: 9px; padding: 0 4px; white-space: nowrap; }
+      #activer-son { top: calc(6px + min(400px, 58vw) * 328 / 900 + 40px); right: 6px; font-size: 11px; padding: 4px 10px; }
+      #panneau { max-width: 94vw; font-size: 12px; }
+      #bulle-clic { font-size: 12px; }
+    }
     body.overlay #btn-playlist, body.overlay #playlist,
     body.overlay #radio, body.overlay #activer-son, body.overlay .bandeau, body.overlay #actions, body.overlay #info-connexion, body.overlay #panneau, body.overlay #toast { display: none !important; }
   </style>
@@ -103,9 +120,9 @@
   <div id="bulle-clic" hidden></div>
   <div id="info-connexion" hidden>Connecte-toi avec Twitch sur <a href="index.html">la Pap'arcade</a> pour t'asseoir au coin du feu avec ton avatar 🔥</div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=20261229p"></script>
-  <script src="js/avatar.js?v=20261229p"></script>
-  <script src="js/feu-radio-liste.js?v=20261229p"></script>
-  <script src="js/feu.js?v=20261229p"></script>
+  <script src="js/config.js?v=20261230c"></script>
+  <script src="js/avatar.js?v=20261230c"></script>
+  <script src="js/feu-radio-liste.js?v=20261230c"></script>
+  <script src="js/feu.js?v=20261230c"></script>
 </body>
 </html>

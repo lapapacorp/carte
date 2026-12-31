@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Joyeuses fêtes – Papajoue</title>
   <link rel="icon" href="img/logo-pj.png">
-  <link rel="stylesheet" href="css/jeux.css?v=20261229p">
+  <link rel="stylesheet" href="css/jeux.css?v=20261230c">
   <style>
     /* ✨ LES POLICES (Google Fonts) */
     @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Quicksand:wght@400;600&display=swap');
@@ -428,6 +428,11 @@
           <div class="borne-fronton"><span class="pixel-etoile"></span>PAP'ARCADE<span class="pixel-etoile"></span><span class="borne-version">BETA 1.2</span></div>
           <div class="borne-ecran">
             <div class="jeu-zone" id="jeu-zone"></div>
+            <!-- visibles seulement en plein écran (sinon les boutons de la borne sont cachés) -->
+            <div class="barre-plein">
+              <button type="button" id="plein-pause" title="Pause (touche P)">⏸</button>
+              <button type="button" id="plein-sortir" title="Quitter le plein écran">✕</button>
+            </div>
           </div>
           <div class="borne-panneau">
             <div class="manette" aria-hidden="true"><span class="manette-tige"><span class="manette-boule"></span></span></div>
@@ -458,35 +463,35 @@
 
   <!-- ⚡ LES SCRIPTS, JUSTE AVANT </body> -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=20261229p"></script>
-  <script src="js/moteur.js?v=20261229p"></script>
-  <script src="js/fete.js?v=20261229p"></script>
-  <script src="js/bourse.js?v=20261229p"></script>
-  <script src="js/papamoula.js?v=20261229p"></script>
-  <script src="js/borne-skins.js?v=20261229p"></script>
-  <script src="js/avatar.js?v=20261229p"></script>
-  <script src="js/avatar-editeur.js?v=20261229p"></script>
-  <script src="js/jeux/runner.js?v=20261229p"></script>
-  <script src="js/jeux/esquive.js?v=20261229p"></script>
-  <script src="js/jeux/traineau.js?v=20261229p"></script>
-  <script src="js/jeux/reflexe.js?v=20261229p"></script>
-  <script src="js/jeux/cadeaux.js?v=20261229p"></script>
-  <script src="js/jeux/lutins.js?v=20261229p"></script>
-  <script src="js/jeux/guirlande.js?v=20261229p"></script>
-  <script src="js/jeux/casse.js?v=20261229p"></script>
-  <script src="js/jeux/simon.js?v=20261229p"></script>
-  <script src="js/jeux/memory.js?v=20261229p"></script>
-  <script src="js/jeux/darwin.js?v=20261229p"></script>
-  <script src="js/jeux/invaders.js?v=20261229p"></script>
-  <script src="js/jeux/emote-commune.js?v=20261229p"></script>
-  <script src="js/jeux/confettis.js?v=20261229p"></script>
-  <script src="js/jeux/peche.js?v=20261229p"></script>
-  <script src="js/jeux/sudoku-montagne.js?v=20261229p"></script>
-  <script src="js/jeux/sudoku.js?v=20261229p"></script>
-  <script src="js/jeux/chacun.js?v=20261229p"></script>
-  <script src="js/jeux/aventure-chemins.js?v=20261229p"></script>
-  <script src="js/jeux/aventure.js?v=20261229p"></script>
-  <script src="js/jeux/demineur.js?v=20261229p"></script>
+  <script src="js/config.js?v=20261230c"></script>
+  <script src="js/moteur.js?v=20261230c"></script>
+  <script src="js/fete.js?v=20261230c"></script>
+  <script src="js/bourse.js?v=20261230c"></script>
+  <script src="js/papamoula.js?v=20261230c"></script>
+  <script src="js/borne-skins.js?v=20261230c"></script>
+  <script src="js/avatar.js?v=20261230c"></script>
+  <script src="js/avatar-editeur.js?v=20261230c"></script>
+  <script src="js/jeux/runner.js?v=20261230c"></script>
+  <script src="js/jeux/esquive.js?v=20261230c"></script>
+  <script src="js/jeux/traineau.js?v=20261230c"></script>
+  <script src="js/jeux/reflexe.js?v=20261230c"></script>
+  <script src="js/jeux/cadeaux.js?v=20261230c"></script>
+  <script src="js/jeux/lutins.js?v=20261230c"></script>
+  <script src="js/jeux/guirlande.js?v=20261230c"></script>
+  <script src="js/jeux/casse.js?v=20261230c"></script>
+  <script src="js/jeux/simon.js?v=20261230c"></script>
+  <script src="js/jeux/memory.js?v=20261230c"></script>
+  <script src="js/jeux/darwin.js?v=20261230c"></script>
+  <script src="js/jeux/invaders.js?v=20261230c"></script>
+  <script src="js/jeux/emote-commune.js?v=20261230c"></script>
+  <script src="js/jeux/confettis.js?v=20261230c"></script>
+  <script src="js/jeux/peche.js?v=20261230c"></script>
+  <script src="js/jeux/sudoku-montagne.js?v=20261230c"></script>
+  <script src="js/jeux/sudoku.js?v=20261230c"></script>
+  <script src="js/jeux/chacun.js?v=20261230c"></script>
+  <script src="js/jeux/aventure-chemins.js?v=20261230c"></script>
+  <script src="js/jeux/aventure.js?v=20261230c"></script>
+  <script src="js/jeux/demineur.js?v=20261230c"></script>
   <script>
     // Environ 1 étoile sur 3 devient dorée, au hasard (ça change à chaque visite)
     document.querySelectorAll(".etoile").forEach(function (etoile) {
@@ -500,8 +505,8 @@
       document.body.classList.toggle("ouverte");
     });
   </script>
-  <script src="js/app.js?v=20261229p"></script>
-  <script src="js/feu-presence.js?v=20261229p"></script>
+  <script src="js/app.js?v=20261230c"></script>
+  <script src="js/feu-presence.js?v=20261230c"></script>
 
 </body>
 </html>

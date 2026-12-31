@@ -605,11 +605,23 @@ insert into public.carte_pm_articles (rayon, article, prix, exclusif) values
   ('avatar', 'bouclier', 40000, false),
   ('avatar', 'bandanacou', 10000, false),
   ('avatar', 'casquecou', 15000, false),
+  ('avatar', 'sucette', 500, true),
+  ('avatar', 'noeudpap', 500, true),
+  ('avatar', 'helice', 500, true),
+  ('avatar', 'peluche', 2000, true),
+  ('avatar', 'drapeau', 2000, true),
+  ('avatar', 'lauriers', 2000, true),
+  ('avatar', 'sabrelaser', 5000, true),
+  ('avatar', 'echarpearc', 5000, true),
+  ('avatar', 'bonnetpj', 5000, true),
   ('avatar', 'aureole', 150000, true),
   ('avatar', 'dragon', 300000, true),
   ('avatar', 'diademe', 400000, true),
   ('avatar', 'papajoue', 100000, true),
   ('avatar', 'armuredor', 800000, true),
+  ('avatar', 'armuredemon', 200000, true),
+  ('avatar', 'armuredemonv', 200000, true),
+  ('avatar', 'armurerose', 200000, true),
   ('avatar', 'sceptre', 200000, true),
   ('avatar', 'epeefeu', 450000, true),
   ('avatar', 'hermine', 250000, true),
@@ -711,8 +723,11 @@ on conflict (rayon, article) do update set prix = excluded.prix, exclusif = excl
 -- insert into public.carte_secrets (cle, valeur) values ('streamelements_canal', 'TON_ID_DE_COMPTE') on conflict (cle) do update set valeur = excluded.valeur;
 -- insert into public.carte_secrets (cle, valeur) values ('streamelements_jwt', 'TON_JETON_JWT') on conflict (cle) do update set valeur = excluded.valeur;
 
--- 🔥 les prix des actions du feu de camp (papamoula). Relancer ce bloc remet les prix à jour.
+-- 🔥 les prix des actions du feu de camp (papamoula). Les actions gratuites (coucou, cœurs, danse, pfc, tente) ne sont pas dans la table.
+-- Relancer ce bloc remet les prix à jour.
 insert into public.carte_pm_articles (rayon, article, prix, exclusif) values
-  ('feu', 'coucou', 0, false), ('feu', 'coeur', 0, false), ('feu', 'danse', 0, false), ('feu', 'pfc', 0, false), ('feu', 'tente', 0, false),
   ('feu', 'confettis', 10, false), ('feu', 'prout', 20, false), ('feu', 'feu', 30, false), ('feu', 'chamallow', 50, false)
 on conflict (rayon, article) do update set prix = excluded.prix, exclusif = excluded.exclusif;
+
+-- l'API de Supabase relit la liste des fonctions (sinon « Could not find the function » pendant quelques minutes)
+notify pgrst, 'reload schema';
