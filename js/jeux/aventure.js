@@ -37,7 +37,7 @@ JEUX.push({
       chrono: "⏳ Compte à rebours : finis avant la fin du temps !",
       nuit: "🌙 Nuit noire : les couleurs ont disparu, seules les frontières restent.",
       sanscroix: "🚫 Sans croix : impossible de poser des ✕, tout se joue dans ta tête.",
-      final: "🌙⏳ Nuit noire ET compte à rebours. Bonne chance !"
+      final: "🌙⏳🚫 Nuit noire, compte à rebours ET sans croix. Le boss ultime… bonne chance !"
     };
     const TOTAL = 200;
 
@@ -316,7 +316,7 @@ JEUX.push({
         couleurs: f.w >= 6 ? ["#3f8f6b", "#d9708a", "#e8a33a", "#6a5bb8", "#4aa3c9", "#b7c95a", "#c4553f", "#8c6a4a", "#7f8fa6", "#e3d36b"] : null,
         emotes: A().pions || null,
         nuit: f.defi === "nuit" || f.defi === "final",
-        sansCroix: f.defi === "sanscroix",
+        sansCroix: f.defi === "sanscroix" || f.defi === "final",
         solutionStricte: true,      // une emote là où il n'y en a pas = erreur
         conflitCompte: !!f.boss,    // deux emotes qui se gênent : juste en rouge… sauf contre un boss
         onErreur(i, genre) {

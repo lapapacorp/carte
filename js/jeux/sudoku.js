@@ -61,23 +61,30 @@ JEUX.push({
       g[meilleure] = 0;
       return total;
     }
-    function remplir(g) {
+    // 🎲 chaque niveau a SA grille, la même pour tout le monde (tirée d'une « graine »).
+    // Les graines des niveaux 1 à 80 ont été choisies pour que la difficulté monte régulièrement
+    // (grilles notées selon les techniques nécessaires, puis rangées de la plus facile à la plus dure).
+    const GRAINES = [1016,2025,3034,4043,5052,6061,7070,9088,8079,10097,12115,11106,13124,14133,15142,16151,17160,19178,18169,25232,21196,20187,24223,27250,23214,22205,32295,62565,28259,33304,72655,26241,37340,55502,54493,30277,67610,53484,43394,68619,46421,52475,76691,48439,74673,45412,58529,42385,39358,36331,65592,38349,66601,41376,49448,78709,56511,57520,61556,50457,79718,70637,47430,71646,40367,29268,31286,59538,64583,80727,34313,51466,69628,44403,60547,73664,63574,35322,75682,77700];
+    const hasardGraine = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    const melangerR = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    function remplir(g, r) {
       const i = g.indexOf(0);
       if (i < 0) return true;
-      for (const v of M.melanger(possibles(g, i))) {
+      for (const v of melangerR(possibles(g, i), r)) {
         g[i] = v;
-        if (remplir(g)) return true;
+        if (remplir(g, r)) return true;
       }
       g[i] = 0;
       return false;
     }
     function fabriquer(n) {
+      const r = GRAINES[n - 1] ? hasardGraine(GRAINES[n - 1]) : Math.random;
       const solution = new Array(81).fill(0);
-      remplir(solution);
+      remplir(solution, r);
       const grille = solution.slice();
       let restants = 81;
       const cible = indices(n);
-      for (const i of M.melanger([...Array(81).keys()])) {
+      for (const i of melangerR([...Array(81).keys()], r)) {
         if (restants <= cible) break;
         const garde = grille[i];
         grille[i] = 0;
@@ -144,7 +151,7 @@ JEUX.push({
       try { reprise = JSON.parse(localStorage.getItem(CLE_EC)); } catch (e) {}
       if (!reprise || reprise.niveau !== niveau || !Array.isArray(reprise.depart) || reprise.depart.length !== 81) reprise = null;
       let grilleChoisie = reprise ? { solution: reprise.solution, depart: reprise.depart } : fabriquer(niveau);
-      for (let essai = 0; essai < (!reprise && indices(niveau) <= 26 ? 6 : 0); essai++) {
+      for (let essai = 0; essai < (!reprise && !GRAINES[niveau - 1] && indices(niveau) <= 26 ? 6 : 0); essai++) {
         const autre = fabriquer(niveau);
         if (autre.depart.filter((x) => x).length < grilleChoisie.depart.filter((x) => x).length) grilleChoisie = autre;
       }

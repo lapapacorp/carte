@@ -665,14 +665,21 @@ JEUX.push({
       gros: { icone: "💪", txt: "de plus gros poissons" }
     };
     const S = (type, nom, x, y, effet) => ({ type, nom, x, y, effet, icone: EFFETS[effet] ? EFFETS[effet].icone : "", d: 30 + (262 - y) / (262 - 118) * 75 });
+    // chaque plan d'eau a ses propres coins (même place et même effet, mais pas le même décor)
     const SPOTS = {
+      marais: [S("herbes", "Hautes herbes", 86, 236, "vite"), S("nenuphar", "Nénuphars", 372, 214, "rare"), S("souche", "Vieille souche", 150, 166, "gros"), S("large", "Au large", 318, 130, "rare")],
+      etang: [S("ponton", "Le ponton", 86, 236, "vite"), S("nenuphar", "Nénuphars", 372, 214, "rare"), S("caillou", "Gros caillou", 150, 166, "gros"), S("large", "Au large", 318, 130, "rare")],
+      jardin: [S("joncs", "Les joncs fleuris", 86, 236, "vite"), S("fontaine", "La petite fontaine", 372, 214, "rare"), S("canard", "Le colvert", 150, 166, "gros"), S("large", "Au milieu", 318, 130, "rare")],
+      riviere: [S("gue", "Les pierres du gué", 86, 236, "vite"), S("tronc", "Tronc flottant", 372, 214, "rare"), S("rochermousse", "Rocher moussu", 150, 166, "gros"), S("large", "Au milieu du courant", 318, 130, "rare")],
+      lac: [S("herbes", "Les roseaux", 86, 236, "vite"), S("barque", "Barque échouée", 372, 214, "rare"), S("rocher", "Rocher", 150, 166, "gros"), S("large", "Au large", 318, 130, "rare")],
+      plage: [S("algues", "Algues", 92, 238, "vite"), S("rocher", "Rocher", 380, 196, "gros"), S("caisse", "Caisse à la dérive", 160, 156, "rare"), S("large", "Au large", 318, 128, "rare")],
       douce: [S("herbes", "Hautes herbes", 86, 236, "vite"), S("nenuphar", "Nénuphars", 372, 214, "rare"), S("caillou", "Gros caillou", 150, 166, "gros"), S("large", "Au large", 318, 130, "rare")],
       mer: [S("algues", "Algues", 92, 238, "vite"), S("rocher", "Rocher", 380, 196, "gros"), S("bouee", "Bouée", 160, 156, "rare"), S("large", "Au large", 318, 128, "rare")],
       egouts: [S("tuyau", "Tuyau", 104, 226, "vite"), S("caillou", "Tas de briques", 362, 190, "gros"), S("large", "Au fond", 240, 152, "rare")],
       grotte: [S("stalagmite", "Stalagmite", 120, 228, "gros"), S("lueur", "Eau qui brille", 350, 192, "rare"), S("large", "Au fond", 232, 158, "vite")],
       glace: [S("trou", "Le trou", 240, 212, null)]
     };
-    const spotsZone = () => { const id = $z().id; return SPOTS[id === "egouts" || id === "grotte" || id === "glace" ? id : id === "plage" || id === "large" ? "mer" : "douce"]; };
+    const spotsZone = () => { const id = $z().id; return SPOTS[id] || SPOTS[id === "large" ? "mer" : "douce"]; };
     const choixSpot = {};
     const spotChoisi = () => { const l = spotsZone(); return l[Math.min(l.length - 1, choixSpot[$z().id] || 0)]; };
     function choisirSpot(sp) {
@@ -774,7 +781,11 @@ JEUX.push({
       if (!prises.length) liste.append(M.el("div", null, "Bredouille… ça arrive aux meilleurs !"));
       prises.forEach((x) => liste.append(M.el("div", null, x.f.e + " " + x.f.nom + " · " + fmtKg(x.poids) + " · +" + x.valeur + " 🪙")));
       port.append(liste, M.el("div", "peche-resume", "Gagné aujourd'hui : " + total + " 🪙 · Plus grosse prise : " + fmtKg(record)));
-      port.append(bouton("🏆 Valider ma journée", "bouton-principal peche-partir", () => p.terminer(Math.round(record * 100) / 100)));
+      // le bouton ne marche qu'au bout d'1,5 s : sinon on le déclenchait sans le vouloir (en relâchant Espace, en cliquant encore)
+      const debut = performance.now();
+      const valider = bouton("Continuer ➜ valider ma journée", "bouton-principal peche-partir", () => { if (performance.now() - debut < 1500) return; p.terminer(Math.round(record * 100) / 100); });
+      port.append(valider);
+      try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
       sauver();
     }
 
@@ -970,8 +981,10 @@ JEUX.push({
       if (combat) x += combat.x * echelle(y) * Math.min(1, f * 2);
       return { x: Math.max(18, Math.min(W - 18, x)), y };
     }
-    const SPRITE_SPOT = { herbes: "roseaux", nenuphar: "nenuphar", caillou: "caillou", rocher: "rocher", algues: "algues", bouee: "bouee", tuyau: "tuyau", stalagmite: "stalagmite" };
-    const TAILLE_SPOT = { herbes: 62, nenuphar: 76, caillou: 70, rocher: 92, algues: 58, bouee: 46, tuyau: 70, stalagmite: 60 };
+    const SPRITE_SPOT = { herbes: "roseaux", nenuphar: "nenuphar", caillou: "caillou", rocher: "rocher", algues: "algues", bouee: "bouee", tuyau: "tuyau", stalagmite: "stalagmite",
+      souche: "souche", ponton: "ponton", joncs: "joncs", fontaine: "fontaine", canard: "canard", gue: "gue", tronc: "tronc", rochermousse: "rochermousse", barque: "barque", caisse: "caisse" };
+    const TAILLE_SPOT = { herbes: 62, nenuphar: 76, caillou: 70, rocher: 92, algues: 58, bouee: 46, tuyau: 70, stalagmite: 60,
+      souche: 66, ponton: 84, joncs: 60, fontaine: 70, canard: 50, gue: 80, tronc: 80, rochermousse: 82, barque: 92, caisse: 52 };
     function dessinerSpot(sp, actif) {
       const k = echelle(sp.y), x = sp.x, y = sp.y;
       ctx.save();
@@ -979,7 +992,7 @@ JEUX.push({
       if (imSpot && imSpot.complete && imSpot.naturalWidth) {
         // le sprite est posé sur l'eau : son bas touche la surface au point du spot
         const l = TAILLE_SPOT[sp.type] * k * 1.25, h = l * imSpot.naturalHeight / imSpot.naturalWidth;
-        const flotte = sp.type === "bouee" ? Math.sin(t * 2) * 2 : 0;
+        const flotte = sp.type === "bouee" || sp.type === "canard" || sp.type === "caisse" || sp.type === "tronc" ? Math.sin(t * 2 + sp.x) * 2 : 0;
         ctx.drawImage(imSpot, x - l / 2, y - h * 0.82 + flotte, l, h);
       } else if (sp.type === "herbes") {
         ctx.strokeStyle = "#5f8a3a"; ctx.lineWidth = 2;
