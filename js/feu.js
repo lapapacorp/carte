@@ -51,6 +51,17 @@
       else if (sens < 0 && !x.porte) { x.porte = "bois"; x.porteT = 0; changerFeu({ r: Math.max(0, feuEtat.r - 1) }, x); dire(x, "Une bûche de la réserve 🪵", 2.5); son("toc"); }
     });
   }
+  // 🌧️ la danse de la pluie… fait venir la pluie (tant que quelqu'un tourne autour du feu)
+  let pluie = 0;
+  function dessinerPluie(dt) {
+    const danse = [...campeurs.values()].filter((c) => c.etat === "ronde").length;
+    pluie += ((danse ? Math.min(1, 0.35 + danse * 0.2) : 0) - pluie) * Math.min(1, dt * 0.6);
+    if (pluie < 0.02) return;
+    ctx.save(); ctx.strokeStyle = "rgba(180,210,255," + (0.45 * pluie) + ")"; ctx.lineWidth = 1.2; ctx.beginPath();
+    const n = Math.floor(140 * pluie);
+    for (let i = 0; i < n; i++) { const x = (i * 151.7 + tScene * 60) % (W + 60) - 30, y = (i * 73.13 + tScene * 620) % (H + 40) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 15); }
+    ctx.stroke(); ctx.restore();
+  }
   function dessinerReserve() {
     const im = sprite("buche"); if (!im) return;
     const n = feuEtat.r, pos = [[0, 0], [30, 0], [60, 0], [15, -15], [45, -15], [30, -30], [0, -30], [60, -30]];
@@ -80,17 +91,22 @@
     pecheD:  { x: 1312, y: 606, duree: [7, 7], peche: { x: 842, y: 231, sens: -1 } },
     champi:  { x: 1312, y: 606, duree: [8, 12], fin: (c) => { const tr = TROUVAILLES[hache(c.id + (c.sorties || 0)) % TROUVAILLES.length]; if (tr[1]) setTimeout(() => { c.cuit = tr[1]; c.cuitT = 0; c.minuteur = 999; menuNourriture(c); }, 50); return tr[0]; } }
   };
+  const TENTE_BLAGUES = ["{n} dans la tente… ils dorment pas du tout là-dedans 😏", "Euh… ça bouge beaucoup dans cette tente ! 🙈", "Chuuut ! Y en a qui veulent dormir ! 😴", "On entend glousser sous la toile… 🤭", "Qui a éteint la lampe de poche ?! 😳", "Soirée pyjama à {n} ! Pas de bêtises hein 😏", "« Arrête, tu me chatouilles ! » 🙊", "La tente tangue toute seule… 😮", "Pousse-toi, t'as pris toute la couverture ! 🫣", "{n} dans une tente pour deux… coquins ! 😜"];
   function allerLieu(c, nom) {
     const L = LIEUX[nom]; if (!c || !L || occupe(c)) return;
     if (c.cuit) manger(c);
-    allerVers(c, L.x, L.y, (x) => { x.etat = "cache"; x.lieu = nom; x.sorties = (x.sorties || 0) + 1; x.minuteur = L.duree[0] + (hache(x.id + x.sorties) % 100) / 100 * (L.duree[1] - L.duree[0]); x.tocT = 0; });
+    allerVers(c, L.x, L.y, (x) => { x.etat = "cache"; x.lieu = nom; x.sorties = (x.sorties || 0) + 1; x.minuteur = L.duree[0] + (hache(x.id + x.sorties) % 100) / 100 * (L.duree[1] - L.duree[0]); x.tocT = 0;
+      // ⛺ à partir de 3 dans la tente… on se demande s'ils dorment vraiment 😏
+      if (nom === "tente") { const n = [...campeurs.values()].filter((o) => o.etat === "cache" && o.lieu === "tente").length;
+        if (n >= 3) effets.push({ type: "texte", x: L.x, y: L.y - 120, vie: 4.5, t: 0, txt: TENTE_BLAGUES[hache(x.id + x.sorties + n) % TENTE_BLAGUES.length].replace("{n}", n) }); }
+    });
   }
   // les places assises : x, y (= les hanches), dos = on le voit de dos (devant le feu)
   const SIEGES = [
     [477, 440], [564, 440], [793, 431], [880, 438], [941, 500], [403, 518],
     [457, 618, 1], [544, 624, 1], [685, 640, 1], [806, 618, 1], [887, 614, 1],
-    [288, 660], [1190, 396]                     // le caillou en bas à gauche, celui entre les troncs en haut à droite
-  ].map(([x, y, d]) => ({ x, y, dos: !!d, pris: null }));
+    [288, 660, 0, 1], [1190, 396, 0, 1]         // le caillou en bas à gauche, celui entre les troncs en haut à droite
+  ].map(([x, y, d, p]) => ({ x, y, dos: !!d, pierre: !!p, pris: null }));
   const hasard = (a, b) => a + Math.random() * (b - a);
   const choisir = (l) => l[Math.floor(Math.random() * l.length)];
   const hache = (s) => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
@@ -173,6 +189,14 @@
     if (c.salut > 0) c.salut -= dt;
     if (c.bulle) { c.bulle.t -= dt; if (c.bulle.t <= 0) c.bulle = null; }
     if (c.action === "danse") { c.actionT -= dt; if (c.actionT <= 0) c.action = null; }
+    if (c.etat === "ronde") {
+      const w = 0.9 * dt; c.rondeA += w; c.rondeReste -= w;
+      const p = bordFeu(c.rondeA, 1.55); c.sens = p.x >= c.x ? 1 : -1; c.dos = p.y < c.y - 0.05; c.x = p.x; c.y = p.y;
+      // le chef s'arrête : toute la file s'arrête avec lui
+      if (!c.rondeChef && ![...campeurs.values()].some((o) => o.etat === "ronde" && o.rondeChef)) c.rondeReste = 0;
+      if (c.rondeReste <= 0) { c.etat = "debout"; c.rondeChef = false; c.dos = false; c.minuteur = 4; dire(c, choisir(["Ouf, j'ai le tournis ! 😵‍💫", "Il va pleuvoir, c'est sûr ! 🌧️", "Encore un tour ? 😆"]), 2.5); }
+      return;
+    }
     if (c.etat === "cache") {
       const L = LIEUX[c.lieu] || LIEUX.tente;
       c.minuteur -= dt;
@@ -233,6 +257,7 @@
   // prix en papamoula (le serveur a le dernier mot : table carte_pm_articles, rayon « feu »)
   const ACTIONS = {
     coucou: { e: "👋", nom: "Coucou", prix: 0 }, coeur: { e: "❤️", nom: "Cœurs", prix: 0 }, danse: { e: "💃", nom: "Danse", prix: 0 },
+    ronde: { e: "🌧️", nom: "Danse de la pluie", prix: 0 },
     pfc: { e: "✊", nom: "Pierre-feuille-ciseaux", prix: 0 }, tente: { e: "⛺", nom: "Sieste dans la tente", prix: 0, cache: true },
     cachette: { e: "🌾", nom: "Se cacher", prix: 0, cache: true }, bois: { e: "🪓", nom: "Couper du bois", prix: 0, cache: true }, champi: { e: "🍄", nom: "Cueillette", prix: 0, cache: true },
     confettis: { e: "🎉", nom: "Confettis", prix: 10 }, prout: { e: "💨", nom: "Prout", prix: 20 },
@@ -249,6 +274,23 @@
       const haut = Math.max(70, Math.min(hy - 160, 230)), duree = 1;
       effets.push({ type: "fusee", x: hx, y: hy, vy: -(hy - haut) / duree, vie: duree, t: 0, coul: choisir(["#ff5a7a", "#ffd23a", "#5ad1ff", "#c39bff"]) });
       son("fusee");
+    }
+    if (nom === "ronde") {
+      // 🌧️ 6 tours autour du feu ; ceux qui lancent la danse pendant qu'elle tourne se mettent à la queue leu leu
+      if (c.etat === "ronde") return;
+      seLever(c); if (c.cuit) manger(c);
+      const chef = [...campeurs.values()].find((o) => o.etat === "ronde" && o.rondeChef);
+      const rang = chef ? [...campeurs.values()].filter((o) => o.etat === "ronde" || o.versRonde).length : 0;
+      const a0 = chef ? chef.rondeA - 0.42 * rang : angleFeu(c.x, c.y), p0 = bordFeu(a0, 1.55);
+      c.versRonde = true;
+      allerVers(c, p0.x, p0.y, (x) => {
+        x.versRonde = false;
+        const ch = [...campeurs.values()].find((o) => o.etat === "ronde" && o.rondeChef);
+        x.etat = "ronde"; x.rondeChef = !ch;
+        if (ch) { const r = [...campeurs.values()].filter((o) => o.etat === "ronde").length - 1; x.rondeA = ch.rondeA - 0.42 * r; x.rondeReste = ch.rondeReste; dire(x, choisir(["Attendez-moi ! 💃", "Je suis la queue leu leu ! 🐛", "Tchou tchou ! 🚂"]), 2.5); }
+        else { x.rondeA = angleFeu(x.x, x.y); x.rondeReste = Math.PI * 2 * 6; dire(x, "Danse de la pluie ! 🌧️💃", 2.5); }
+      });
+      return;
     }
     if (nom === "danse") { seLever(c); if (c.etat === "debout") c.minuteur = Math.max(c.minuteur, 5); c.action = "danse"; c.actionT = 5; }
     if (nom === "prout") {
@@ -639,21 +681,27 @@
       vue = "face"; bras = ph < 1.4 || (ph > 2.6 && ph < 4);
       miroir = ph >= 1.4 && Math.floor(ph * 3.3) % 2 === 1;
       if (ph >= 4 && ph < 4.45) vue = "dos";
-    } else miroir = (c.etat === "marche" || c.etat === "offre" || c.etat === "grille" || c.etat === "pfc") && c.sens < 0;
+    } else miroir = (c.etat === "marche" || c.etat === "offre" || c.etat === "grille" || c.etat === "pfc" || c.etat === "ronde") && c.sens < 0;
+    if (c.etat === "ronde") bras = Math.sin(c.t * 4) > -0.3;
     if (c.etat === "grille" || c.cuit) bras = false;
     g.clearRect(0, 0, AW, AH);
     A.dessiner(g, c.cfg, { x: AW / 2, y: AH, taille: T, vue, t: c.t, salut: bras && vue === "face" });
-    const marche = c.etat === "marche" || c.etat === "offre";
+    const marche = c.etat === "marche" || c.etat === "offre" || c.etat === "ronde";
     const saut = danse ? Math.abs(Math.sin(c.t * 9)) * 12 : marche ? Math.abs(Math.sin(c.t * 10)) * 3 : 0;
     // l'ombre au sol, juste sous les pieds
     ctx.fillStyle = "rgba(0,0,0,0.28)";
-    ctx.beginPath(); ctx.ellipse(c.x, c.y + (assis ? 18 : -2), 26 - saut * 0.6, 8 - saut * 0.15, 0, 0, Math.PI * 2); ctx.fill();
+    // assis sur une pierre : l'ombre est sur la pierre, juste sous les fesses (sinon on croit qu'il flotte)
+    if (assis && c.siege.pierre) { ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.beginPath(); ctx.ellipse(c.x, c.y + 3, 20, 5, 0, 0, Math.PI * 2); ctx.fill(); }
+    else { ctx.beginPath(); ctx.ellipse(c.x, c.y + (assis ? 18 : -2), 26 - saut * 0.6, 8 - saut * 0.15, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.save(); ctx.translate(c.x, c.y - saut + (assis ? 0 : c.pied)); if (miroir) ctx.scale(-1, 1);
     ctx.imageSmoothingEnabled = false;
     if (assis) {
       const hanche = (c.cfg.morpho === "petit" ? 49 : c.cfg.morpho === "grand" ? 44 : 46) * T;
       ctx.drawImage(c.tampon, 0, 0, AW, hanche, -AW / 2, -hanche, AW, hanche);
-      if (!c.siege.dos) ctx.drawImage(c.tampon, 0, hanche, AW, AH - c.pied - hanche, -AW / 2, 0, AW, (AH - c.pied - hanche) * 0.45);
+      // les jambes sont tassées (assis), mais pas le compagnon à nos pieds : on le recopie à part, à taille normale, posé au sol
+      const Hb = AH - c.pied - hanche, xPet = (AW / T / 2 + 12) * T;
+      if (!c.siege.dos) ctx.drawImage(c.tampon, 0, hanche, xPet, Hb, -AW / 2, 0, xPet, Hb * 0.45);
+      if (c.cfg.compagnon) ctx.drawImage(c.tampon, xPet, hanche, AW - xPet, Hb, -AW / 2 + xPet, (c.siege.dos ? 0 : Hb * 0.45) - Hb + (c.siege.pierre ? 14 : 4), AW - xPet, Hb);
     } else ctx.drawImage(c.tampon, -AW / 2, -AH);
     if (c.porte === "bois") { const yb = -AH + 47 * T, im = sprite("buche"); if (im) ctx.drawImage(im, -30, yb - 18, 64, 37); else { ctx.fillStyle = "#7a4a22"; ctx.fillRect(-22, yb - 4, 44, 12); } } // 🪵 la bûche dans les bras
     // 🍡 le bâton de chamallow, tenu dans la main (à droite de l'écran)
@@ -691,6 +739,7 @@
     for (let i = effets.length - 1; i >= 0; i--) {
       const e = effets[i]; e.t += dt;
       if (e.type === "coeur") { e.x += e.vx * dt + Math.sin(e.t * 5) * 0.4; e.y += e.vy * dt; }
+      if (e.type === "texte") e.y -= 6 * dt;
       if (e.type === "confetti") { e.vy += 420 * dt; e.vx *= 0.99; e.x += e.vx * dt; e.y += e.vy * dt; e.rot += dt * 8; }
       if (e.type === "pet") { e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= 0.98; e.r += dt * 9; }
       if (e.type === "fusee") { e.y += e.vy * dt; if (e.t >= e.vie) { son("boum"); for (let k = 0; k < 80; k++) { const a = (k / 80) * Math.PI * 2, v = hasard(80, 240); effets.push({ type: "eclat", x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: hasard(1, 1.9), t: 0, coul: k % 3 ? e.coul : "#ffffff" }); } } }
@@ -702,6 +751,7 @@
     effets.forEach((e) => {
       const k = Math.max(0, 1 - e.t / e.vie);
       ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.6);
+      if (e.type === "texte") { ctx.globalAlpha = Math.min(1, (e.vie - e.t) * 1.5, e.t * 4); dessinerBulle(e.x, e.y, e.txt, 9, 1); }
       if (e.type === "coeur") { const im = sprite("coeur"); if (im) ctx.drawImage(im, e.x - 12, e.y - 12, 24, 24); else { ctx.font = "20px sans-serif"; ctx.fillText("❤️", e.x, e.y); } }
       if (e.type === "confetti") { ctx.translate(e.x, e.y); ctx.rotate(e.rot); ctx.fillStyle = e.coul; ctx.fillRect(-4, -2, 8, 4); }
       if (e.type === "pet") { ctx.globalAlpha = 0.55 * k; ctx.fillStyle = e.t % 0.4 < 0.2 ? "#9fd36a" : "#b8e08a"; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill(); }
@@ -823,6 +873,7 @@
     animerFlammes(dt); animerEffets(dt); animerParties(dt);
     campeurs.forEach((c) => avancer(c, dt)); partagerMonEtat();
     if (FOND) { dessinerFeu(tScene); dessinerReserve(); }
+    dessinerPluie(dt);
     const ordre = [...campeurs.values()].sort((a, b) => a.y - b.y);
     // ceux qui sont derrière le feu, puis les flammes par-dessus eux, puis tous les autres
     ordre.filter((c) => c.y < FEU.y - 2).forEach(dessinerCampeur);
@@ -1027,7 +1078,7 @@
       const cmd = bas.match(/^!(\S+)\s*(\S*)/);
       if (cmd) {
         const [, n, arg] = cmd, P = Object.entries(parties).find(([, x]) => x.b === c.id && x.etat === "invite"), J = Object.entries(parties).find(([, x]) => x.etat === "jeu" && (x.a === c.id || x.b === c.id));
-        if (["coucou", "coeur", "cœur", "danse", "tente", "cachette", "bois", "champi"].includes(n)) { appliquer({ t: "action", id: c.id, action: n === "cœur" ? "coeur" : n }); return; }
+        if (["coucou", "coeur", "cœur", "danse", "ronde", "tente", "cachette", "bois", "champi"].includes(n)) { appliquer({ t: "action", id: c.id, action: n === "cœur" ? "coeur" : n }); return; }
         if (n === "pfc" && parPseudo(arg)) { appliquer({ t: "pfc-invite", id: c.id, a: parPseudo(arg).id, partie: "chat" + hache(l) }); return; }
         if ((n === "accepte" || n === "ok") && P) { appliquer({ t: "pfc-reponse", id: c.id, partie: P[0], ok: true }); return; }
         if ((n === "refuse" || n === "non") && P) { appliquer({ t: "pfc-reponse", id: c.id, partie: P[0], ok: false }); return; }

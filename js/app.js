@@ -556,9 +556,21 @@
   $("#fermer-salle").addEventListener("click", fermerSalle);
   $("#retour-liste").addEventListener("click", afficherListe);
   $("#salle-fond").addEventListener("click", (e) => { if (e.target.id === "salle-fond") fermerSalle(); });
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !document.fullscreenElement && $("#salle-fond").classList.contains("visible")) fermerSalle();
+  // Échap : en pleine partie, ça met en pause (on ne perd plus tout) ; sinon ça ferme la salle.
+  // Juste après être sorti du plein écran avec Échap, on ignore cette touche.
+  let finPleinEcran = 0;
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement) { finPleinEcran = Date.now(); pauser(); }
   });
+  const enPartie = () => { const p = M.partieEnCours; return !!(p && !p.finie() && jeuActuel); };
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || document.fullscreenElement || !$("#salle-fond").classList.contains("visible")) return;
+    if (Date.now() - finPleinEcran < 600) return;
+    if (enPartie()) { pauser(); return; }
+    fermerSalle();
+  });
+  if ($("#plein-pause")) $("#plein-pause").addEventListener("click", (e) => { e.stopPropagation(); const ecran = document.querySelector(".ecran-pause"); if (ecran) ecran.querySelector("button").click(); else pauser(); });
+  if ($("#plein-sortir")) $("#plein-sortir").addEventListener("click", (e) => { e.stopPropagation(); sortirPleinEcran(); });
 
   // 🔊 Bouton son
   const boutonSon = $("#bouton-son");

@@ -114,6 +114,9 @@ window.Avatar = (() => {
     { id: "diademe", type: "chapeau", nom: "Couronne de diamants", pm: 400000 },
     { id: "papajoue", type: "complet", nom: "Sweat officiel Papajoue", pm: 100000 },
     { id: "armuredor", type: "complet", nom: "Armure dorée légendaire", pm: 800000 },
+    { id: "armuredemon", type: "complet", nom: "Armure démoniaque", pm: 200000 },
+    { id: "armuredemonv", type: "complet", nom: "Armure démoniaque violette", pm: 200000 },
+    { id: "armurerose", type: "complet", nom: "Armure rose paillettes", pm: 200000 },
     { id: "sceptre", type: "main", nom: "Sceptre royal", pm: 200000 },
     { id: "epeefeu", type: "main", nom: "Épée de feu", pm: 450000 },
     { id: "hermine", type: "dos", nom: "Cape royale d'hermine", pm: 250000 },
@@ -235,7 +238,7 @@ window.Avatar = (() => {
     const chev = cfg.cheveux, cO = teinte(chev, -0.28), cOO = teinte(chev, -0.5), cC = teinte(chev, 0.28);
     let haut = cfg.haut, bas = cfg.bas;
     // une tenue complète remplace le haut ET le bas
-    const COMPLETS = { perenoel: ["#c0392b", "#c0392b"], lutin: ["#2e8b57", "#c0392b"], chevalier: ["#a8b0bc", "#8a929e"], magicien: ["#5a3d9a", "#5a3d9a"], astronaute: ["#e8ecf2", "#e8ecf2"], plongeur: ["#1d2530", "#1d2530"], papajoue: ["#7fc8f8", "#2d4a7a"], armuredor: ["#e8b42a", "#c9961a"], ninja: ["#1d1d24", "#1d1d24"], princesse: ["#f48fc0", "#f48fc0"], dino: ["#4caf50", "#4caf50"], smokingor: ["#d4a62a", "#1f1f26"], pyjama: ["#5a7fd8", "#5a7fd8"] };
+    const COMPLETS = { perenoel: ["#c0392b", "#c0392b"], lutin: ["#2e8b57", "#c0392b"], chevalier: ["#a8b0bc", "#8a929e"], magicien: ["#5a3d9a", "#5a3d9a"], astronaute: ["#e8ecf2", "#e8ecf2"], plongeur: ["#1d2530", "#1d2530"], papajoue: ["#7fc8f8", "#2d4a7a"], armuredor: ["#e8b42a", "#c9961a"], armuredemon: ["#1a1418", "#141014"], armuredemonv: ["#1a1420", "#120e18"], armurerose: ["#f48fc0", "#e06aa8"], ninja: ["#1d1d24", "#1d1d24"], princesse: ["#f48fc0", "#f48fc0"], dino: ["#4caf50", "#4caf50"], smokingor: ["#d4a62a", "#1f1f26"], pyjama: ["#5a7fd8", "#5a7fd8"] };
     const CP = COMPLETS[cfg.complet] ? cfg.complet : "";
     const TN = CP ? "" : cfg.tenue, JB = CP ? "" : cfg.jambes;
     const HAUTS = { tshirtpixel: "#1f1f26", kimono: "#2a5fa8", pulllicorne: "#f7b8d8", paillettes: "#e8b42a", hawaienne: "#2f7fd0", mariniere: "#f4f1ea", cuir: "#23232b", doudoune: "#e8742a", carreaux: "#b8302a", maillot: "#2457c8" };
@@ -357,6 +360,22 @@ window.Avatar = (() => {
     }
     if (CP === "astronaute") { P(12, yT + 9, 16, 2, "#9aa3b0"); P(13, yT - 1, 14, 2, "#9aa3b0"); if (face) { bloc(16, yT + 2, 8, 5, "#3a4a6a", "#1f2a40"); P(17, yT + 3, 1, 1, "#e74c3c"); P(19, yT + 3, 1, 1, "#2ecc71"); P(21, yT + 3, 1, 1, "#3a8dde"); P(17, yT + 5, 6, 1, "#9aa3b0"); } else bloc(14, yT + 1, 12, 9, "#c9ced6", "#7a8290"); }
     if (CP === "papajoue") { P(14, yT + 10, 12, 1, hO); if (face) { P(16, yT + 2, 2, 8, "#ffffff"); P(18, yT + 2, 4, 1, "#ffffff"); P(21, yT + 3, 1, 3, "#ffffff"); P(18, yT + 5, 4, 1, "#ffffff"); P(13, yT - 1, 14, 2, hO); } else { bloc(13, yT - 3, 14, 5, haut, hOO); P(16, yT + 3, 8, 6, "#ffffff"); P(17, yT + 4, 6, 4, haut); P(18, yT + 5, 3, 1, "#ffffff"); } }
+    // 😈 armure démoniaque : noire, fissures rouges qui pulsent, épaulettes à piques
+    if (CP === "armuredemon" || CP === "armuredemonv") { const tt = t || 0, lv = 0.55 + 0.45 * Math.sin(tt * 4), vio = CP === "armuredemonv";
+      const R = vio ? "rgba(" + Math.round(150 + 60 * lv) + "," + Math.round(40 + 50 * lv) + ",255," + (0.6 + 0.4 * lv) + ")" : "rgba(255," + Math.round(40 + 60 * lv) + ",30," + (0.6 + 0.4 * lv) + ")";
+      [4, 8].forEach((y) => P(12, yT + y, 16, 1, "#000000")); P(13, yT + 1, 14, 1, "#3a2a32");
+      bloc(7, yT - 1, 6, 4, "#2a2026", "#000000"); bloc(27, yT - 1, 6, 4, "#2a2026", "#000000");
+      [[7, -1], [9, -2], [11, -1], [28, -1], [30, -2], [32, -1]].forEach(([x, y]) => P(x, yT + y, 1, 1, "#8a8a96"));
+      if (face) { P(17, yT + 2, 1, 3, R); P(18, yT + 4, 1, 2, R); P(22, yT + 3, 1, 3, R); P(21, yT + 5, 1, 2, R); bloc(18, yT + 6, 4, 3, vio ? "#1a0a2a" : "#2a0a0a", "#000000"); P(19, yT + 7, 2, 1, R); }
+      P(14, yJ + 2, 1, 3, R); P(25, yJ + 1, 1, 3, R); P(15, yJ + 1, 3, 1, "#3a2a32"); P(22, yJ + 1, 3, 1, "#3a2a32");
+      if (Math.sin(tt * 2.3) > 0.85) P(12, yT + 3, 1, 1, vio ? "#d08aff" : "#ff6a3a"); }
+    // 💖 armure rose paillettes : rose bonbon, cœurs, et ça scintille
+    if (CP === "armurerose") { const tt = t || 0;
+      [4, 8].forEach((y) => P(12, yT + y, 16, 1, "#c24a8a")); P(13, yT + 1, 14, 1, "#ffd0ea");
+      bloc(8, yT, 5, 3, "#ffb6d9", "#c24a8a"); bloc(27, yT, 5, 3, "#ffb6d9", "#c24a8a"); P(9, yT, 2, 1, "#ffffff"); P(28, yT, 2, 1, "#ffffff");
+      if (face) { P(18, yT + 5, 1, 1, "#ff3a8a"); P(21, yT + 5, 1, 1, "#ff3a8a"); P(18, yT + 6, 4, 1, "#ff3a8a"); P(19, yT + 7, 2, 1, "#ff3a8a"); P(18, yT + 5, 1, 1, "#ffb0d0"); }
+      P(14, yJ + 1, 4, 1, "#ffd0ea"); P(22, yJ + 1, 4, 1, "#ffd0ea");
+      [[14, 2], [25, 6], [16, 10], [23, 1], [12, 6]].forEach(([x, y], k) => { if (Math.sin(tt * 3 + k * 1.7) > 0.55) P(x, yT + y, 1, 1, "#ffffff"); }); }
     if (CP === "armuredor") { [4, 8].forEach((y) => P(12, yT + y, 16, 1, "#9a6f10")); P(13, yT + 1, 14, 1, "#fff0a8"); P(14, yJ + 1, 4, 1, "#fff0a8"); P(22, yJ + 1, 4, 1, "#fff0a8"); bloc(8, yT, 5, 3, "#ffd966", "#9a6f10"); bloc(27, yT, 5, 3, "#ffd966", "#9a6f10"); if (face) { bloc(18, yT + 5, 4, 3, "#d0302a", "#7a1010"); P(18, yT + 5, 1, 1, "#ff9a9a"); } if (Math.sin((t || 0) * 3) > 0.7) P(15, yT + 2, 1, 1, "#ffffff"); }
     if (!face && cfg.dos === "hermine") { bloc(10, yT, 20, 12 + jambe, "#a01a20", "#5a0a10"); P(10, yT + 10 + jambe, 20, 2, "#f4f1ea"); for (let k = 0; k < 5; k++) P(12 + k * 4, yT + 10 + jambe, 1, 1, "#1a1a1a"); }
     if (cfg.dos === "hermine") { P(12, yT - 1, 16, 3, "#f4f1ea"); for (let k = 0; k < 4; k++) P(13 + k * 4, yT, 1, 1, "#1a1a1a"); }
@@ -378,7 +397,7 @@ window.Avatar = (() => {
       bloc(28, yT + 1, 3, 3, haut, hOO);
     } else { bloc(28, yT + 1, 3, 10, haut, hOO); P(30, yT + 1, 1, 10, hC); bloc(28, yT + 11, 3, 2, peau, pL); }
     if (TN === "mariniere") { [3, 6, 9].forEach((y) => { P(9, yT + y, 3, 1, "#2a4f9a"); if (!coucou) P(28, yT + y, 3, 1, "#2a4f9a"); }); }
-    const gant = cfg.main === "gants" ? "#c0392b" : CP === "armuredor" ? "#ffd966" : CP === "astronaute" || CP === "chevalier" ? "#c9ced6" : null;
+    const gant = cfg.main === "gants" ? "#c0392b" : CP === "armuredor" ? "#ffd966" : CP === "armuredemon" || CP === "armuredemonv" ? "#2a2026" : CP === "armurerose" ? "#ffb6d9" : CP === "astronaute" || CP === "chevalier" ? "#c9ced6" : null;
     if (gant) { bloc(9, yT + 11, 3, 2, gant, teinte(gant, -0.5)); if (!coucou) bloc(28, yT + 11, 3, 2, gant, teinte(gant, -0.5)); }
     // l'objet tenu dans la main (celle de gauche à l'écran : l'autre fait coucou)
     const m = cfg.main, xm = 10, ym = yT + 12;
@@ -564,12 +583,62 @@ window.Avatar = (() => {
       P(15, 9 + y0, 5, 2, pC); P(13, 11 + y0, 2, 1, pC);
     }
     // --- chapeaux ---
-    const ch = cfg.chapeau;
+    // 🦸 une tenue complète vient avec sa coiffe (capuche, tiare, casque…) quand on ne porte pas d'autre chapeau
+    const COIFFES = { perenoel: "bonnet", magicien: "sorcier", smokingor: "hautdeforme", papajoue: "bonnetpj", lutin: "c_lutin", dino: "c_dino", princesse: "c_tiare", chevalier: "c_heaume", armuredor: "c_heaumeor", armuredemon: "c_heaumedemon", armuredemonv: "c_heaumedemonv", armurerose: "c_heaumerose", astronaute: "c_bulle", ninja: "c_ninja", pyjama: "c_nuit", plongeur: "c_masque" };
+    const ch = cfg.chapeau || (CP && cfg.coiffe !== false ? COIFFES[CP] || "" : "");
+    if (ch === "c_dino") { const G = "#4caf50", GO = "#2e7d32", J = "#ffe066";
+      bloc(7, 2 + y0, 26, 12, G, GO, true); P(7, 14 + y0, 4, 12, G); P(29, 14 + y0, 4, 12, G); P(7, 14 + y0, 1, 12, GO); P(32, 14 + y0, 1, 12, GO); P(10, 4 + y0, 20, 1, "#6fcf6f");
+      for (let k = 0; k < 5; k++) { P(11 + k * 4, 0 + y0, 2, 2, J); P(12 + k * 4, -1 + y0, 1, 1, J); }
+      if (face) { [13, 24].forEach((x) => { P(x, 5 + y0, 3, 3, "#ffffff"); P(x + 1, 6 + y0, 2, 2, "#1a1a1a"); }); for (let x = 11; x < 29; x += 2) P(x, 14 + y0, 1, 1, "#ffffff"); }
+      else for (let k = 0; k < 6; k++) P(19, 3 + y0 + k * 4, 2, 2, J); }
+    if (ch === "c_tiare") { const O = "#e8b42a", OC = "#fff0a8";
+      P(12, 6 + y0, 16, 1, O); P(13, 5 + y0, 1, 1, O); P(16, 4 + y0, 1, 2, O); P(19, 2 + y0, 2, 4, O); P(23, 4 + y0, 1, 2, O); P(26, 5 + y0, 1, 1, O);
+      P(19, 3 + y0, 2, 2, "#ff5ab0"); P(16, 4 + y0, 1, 1, "#7dd3ff"); P(23, 4 + y0, 1, 1, "#7dd3ff"); P(19, 2 + y0, 1, 1, OC); if (Math.sin((t || 0) * 4) > 0.6) P(21, 1 + y0, 1, 1, "#ffffff"); }
+    if (ch === "c_heaume" || ch === "c_heaumeor") { const or = ch === "c_heaumeor", M1 = or ? "#e8b42a" : "#a8b0bc", MO = or ? "#9a6f10" : "#5a626e", MC = or ? "#fff0a8" : "#d4dae2";
+      bloc(8, 2 + y0, 24, 13, M1, MO, true); P(8, 15 + y0, 3, 10, M1); P(29, 15 + y0, 3, 10, M1); P(8, 15 + y0, 1, 10, MO); P(31, 15 + y0, 1, 10, MO); P(11, 4 + y0, 18, 1, MC);
+      if (face) { P(19, 13 + y0, 2, 7, MO); P(19, 13 + y0, 1, 6, MC); for (let k = 0; k < 3; k++) { P(10, 6 + y0 + k * 3, 1, 1, MO); P(29, 6 + y0 + k * 3, 1, 1, MO); } }
+      if (or) { bloc(17, -4 + y0, 6, 6, "#d0302a", "#7a1010", true); P(18, -3 + y0, 2, 3, "#ff8a8a"); P(16, -2 + y0, 1, 3, "#d0302a"); } else { P(18, -1 + y0, 4, 3, "#c0392b"); P(18, -1 + y0, 4, 1, "#e85a4a"); } }
+    if (ch === "c_heaumedemon" || ch === "c_heaumedemonv") { const tt = t || 0, lv = 0.55 + 0.45 * Math.sin(tt * 4), vio = ch === "c_heaumedemonv";
+      const R = vio ? "rgba(" + Math.round(160 + 60 * lv) + "," + Math.round(50 + 60 * lv) + ",255,1)" : "rgba(255," + Math.round(40 + 70 * lv) + ",30,1)";
+      bloc(8, 2 + y0, 24, 13, "#1a1418", "#000000", true); P(8, 15 + y0, 3, 10, "#1a1418"); P(29, 15 + y0, 3, 10, "#1a1418"); P(11, 4 + y0, 18, 1, "#3a2a32");
+      // les cornes
+      // les cornes, larges à la base et recourbées vers le haut
+      [[8, -1], [29, 1]].forEach(([x, d]) => { [[0, 3], [0, 3], [-1, 3], [-1, 2], [-2, 2], [-2, 1]].forEach(([o, w], r) => P(d < 0 ? x + o : x + 3 - o - w, 3 + y0 - r, w, 1, r > 3 ? (vio ? "#9a6ad0" : "#8a8a96") : "#2a2026"));
+        // 🔥 version violette : des flammes violettes qui dansent au bout des cornes
+        if (vio) { const f = Math.floor(tt * 10 + (d > 0 ? 1 : 0)) % 3, fx = d < 0 ? x - 2 : x + 4;
+          // (le haut du cadre est à -4 : la flamme tient entre -4 et 0, en partant vers l'extérieur)
+          P(fx - 1, -1 + y0, 3, 2, "#7a2ad0"); P(fx + (d > 0 ? 1 : -1) - (f === 1 ? 1 : 0), -3 + y0, 2, 2, "#b45aff"); P(fx + (d > 0 ? 2 : -2), -4 + y0, 1, 1 + (f === 2 ? 1 : 0), "#e0b0ff");
+          if (f === 0) P(fx + d * 3, -4 + y0, 1, 1, "#ffffff"); if (f !== 1) P(fx + d * 2, -1 + y0, 1, 1, "#d08aff"); } });
+      // visière fermée : on ne voit que deux fentes rouges qui brillent
+      if (face) { P(11, 13 + y0, 18, 12, "#1a1418"); P(11, 13 + y0, 18, 1, "#000000"); P(12, 17 + y0, 6, 2, "#000000"); P(22, 17 + y0, 6, 2, "#000000"); P(13, 17 + y0, 4, 1, R); P(23, 17 + y0, 4, 1, R);
+        if (lv > 0.8) { const h = vio ? "rgba(200,120,255,0.7)" : "rgba(255,120,60,0.7)"; P(12, 17 + y0, 1, 1, h); P(27, 17 + y0, 1, 1, h); }
+        P(19, 19 + y0, 2, 6, "#000000"); for (let k = 0; k < 4; k++) P(14 + k * 4, 22 + y0, 1, 3, "#000000"); } }
+    if (ch === "c_heaumerose") { const tt = t || 0;
+      bloc(8, 2 + y0, 24, 13, "#f48fc0", "#c24a8a", true); P(8, 15 + y0, 3, 10, "#f48fc0"); P(29, 15 + y0, 3, 10, "#f48fc0"); P(11, 4 + y0, 18, 1, "#ffd0ea");
+      if (face) { P(19, 13 + y0, 2, 7, "#c24a8a"); P(19, 13 + y0, 1, 6, "#ffd0ea"); }
+      // un gros nœud et un petit cœur
+      P(14, -1 + y0, 4, 3, "#ff5aa8"); P(22, -1 + y0, 4, 3, "#ff5aa8"); P(18, 0 + y0, 4, 2, "#d0306a"); P(15, -1 + y0, 1, 1, "#ffd0ea");
+      P(12, 7 + y0, 1, 1, "#ff3a8a"); P(14, 7 + y0, 1, 1, "#ff3a8a"); P(12, 8 + y0, 3, 1, "#ff3a8a"); P(13, 9 + y0, 1, 1, "#ff3a8a");
+      if (Math.sin(tt * 3) > 0.5) P(26, 5 + y0, 1, 1, "#ffffff"); if (Math.sin(tt * 2.2 + 1) > 0.6) P(17, 3 + y0, 1, 1, "#ffffff"); }
+    if (ch === "c_bulle") { const V = "rgba(190,225,255,0.85)";
+      P(9, 0 + y0, 22, 1, V); P(7, 1 + y0, 2, 2, V); P(31, 1 + y0, 2, 2, V); P(6, 3 + y0, 1, 22, V); P(33, 3 + y0, 1, 22, V); P(7, 25 + y0, 2, 1, V); P(31, 25 + y0, 2, 1, V);
+      P(7, 3 + y0, 26, 22, "rgba(170,215,255,0.16)"); P(10, 3 + y0, 4, 1, "#ffffff"); P(9, 4 + y0, 1, 3, "#ffffff"); P(8, 26 + y0, 24, 2, "#c9ced6"); P(8, 27 + y0, 24, 1, "#9aa3b0"); }
+    if (ch === "c_ninja") { const N = "#1d1d24", NO = "#0a0a10";
+      bloc(8, 2 + y0, 24, 13, N, NO, true); P(8, 15 + y0, 3, 12, N); P(29, 15 + y0, 3, 12, N); if (face) P(11, 20 + y0, 18, 7, N);
+      P(8, 12 + y0, 24, 2, "#c0392b"); const fl = Math.sin((t || 0) * 5) > 0 ? 1 : 0; P(32, 12 + y0, 3, 1, "#c0392b"); P(33, 13 + y0 + fl, 3, 1, "#c0392b"); P(35, 14 + y0, 2, 1, "#a02a20"); }
+    if (ch === "c_nuit") { const B = "#5a7fd8", BO = "#2a4a9a";
+      bloc(9, 3 + y0, 22, 7, B, BO, true); P(8, 9 + y0, 24, 3, "#f4f1ea"); P(25, 1 + y0, 6, 3, B); P(29, 3 + y0, 4, 4, B); P(31, 6 + y0, 3, 6, B); bloc(31, 11 + y0, 4, 4, "#ffe066", "#c9a020", true);
+      for (let k = 0; k < 4; k++) P(11 + k * 5, 4 + y0 + (k % 2) * 3, 1, 1, "#ffe066"); }
+    if (ch === "c_masque") { if (face) { bloc(10, 13 + y0, 20, 7, "#2a8fd0", "#14507a", true); P(12, 14 + y0, 7, 4, "rgba(190,235,255,0.4)"); P(21, 14 + y0, 7, 4, "rgba(190,235,255,0.4)"); P(13, 14 + y0, 2, 1, "#ffffff"); P(22, 14 + y0, 2, 1, "#ffffff"); }
+      P(8, 15 + y0, 24, 2, "#14507a"); P(31, 6 + y0, 2, 14, "#e8c02a"); P(30, 6 + y0, 3, 2, "#e8c02a"); P(29, 19 + y0, 3, 2, "#e8c02a"); }
+    if (ch === "c_lutin") { const V = "#2e8b57", VO = "#174a2e";
+      bloc(9, 4 + y0, 22, 6, V, VO, true); P(8, 9 + y0, 24, 3, "#c0392b"); for (let x = 9; x < 31; x += 3) P(x, 10 + y0, 1, 1, "#ffd966");
+      P(13, 1 + y0, 14, 3, V); P(17, -2 + y0, 10, 3, V); P(23, -4 + y0, 7, 2, V); P(28, -3 + y0, 3, 3, V); bloc(30, -2 + y0, 3, 3, "#ffd966", "#c9a020", true); }
     if (ch === "casquette") { bloc(10, 4 + y0, 20, 7, "#2a7fc1", "#174a73", true); P(10, 4 + y0, 4, 7, "#1f5e90"); P(17, 5 + y0, 6, 1, "#5aa8e0"); if (face) { bloc(16, 11 + y0, 15, 2, "#1f5e90", "#174a73"); } else bloc(9, 11 + y0, 15, 2, "#1f5e90", "#174a73"); P(19, 4 + y0, 2, 1, "#ffd966"); }
     if (ch === "bob") { bloc(11, 2 + y0, 18, 8, "#8a9a5b", "#4f5a2e", true); bloc(6, 10 + y0, 28, 2, "#6f7d48", "#4f5a2e"); P(11, 2 + y0, 4, 8, "#6f7d48"); P(15, 3 + y0, 4, 1, "#a7b878"); P(11, 8 + y0, 18, 1, "#4f5a2e"); }
     if (ch === "paille") { bloc(12, 0 + y0, 16, 8, "#e0bc55", "#9a7a28", true); bloc(3, 8 + y0, 34, 3, "#ecc964", "#9a7a28"); P(12, 6 + y0, 16, 2, "#b8382e"); P(12, 0 + y0, 4, 6, "#c9a442"); for (let k = 0; k < 6; k++) P(5 + k * 6, 9 + y0, 2, 1, "#c9a442"); }
     if (ch === "bonnet") { bloc(11, 2 + y0, 18, 8, "#c0392b", "#7a1f16", true); bloc(24, -1 + y0, 6, 5, "#c0392b", "#7a1f16"); bloc(29, -3 + y0, 4, 4, "#f4f1ea", "#b8b2a8"); bloc(9, 9 + y0, 22, 3, "#f4f1ea", "#b8b2a8"); P(11, 2 + y0, 4, 7, "#a02e22"); }
-    if (ch === "casque") { bloc(9, 4 + y0, 22, 3, "#2b2b33", "#111116", true); bloc(6, 13 + y0, 4, 8, "#2b2b33", "#111116"); bloc(30, 13 + y0, 4, 8, "#2b2b33", "#111116"); P(7, 15 + y0, 2, 4, "#e66fa0"); P(31, 15 + y0, 2, 4, "#e66fa0"); P(7, 7 + y0, 2, 6, "#2b2b33"); P(31, 7 + y0, 2, 6, "#2b2b33"); if (face) { P(31, 21 + y0, 1, 4, "#2b2b33"); P(28, 24 + y0, 4, 1, "#2b2b33"); } }
+    if (ch === "casque") { bloc(9, 4 + y0, 22, 3, "#2b2b33", "#111116", true); bloc(6, 14 + y0, 4, 8, "#2b2b33", "#111116"); bloc(30, 14 + y0, 4, 8, "#2b2b33", "#111116"); P(7, 16 + y0, 2, 4, "#e66fa0"); P(31, 16 + y0, 2, 4, "#e66fa0"); P(7, 7 + y0, 2, 7, "#2b2b33"); P(31, 7 + y0, 2, 7, "#2b2b33"); if (face) { P(31, 22 + y0, 1, 3, "#2b2b33"); P(28, 24 + y0, 4, 1, "#2b2b33"); } }
     if (ch === "couronnechampion") {
       // 🏆 la couronne des champions : plus haute, pierres de toutes les couleurs, une étoile qui scintille
       bloc(10, 1 + y0, 20, 7, "#ffd23a", "#9a6f10");
@@ -591,7 +660,18 @@ window.Avatar = (() => {
     if (ch === "champi") { bloc(7, 1 + y0, 26, 9, "#d0302a", "#7a1010", true); [[11, 3], [18, 2], [25, 4], [14, 6], [22, 6]].forEach(([x, y]) => P(x, y + y0, 3, 2, "#f4f1ea")); P(9, 9 + y0, 22, 1, "#f4ecd8"); }
     if (ch === "antennes") { P(10, 8 + y0, 20, 1, "#5ab86a"); [12, 26].forEach((x, k) => { P(x + (k ? 1 : 0), 1 + y0, 1, 7, "#5ab86a"); bloc(x - 1 + (k ? 1 : 0), -2 + y0, 3, 3, "#8dff8a", "#3a8a3a", true); }); }
     if (ch === "ours") { bloc(10, 2 + y0, 20, 9, "#8a5a3a", "#4a2a10", true); bloc(9, 0 + y0, 5, 5, "#8a5a3a", "#4a2a10", true); bloc(26, 0 + y0, 5, 5, "#8a5a3a", "#4a2a10", true); P(10, 1 + y0, 3, 3, "#d8a878"); P(27, 1 + y0, 3, 3, "#d8a878"); P(10, 9 + y0, 20, 2, "#6a4020"); }
-    if (ch === "casqueneon") { const g = Math.sin((t || 0) * 4) > 0 ? "#3affff" : "#b84aff"; P(10, 3 + y0, 20, 2, "#2b2b33"); P(12, 2 + y0, 16, 1, g); bloc(7, 9 + y0, 4, 7, "#2b2b33", "#111116"); bloc(29, 9 + y0, 4, 7, "#2b2b33", "#111116"); P(8, 10 + y0, 2, 5, g); P(30, 10 + y0, 2, 5, g); P(31, 16 + y0, 1, 4, "#2b2b33"); P(28, 19 + y0, 3, 1, "#2b2b33"); }
+    if (ch === "casqueneon") {
+      // 🌈 RGB : cyan, violet, jaune, rouge, qui défilent, avec des clignotements au hasard
+      const tt = t || 0, RGB = ["#3affff", "#b84aff", "#ffe03a", "#ff3a4a"], pas = Math.floor(tt * 3);
+      const alea = (n) => { const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
+      const flash = alea(Math.floor(tt * 9)) > 0.82, c1 = RGB[pas % 4], c2 = RGB[(pas + 2) % 4], g = flash ? "#ffffff" : c1;
+      P(10, 3 + y0, 20, 2, "#2b2b33"); for (let x = 12; x < 28; x++) P(x, 2 + y0, 1, 1, RGB[(Math.floor(x / 3) + pas) % 4]);
+      P(7, 5 + y0, 2, 8, "#2b2b33"); P(31, 5 + y0, 2, 8, "#2b2b33");
+      bloc(6, 13 + y0, 5, 8, "#2b2b33", "#111116"); bloc(29, 13 + y0, 5, 8, "#2b2b33", "#111116");
+      P(7, 14 + y0, 2, 6, g); P(31, 14 + y0, 2, 6, flash ? "#ffffff" : c2);
+      if (flash || alea(pas) > 0.5) { P(5, 15 + y0, 1, 4, "rgba(255,255,255,0.35)"); P(34, 15 + y0, 1, 4, "rgba(255,255,255,0.35)"); }
+      P(31, 21 + y0, 1, 3, "#2b2b33"); P(28, 23 + y0, 3, 1, "#2b2b33"); P(27, 23 + y0, 1, 1, g);
+    }
     if (ch === "cornelicorne") { P(10, 8 + y0, 20, 1, "#ff9ad0");
       // les petites oreilles de licorne sur le serre-tête
       [[11, 1], [26, -1]].forEach(([x, d]) => { P(x, 5 + y0, 3, 3, "#ffffff"); P(x + (d > 0 ? 0 : 1), 3 + y0, 2, 2, "#ffffff"); P(x + (d > 0 ? 0 : 2), 2 + y0, 1, 1, "#ffffff"); P(x + 1, 5 + y0, 1, 2, "#ffb6d9"); P(x + (d > 0 ? 0 : 1), 4 + y0, 1, 1, "#ffb6d9"); P(x + (d > 0 ? -1 : 3), 4 + y0, 1, 4, "#d8c8e8"); }); for (let r = 0; r < 8; r++) P(19 + (r > 4 ? 0 : 0), 7 + y0 - r, r > 5 ? 1 : 2, 1, ["#ff9ad0", "#ffe066", "#a8e6ff", "#c39bff"][r % 4]); if (Math.sin((t || 0) * 5) > 0.6) P(22, -1 + y0, 1, 1, "#ffffff"); }
@@ -645,7 +725,7 @@ window.Avatar = (() => {
     if (coucou) {
       const yb = yT - 10 + (haut2 ? 0 : 1), xb = haut2 ? 33 : 32;
       bloc(xb, yb, 3, 11, haut, hOO); P(xb + 2, yb, 1, 11, hC);
-      const mainC = cfg.main === "gants" ? "#c0392b" : CP === "armuredor" ? "#ffd966" : CP === "astronaute" || CP === "chevalier" ? "#c9ced6" : peau;
+      const mainC = cfg.main === "gants" ? "#c0392b" : CP === "armuredor" ? "#ffd966" : CP === "armuredemon" || CP === "armuredemonv" ? "#2a2026" : CP === "armurerose" ? "#ffb6d9" : CP === "astronaute" || CP === "chevalier" ? "#c9ced6" : peau;
       bloc(xb - (haut2 ? 0 : 1), yb - 4, 4, 4, mainC, mainC === peau ? pL : teinte(mainC, -0.5)); P(xb + (haut2 ? 3 : -1), yb - 5, 1, 2, mainC);
     }
   }
