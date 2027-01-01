@@ -418,12 +418,6 @@ window.Avatar = (() => {
     if (cfg.dos === "hermine") { P(12, yT - 1, 16, 3, "#f4f1ea"); for (let k = 0; k < 4; k++) P(13 + k * 4, yT, 1, 1, "#1a1a1a"); }
     if (!face && cfg.dos === "papillon") grandesAiles("#ff9a3a", "#ffb347", "#2a1a10");
     // de dos, les ailes partent des omoplates, par-dessus le dos
-    if (!face && cfg.dos === "angeailes") {
-      // de dos : on dessine l'aile deux fois, sur le calque de derrière (le bout qui dépasse du cadre)
-      // et sur le perso, par-dessus le dos (la tête, dessinée après, passera devant)
-      ailesPlumes([[15, -1], [24, 1]], ...ANGE, gd6()); ailesPlumes([[15, -1], [24, 1]], ...ANGE, g);
-      // les attaches, bien collées aux omoplates
-      [[15, 17], [24, 22]].forEach(([x, xi]) => { P(Math.min(x, xi), yT + 1, 3, 5, "#ffffff"); P(Math.min(x, xi), yT + 5, 3, 1, "#c3d0e6"); }); }
     if (!face && cfg.dos === "dragonailes") { grandesAiles("#c0392b", "#a02a20", "#4a0a08"); P(16, yT, 8, 4, "#a02a20"); }
     if (!face && cfg.dos === "jetpack") { bloc(13, yT, 6, 11, "#9aa3b0", "#4a525e"); bloc(21, yT, 6, 11, "#9aa3b0", "#4a525e"); P(14, yT + 1, 1, 9, "#d4dae2"); P(22, yT + 1, 1, 9, "#d4dae2"); const fl = Math.floor((t || 0) * 12) % 2; P(14, yT + 11, 4, 2 + fl, "#ffb347"); P(22, yT + 11, 4, 2 + fl, "#ffb347"); P(15, yT + 12, 2, 2 + fl, "#ffe066"); P(23, yT + 12, 2, 2 + fl, "#ffe066"); }
     if (!face && cfg.dos === "bouclier") { bloc(13, yT, 14, 13, "#8a5a2b", "#4a2a10", true); P(19, yT, 2, 13, "#c0c6d0"); P(13, yT + 6, 14, 1, "#c0c6d0"); bloc(18, yT + 5, 4, 3, "#e8b42a", "#9a6f10"); }
@@ -534,6 +528,13 @@ window.Avatar = (() => {
     // collier et médaille
     if (cfg.accessoire === "collier") { const cc = ["#f19aa7", "#ffd966", "#c39bff", "#8dff8a"]; for (let k = 0; k < 8; k++) P(13 + k * 2, yT + (k === 0 || k === 7 ? 0 : k === 1 || k === 6 ? 1 : 2), 2, 2, cc[k % 4]); }
     if (cfg.accessoire === "medaille" && face) { P(17, yT, 1, 4, "#3a8dde"); P(22, yT, 1, 4, "#3a8dde"); P(18, yT + 3, 4, 1, "#3a8dde"); bloc(18, yT + 4, 4, 4, "#e8b42a", "#9a6f10"); P(19, yT + 5, 1, 1, "#fff3b0"); }
+    // de dos, les ailes d'ange se dessinent APRÈS les bras : elles les cachent
+    if (!face && cfg.dos === "angeailes") {
+      // de dos : on dessine l'aile deux fois, sur le calque de derrière (le bout qui dépasse du cadre)
+      // et sur le perso, par-dessus le dos (la tête, dessinée après, passera devant)
+      ailesPlumes([[15, -1], [24, 1]], ...ANGE, gd6()); ailesPlumes([[15, -1], [24, 1]], ...ANGE, g);
+      // les attaches, bien collées aux omoplates
+      [[15, 17], [24, 22]].forEach(([x, xi]) => { P(Math.min(x, xi), yT + 1, 3, 5, "#ffffff"); P(Math.min(x, xi), yT + 5, 3, 1, "#c3d0e6"); }); }
     // --- accessoires du cou ---
     if (cfg.accessoire === "echarpe") { bloc(13, yT - 1, 14, 3, "#c0392b", "#7a1f16"); bloc(22, yT + 2, 3, 7, "#c0392b", "#7a1f16"); P(22, yT + 7, 3, 1, "#f4f1ea"); }
     if (cfg.accessoire === "noeud" && face) { P(16, yT, 3, 3, "#c0392b"); P(21, yT, 3, 3, "#c0392b"); P(19, yT + 1, 2, 2, "#7a1f16"); }
