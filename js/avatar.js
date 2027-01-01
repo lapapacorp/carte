@@ -114,6 +114,7 @@ window.Avatar = (() => {
     { id: "diademe", type: "chapeau", nom: "Couronne de diamants", pm: 400000 },
     { id: "papajoue", type: "complet", nom: "Sweat officiel Papajoue", pm: 100000 },
     { id: "armuredor", type: "complet", nom: "Armure dorée légendaire", pm: 800000 },
+    { id: "ange", type: "complet", nom: "Toge d'ange (avec ailes)", pm: 400000 },
     { id: "armuredemon", type: "complet", nom: "Armure démoniaque", pm: 200000 },
     { id: "armuredemonv", type: "complet", nom: "Armure démoniaque violette", pm: 200000 },
     { id: "armurerose", type: "complet", nom: "Armure rose paillettes", pm: 200000 },
@@ -238,8 +239,10 @@ window.Avatar = (() => {
     const chev = cfg.cheveux, cO = teinte(chev, -0.28), cOO = teinte(chev, -0.5), cC = teinte(chev, 0.28);
     let haut = cfg.haut, bas = cfg.bas;
     // une tenue complète remplace le haut ET le bas
-    const COMPLETS = { perenoel: ["#c0392b", "#c0392b"], lutin: ["#2e8b57", "#c0392b"], chevalier: ["#a8b0bc", "#8a929e"], magicien: ["#5a3d9a", "#5a3d9a"], astronaute: ["#e8ecf2", "#e8ecf2"], plongeur: ["#1d2530", "#1d2530"], papajoue: ["#7fc8f8", "#2d4a7a"], armuredor: ["#e8b42a", "#c9961a"], armuredemon: ["#1a1418", "#141014"], armuredemonv: ["#1a1420", "#120e18"], armurerose: ["#f48fc0", "#e06aa8"], ninja: ["#1d1d24", "#1d1d24"], princesse: ["#f48fc0", "#f48fc0"], dino: ["#4caf50", "#4caf50"], smokingor: ["#d4a62a", "#1f1f26"], pyjama: ["#5a7fd8", "#5a7fd8"] };
+    const COMPLETS = { perenoel: ["#c0392b", "#c0392b"], lutin: ["#2e8b57", "#c0392b"], chevalier: ["#a8b0bc", "#8a929e"], magicien: ["#5a3d9a", "#5a3d9a"], astronaute: ["#e8ecf2", "#e8ecf2"], plongeur: ["#1d2530", "#1d2530"], papajoue: ["#7fc8f8", "#2d4a7a"], armuredor: ["#e8b42a", "#c9961a"], armuredemon: ["#1a1418", "#141014"], ange: ["#f8f6f0", "#f8f6f0"], armuredemonv: ["#1a1420", "#120e18"], armurerose: ["#f48fc0", "#e06aa8"], ninja: ["#1d1d24", "#1d1d24"], princesse: ["#f48fc0", "#f48fc0"], dino: ["#4caf50", "#4caf50"], smokingor: ["#d4a62a", "#1f1f26"], pyjama: ["#5a7fd8", "#5a7fd8"] };
     const CP = COMPLETS[cfg.complet] ? cfg.complet : "";
+    // 👼 la toge d'ange vient avec ses grandes ailes blanches (sauf si on a choisi autre chose dans le dos)
+    if (CP === "ange" && !cfg.dos) cfg = Object.assign({}, cfg, { dos: "angeailes" });
     const TN = CP ? "" : cfg.tenue, JB = CP ? "" : cfg.jambes;
     const HAUTS = { tshirtpixel: "#1f1f26", kimono: "#2a5fa8", pulllicorne: "#f7b8d8", paillettes: "#e8b42a", hawaienne: "#2f7fd0", mariniere: "#f4f1ea", cuir: "#23232b", doudoune: "#e8742a", carreaux: "#b8302a", maillot: "#2457c8" };
     if (HAUTS[TN]) haut = HAUTS[TN];
@@ -370,6 +373,12 @@ window.Avatar = (() => {
       P(14, yJ + 2, 1, 3, R); P(25, yJ + 1, 1, 3, R); P(15, yJ + 1, 3, 1, "#3a2a32"); P(22, yJ + 1, 3, 1, "#3a2a32");
       if (Math.sin(tt * 2.3) > 0.85) P(12, yT + 3, 1, 1, vio ? "#d08aff" : "#ff6a3a"); }
     // 💖 armure rose paillettes : rose bonbon, cœurs, et ça scintille
+    // 👼 toge blanche : écharpe dorée en travers, ceinture dorée, ourlet doré, un reflet de lumière
+    if (CP === "ange") { const O = "#e8b42a", OC = "#fff0a8", tt = t || 0;
+      for (let k = 0; k < 9; k++) P(13 + k, yT + 1 + k, 2, 1, k % 3 === 1 ? OC : O);
+      P(12, yT + 9, 16, 1, O); P(19, yT + 9, 2, 2, OC); P(12, yJ + 7, 16, 1, O); P(12, yT + 2, 1, 6, "#dfe4ee"); P(27, yT + 2, 1, 6, "#dfe4ee");
+      P(13, yJ, 14, 7, "#f8f6f0"); P(16, yJ + 2, 1, 5, "#e4e8f0"); P(20, yJ + 1, 1, 6, "#e4e8f0"); P(23, yJ + 2, 1, 5, "#e4e8f0"); // une vraie robe : plus d'écart entre les jambes
+      if (Math.sin(tt * 2.5) > 0.6) P(24, yT + 3, 1, 1, "#ffffff"); }
     if (CP === "armurerose") { const tt = t || 0;
       [4, 8].forEach((y) => P(12, yT + y, 16, 1, "#c24a8a")); P(13, yT + 1, 14, 1, "#ffd0ea");
       bloc(8, yT, 5, 3, "#ffb6d9", "#c24a8a"); bloc(27, yT, 5, 3, "#ffb6d9", "#c24a8a"); P(9, yT, 2, 1, "#ffffff"); P(28, yT, 2, 1, "#ffffff");
@@ -584,7 +593,7 @@ window.Avatar = (() => {
     }
     // --- chapeaux ---
     // 🦸 une tenue complète vient avec sa coiffe (capuche, tiare, casque…) quand on ne porte pas d'autre chapeau
-    const COIFFES = { perenoel: "bonnet", magicien: "sorcier", smokingor: "hautdeforme", papajoue: "bonnetpj", lutin: "c_lutin", dino: "c_dino", princesse: "c_tiare", chevalier: "c_heaume", armuredor: "c_heaumeor", armuredemon: "c_heaumedemon", armuredemonv: "c_heaumedemonv", armurerose: "c_heaumerose", astronaute: "c_bulle", ninja: "c_ninja", pyjama: "c_nuit", plongeur: "c_masque" };
+    const COIFFES = { perenoel: "bonnet", magicien: "sorcier", smokingor: "hautdeforme", papajoue: "bonnetpj", lutin: "c_lutin", dino: "c_dino", princesse: "c_tiare", chevalier: "c_heaume", armuredor: "c_heaumeor", armuredemon: "c_heaumedemon", armuredemonv: "c_heaumedemonv", armurerose: "c_heaumerose", ange: "c_laurier", astronaute: "c_bulle", ninja: "c_ninja", pyjama: "c_nuit", plongeur: "c_masque" };
     const ch = cfg.chapeau || (CP && cfg.coiffe !== false ? COIFFES[CP] || "" : "");
     if (ch === "c_dino") { const G = "#4caf50", GO = "#2e7d32", J = "#ffe066";
       bloc(7, 2 + y0, 26, 12, G, GO, true); P(7, 14 + y0, 4, 12, G); P(29, 14 + y0, 4, 12, G); P(7, 14 + y0, 1, 12, GO); P(32, 14 + y0, 1, 12, GO); P(10, 4 + y0, 20, 1, "#6fcf6f");
@@ -620,6 +629,9 @@ window.Avatar = (() => {
       P(14, -1 + y0, 4, 3, "#ff5aa8"); P(22, -1 + y0, 4, 3, "#ff5aa8"); P(18, 0 + y0, 4, 2, "#d0306a"); P(15, -1 + y0, 1, 1, "#ffd0ea");
       P(12, 7 + y0, 1, 1, "#ff3a8a"); P(14, 7 + y0, 1, 1, "#ff3a8a"); P(12, 8 + y0, 3, 1, "#ff3a8a"); P(13, 9 + y0, 1, 1, "#ff3a8a");
       if (Math.sin(tt * 3) > 0.5) P(26, 5 + y0, 1, 1, "#ffffff"); if (Math.sin(tt * 2.2 + 1) > 0.6) P(17, 3 + y0, 1, 1, "#ffffff"); }
+    if (ch === "c_laurier") { // couronne de feuilles vertes, comme sur les statues grecques
+      [0, 1, 2, 3, 4].forEach((k) => { P(9 + k * 2, 9 + y0 - k, 2, 2, k % 2 ? "#3f9a4a" : "#5cbf5a"); P(29 - k * 2, 9 + y0 - k, 2, 2, k % 2 ? "#3f9a4a" : "#5cbf5a"); P(10 + k * 2, 8 + y0 - k, 1, 1, "#2a6a30"); P(29 - k * 2, 8 + y0 - k, 1, 1, "#2a6a30"); });
+      P(18, 4 + y0, 4, 1, "#3f9a4a"); if (Math.sin((t || 0) * 3) > 0.7) P(13, 6 + y0, 1, 1, "#d8ffd0"); }
     if (ch === "c_bulle") { const V = "rgba(190,225,255,0.85)";
       P(9, 0 + y0, 22, 1, V); P(7, 1 + y0, 2, 2, V); P(31, 1 + y0, 2, 2, V); P(6, 3 + y0, 1, 22, V); P(33, 3 + y0, 1, 22, V); P(7, 25 + y0, 2, 1, V); P(31, 25 + y0, 2, 1, V);
       P(7, 3 + y0, 26, 22, "rgba(170,215,255,0.16)"); P(10, 3 + y0, 4, 1, "#ffffff"); P(9, 4 + y0, 1, 3, "#ffffff"); P(8, 26 + y0, 24, 2, "#c9ced6"); P(8, 27 + y0, 24, 1, "#9aa3b0"); }
