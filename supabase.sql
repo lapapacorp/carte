@@ -619,6 +619,7 @@ insert into public.carte_pm_articles (rayon, article, prix, exclusif) values
   ('avatar', 'diademe', 400000, true),
   ('avatar', 'papajoue', 100000, true),
   ('avatar', 'armuredor', 800000, true),
+  ('avatar', 'ange', 400000, true),
   ('avatar', 'armuredemon', 200000, true),
   ('avatar', 'armuredemonv', 200000, true),
   ('avatar', 'armurerose', 200000, true),
