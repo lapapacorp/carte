@@ -281,7 +281,8 @@ window.Avatar = (() => {
     });
     // 🪽 grandes ailes à plumes : contour, rangées de plumes, longues rémiges en bas, battement doux
     // racine = x où l'aile part du dos ; sens = -1 vers la gauche, +1 vers la droite
-    const ailesPlumes = (racines, C, C2, OMB, BORD, lueur) => { const avant = cible; cible = gd; // dessinées sur le calque de derrière
+    // dessinées sur le calque de derrière (surDos = le perso est vu de dos : l'aile passe aussi PAR-DESSUS le dos, et part plus bas, des omoplates)
+    const ailesPlumes = (racines, C, C2, OMB, BORD, lueur, surDos) => { const avant = cible; cible = surDos || gd; const dy = surDos ? 6 : 0;
       racines.forEach(([x0, sens]) => {
         const bat = Math.round(Math.sin((t || 0) * 2.2) * 1.5);
         // chaque rangée : [début, fin] en pixels vers l'extérieur. Le haut de l'aile monte en pointe vers l'extérieur, comme une vraie aile d'ange
@@ -289,19 +290,20 @@ window.Avatar = (() => {
         const X = (k) => sens > 0 ? x0 + k : x0 - k; // k pixels vers l'extérieur
         const Y = (y, k) => y - Math.round(bat * k / 18); // le bout de l'aile bouge plus que la base
         RANGS.forEach(([a, b], r) => {
-          const y = yT - 18 + r;
+          const y = yT - 18 + r + dy;
           for (let k = a; k <= b; k++) P(X(k), Y(y, k), 1, 1, r > 9 ? C2 : C);
           P(X(a), Y(y, a), 1, 1, BORD); P(X(b + 1), Y(y, b + 1), 1, 1, BORD); // contours
           if (r === 0) for (let k = a; k <= b; k++) P(X(k), Y(y - 1, k), 1, 1, BORD);
           if (r > 5 && r % 3 === 0) for (let k = a + 2; k < b - 1; k += 2) P(X(k), Y(y, k), 1, 1, OMB); // les rangées de plumes
         });
         // les grandes rémiges du bas, qui pendent en éventail, de plus en plus longues vers l'extérieur
-        for (let k = 0; k < 7; k++) { const xx = X(1 + k * 2), l = 2 + k, y = Y(yT - 2, 1 + k * 2);
+        for (let k = 0; k < 7; k++) { const xx = X(1 + k * 2), l = 2 + k, y = Y(yT - 2 + dy, 1 + k * 2);
           P(xx, y, 1, l, C); P(sens > 0 ? xx + 1 : xx - 1, y, 1, l - 1, C2); P(xx, y + l, 1, 1, BORD); P(sens > 0 ? xx + 1 : xx - 1, y + l - 1, 1, 1, BORD); }
-        if (lueur && Math.sin((t || 0) * 3 + x0) > 0.3) { P(X(8), yT - 12, 1, 1, lueur); P(X(13), yT - 6, 1, 1, lueur); P(X(5), yT - 2, 1, 1, lueur); }
+        if (lueur && Math.sin((t || 0) * 3 + x0) > 0.3) { P(X(8), yT - 12 + dy, 1, 1, lueur); P(X(13), yT - 6 + dy, 1, 1, lueur); P(X(5), yT - 2 + dy, 1, 1, lueur); }
       });
       cible = avant; };
     const ANGE = ["#ffffff", "#e6eef9", "#c3d0e6", "#8ea0c0", "#fff6c8"];
+    const gd6 = () => gd; // (le calque de derrière, pour la vue de dos)
     if (cfg.dos === "angeailes" && face) ailesPlumes([[10, -1], [29, 1]], ...ANGE);
     if (cfg.dos === "papillon" && face) grandesAiles("#ff9a3a", "#ffb347", "#2a1a10");
     if (cfg.dos === "jetpack" && face) { bloc(9, yT, 3, 10, "#9aa3b0", "#4a525e"); bloc(28, yT, 3, 10, "#9aa3b0", "#4a525e"); }
@@ -416,8 +418,12 @@ window.Avatar = (() => {
     if (cfg.dos === "hermine") { P(12, yT - 1, 16, 3, "#f4f1ea"); for (let k = 0; k < 4; k++) P(13 + k * 4, yT, 1, 1, "#1a1a1a"); }
     if (!face && cfg.dos === "papillon") grandesAiles("#ff9a3a", "#ffb347", "#2a1a10");
     // de dos, les ailes partent des omoplates, par-dessus le dos
-    if (!face && cfg.dos === "angeailes") { ailesPlumes([[12, -1], [27, 1]], ...ANGE); // de dos : les ailes partent des omoplates
-      [[14, 1], [25, -1]].forEach(([x, d]) => { for (let r = 0; r < 7; r++) P(d > 0 ? x : x - (6 - r) + 1, yT + 1 + r, 6 - r, 1, r % 3 === 2 ? "#e6eef9" : "#ffffff"); P(x, yT + 1, 1, 6, "#c3d0e6"); }); }
+    if (!face && cfg.dos === "angeailes") {
+      // de dos : on dessine l'aile deux fois, sur le calque de derrière (le bout qui dépasse du cadre)
+      // et sur le perso, par-dessus le dos (la tête, dessinée après, passera devant)
+      ailesPlumes([[15, -1], [24, 1]], ...ANGE, gd6()); ailesPlumes([[15, -1], [24, 1]], ...ANGE, g);
+      // les attaches, bien collées aux omoplates
+      [[15, 17], [24, 22]].forEach(([x, xi]) => { P(Math.min(x, xi), yT + 1, 3, 5, "#ffffff"); P(Math.min(x, xi), yT + 5, 3, 1, "#c3d0e6"); }); }
     if (!face && cfg.dos === "dragonailes") { grandesAiles("#c0392b", "#a02a20", "#4a0a08"); P(16, yT, 8, 4, "#a02a20"); }
     if (!face && cfg.dos === "jetpack") { bloc(13, yT, 6, 11, "#9aa3b0", "#4a525e"); bloc(21, yT, 6, 11, "#9aa3b0", "#4a525e"); P(14, yT + 1, 1, 9, "#d4dae2"); P(22, yT + 1, 1, 9, "#d4dae2"); const fl = Math.floor((t || 0) * 12) % 2; P(14, yT + 11, 4, 2 + fl, "#ffb347"); P(22, yT + 11, 4, 2 + fl, "#ffb347"); P(15, yT + 12, 2, 2 + fl, "#ffe066"); P(23, yT + 12, 2, 2 + fl, "#ffe066"); }
     if (!face && cfg.dos === "bouclier") { bloc(13, yT, 14, 13, "#8a5a2b", "#4a2a10", true); P(19, yT, 2, 13, "#c0c6d0"); P(13, yT + 6, 14, 1, "#c0c6d0"); bloc(18, yT + 5, 4, 3, "#e8b42a", "#9a6f10"); }
